@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parta-agama Päiväkirja</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root{
+        --bg:#f6f8fb;
+        --card:#ffffff;
+        --muted:#6b7280;
+        --accent:#10b981;
+        --accent-600:#059669;
+        --glass: rgba(255,255,255,0.6);
+        --radius:12px;
+      }
+      *{box-sizing:border-box}
+      body{
+        margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial; background:linear-gradient(180deg,#eef2f7 0%,var(--bg) 100%); color:#0f172a; -webkit-font-smoothing:antialiased; padding:32px;
+      }
+      .wrap{max-width:900px;margin:0 auto}
+      header{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+      .logo{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 4px 18px rgba(16,24,40,0.06);display:flex;align-items:center}
+      h1{font-size:20px;margin:0}
+      .subtitle{color:var(--muted);font-size:13px}
+
+      .card{background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:0 6px 30px rgba(15,23,42,0.06);margin-bottom:18px}
+      form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      label.inline{display:flex;align-items:center;gap:8px;color:var(--muted)}
+      input[type="date"], input[type="file"], textarea, input[type="text"]{
+        width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:#fbfdff;font-size:14px
+      }
+      textarea{min-height:60px;resize:vertical}
+      .controls{Display:flex;gap:10px;align-items:center;margin-top:10px}
+      button.primary{background:var(--accent);border:none;color:white;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+      button.ghost{background:transparent;border:1px solid #e6e9ef;padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer}
+
+      h2{margin:0 0 12px 0}
+      #entries .entry{display:flex;gap:12px;align-items:flex-start}
+      .entry{padding:12px;border-radius:10px;border:1px solid #eef2f6;background:linear-gradient(180deg,var(--glass),#fff)}
+      .entry + .entry{margin-top:12px}
+      .entry img{border-radius:8px;object-fit:cover}
+      .meta{color:var(--muted);font-size:13px}
+
+      @media(max-width:640px){
+        form .row{grid-template-columns:1fr}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="logo">🦎</div>
+        <div>
+          <h1>Parta-agama Päiväkirja</h1>
+          <div class="subtitle">Helppo tapa seurata ruokaa, kylpyjä ja hyvinvointia</div>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="form-title">
+        <h2 id="form-title">Uusi merkintä</h2>
+        <form id="entryForm" onsubmit="event.preventDefault(); save();">
+          <div class="row">
+            <div>
+              <label class="meta">Päivämäärä</label>
+              <input type="date" id="date" required>
+            </div>
+            <div>
+              <label class="meta">Lisää kuva</label>
+              <input type="file" id="image" accept="image/*">
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <label class="meta">Ruoka / kommentit</label>
+            <textarea id="food" placeholder="Ruoka"></textarea>
+          </div>
+
+          <div class="row" style="margin-top:8px">
+            <label class="inline"><input type="checkbox" id="bath"> Kylpy</label>
+            <label class="inline"><input type="checkbox" id="shed"> Nahanvaihto</label>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="inline"><input type="checkbox" id="poop"> Kakka</label>
+            <div></div>
+          </div>
+
+          <div style="margin-top:8px">
+            <label class="meta">Eläinlääkäri / Vesi / Vointi</label>
+            <textarea id="vet" placeholder="Eläinlääkäri"></textarea>
+            <textarea id="water" placeholder="Veden juonti" style="margin-top:8px"></textarea>
+            <textarea id="mood" placeholder="Yleinen vointi" style="margin-top:8px"></textarea>
+          </div>
+
+          <div class="controls">
+            <button class="primary" type="submit">Tallenna</button>
+            <button class="ghost" type="button" onclick="loadEntries()">Päivitä merkinnät</button>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Merkinnät</h2>
+        <div id="entries" aria-live="polite"></div>
+      </section>
+    </div>
+    <script>
+      const supabase = supabase.createClient(
+        "https://lkqtphcofmsfnfizvlxj.supabase.co",
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxrcXRwaGNvZm1zZm5maXp2bHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyNjE3OTcsImV4cCI6MjA4NjgzNzc5N30.0bx7sZrqEKy6DPXkZGACTIzhGPnhK2UcDrhGHj5pOnI"
+      );
+
+      async function save() {
+        const file = document.getElementById("image").files[0];
+        let imageUrl = "";
+
+        if (file) {
+          const { data, error } = await supabase.storage
+            .from('images')
+            .upload(Date.now() + '-' + file.name, file);
+          if (!error && data) imageUrl = data.path;
+        }
+
+        const payload = {
+          date: document.getElementById("date").value,
+          food: document.getElementById("food").value,
+          bath: document.getElementById("bath").checked,
+          shed: document.getElementById("shed").checked,
+          poop: document.getElementById("poop").checked,
+          vet: document.getElementById("vet").value,
+          water: document.getElementById("water").value,
+          mood: document.getElementById("mood").value,
+          image_url: imageUrl
+        };
+
+        const { error } = await supabase.from("entries").insert([payload]);
+        if (!error) {
+          alert("Tallennettu!");
+          document.getElementById('entryForm').reset();
+          loadEntries();
+        } else {
+          alert("Virhe: " + (error.message || JSON.stringify(error)));
+        }
+      }
+
+      async function loadEntries() {
+        const { data, error } = await supabase.from("entries").select("*").order('date', { ascending: false });
+        const container = document.getElementById("entries");
+        container.innerHTML = "";
+        if (data && data.length) {
+          data.forEach(e => {
+            const imgHtml = e.image_url ? `<img src="https://YOUR_SUPABASE_PROJECT_URL/storage/v1/object/public/images/${e.image_url}" width="140" height="100" alt="image">` : '';
+            const entryHtml = `
+              <div class="entry">
+                <div style="flex:1">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                    <strong>${e.date}</strong>
+                    <span class="meta">${e.food || ''}</span>
+                  </div>
+                  <div class="meta" style="margin-top:6px">Kylpy: ${e.bath ? '✅' : '❌'} · Nahanvaihto: ${e.shed ? '✅' : '❌'} · Kakka: ${e.poop ? '✅' : '❌'}</div>
+                  <div style="margin-top:8px">Eläinlääkäri: ${e.vet || '-'}<br>Vesi: ${e.water || '-'}<br>Vointi: ${e.mood || '-'}</div>
+                </div>
+                ${imgHtml ? `<div>${imgHtml}</div>` : ''}
+              </div>`;
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = entryHtml;
+            container.appendChild(wrapper.firstElementChild);
+          });
+        } else if (!error) {
+          container.innerHTML = '<div class="meta">Ei merkintöjä.</div>';
+        }
+      }
+
+      loadEntries();
+    </script>
+  </body>
+</html>
+                                                                                                                                                                                                                                                        
