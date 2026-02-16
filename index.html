@@ -61,6 +61,8 @@
         </div>
       </header>
 
+      <div id="globalError" role="alert" style="display:none;color:#b91c1c;margin-bottom:12px"></div>
+
       <section class="card" aria-labelledby="form-title">
         <h2 id="form-title">Uusi merkintä</h2>
         <form id="entryForm" onsubmit="event.preventDefault(); validateAndSave();">
@@ -126,6 +128,8 @@
       function validateAndSave(){
         const dateEl = document.getElementById('date');
         const err = document.getElementById('formError');
+        const gErr = document.getElementById('globalError');
+        gErr.style.display = 'none';
         if(!dateEl.value){
           err.textContent = 'Päivämäärä on pakollinen.';
           err.style.display = 'block';
@@ -135,6 +139,13 @@
         err.textContent = '';
         err.style.display = 'none';
         save();
+      }
+
+      function showError(message){
+        const gErr = document.getElementById('globalError');
+        gErr.textContent = message;
+        gErr.style.display = 'block';
+        console.error(message);
       }
 
       async function save() {
@@ -166,7 +177,8 @@
           document.getElementById('entryForm').reset();
           loadEntries();
         } else {
-          alert("Virhe: " + (error.message || JSON.stringify(error)));
+          const msg = error.message || JSON.stringify(error);
+          showError('Tallennus epäonnistui: ' + msg);
         }
       }
 
@@ -174,6 +186,11 @@
         const { data, error } = await supabaseClient.from("entries").select("*").order('date', { ascending: false });
         const container = document.getElementById("entries");
         container.innerHTML = "";
+        if (error) {
+          showError('Merkintöjen lataus epäonnistui: ' + (error.message || JSON.stringify(error)));
+          return;
+        }
+
         if (data && data.length) {
           data.forEach(e => {
             const storageBase = (SUPABASE_URL || '').replace(/\/\/$/, '') || '';
