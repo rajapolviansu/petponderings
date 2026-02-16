@@ -4,7 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Parta-agama Päiväkirja</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Load generated env (created by running `node generate_env.js` from project root) -->
+    <script src="env.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
       :root{
@@ -33,7 +35,7 @@
         width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:#fbfdff;font-size:14px
       }
       textarea{min-height:60px;resize:vertical}
-      .controls{Display:flex;gap:10px;align-items:center;margin-top:10px}
+      .controls{display:flex;gap:10px;align-items:center;margin-top:10px}
       button.primary{background:var(--accent);border:none;color:white;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
       button.ghost{background:transparent;border:1px solid #e6e9ef;padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer}
 
@@ -108,11 +110,18 @@
         <div id="entries" aria-live="polite"></div>
       </section>
     </div>
+
     <script>
-      const supabase = supabase.createClient(
-        "https://lkqtphcofmsfnfizvlxj.supabase.co",
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxrcXRwaGNvZm1zZm5maXp2bHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyNjE3OTcsImV4cCI6MjA4NjgzNzc5N30.0bx7sZrqEKy6DPXkZGACTIzhGPnhK2UcDrhGHj5pOnI"
-      );
+      const { createClient } = supabase;
+
+      const SUPABASE_URL = window.SUPABASE_URL || 'SINUN_SUPABASE_URL';
+      const SUPABASE_KEY = window.SUPABASE_KEY || 'SINUN_ANON_KEY';
+
+      if (SUPABASE_URL.startsWith('SINUN_') || SUPABASE_KEY.startsWith('SINUN_')) {
+        console.warn('Supabase URL/KEY are not configured. Copy .env.example → .env, fill values and run `node generate_env.js`.');
+      }
+
+      const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
 
       function validateAndSave(){
         const dateEl = document.getElementById('date');
@@ -133,7 +142,7 @@
         let imageUrl = "";
 
         if (file) {
-          const { data, error } = await supabase.storage
+          const { data, error } = await supabaseClient.storage
             .from('images')
             .upload(Date.now() + '-' + file.name, file);
           if (!error && data) imageUrl = data.path;
@@ -151,7 +160,7 @@
           image_url: imageUrl
         };
 
-        const { error } = await supabase.from("entries").insert([payload]);
+        const { error } = await supabaseClient.from("entries").insert([payload]);
         if (!error) {
           alert("Tallennettu!");
           document.getElementById('entryForm').reset();
@@ -162,12 +171,13 @@
       }
 
       async function loadEntries() {
-        const { data, error } = await supabase.from("entries").select("*").order('date', { ascending: false });
+        const { data, error } = await supabaseClient.from("entries").select("*").order('date', { ascending: false });
         const container = document.getElementById("entries");
         container.innerHTML = "";
         if (data && data.length) {
           data.forEach(e => {
-            const imgHtml = e.image_url ? `<img src="https://lkqtphcofmsfnfizvlxj.supabase.co/storage/v1/object/public/images/${e.image_url}" width="140" height="100" alt="image">` : '';
+            const storageBase = (SUPABASE_URL || '').replace(/\/\/$/, '') || '';
+            const imgHtml = e.image_url ? `<img src="${storageBase}/storage/v1/object/public/images/${e.image_url}" width="140" height="100" alt="image">` : '';
             const entryHtml = `
               <div class="entry">
                 <div style="flex:1">
