@@ -1,2 +1,3 @@
 env.js
-.env
+.envnode_modules/
+package-lock.json

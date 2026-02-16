@@ -1,0 +1,20 @@
+{
+  "name": "agama-tracker",
+  "version": "1.0.0",
+  "description": "Parta-agama päiväkirja — Track your bearded dragon's daily life, feeding, bathing and health.",
+  "main": "generate_env.js",
+  "scripts": {
+    "setup": "node generate_env.js"
+  },
+  "keywords": [
+    "agama",
+    "bearded-dragon",
+    "pet-tracker",
+    "supabase"
+  ],
+  "author": "kailaanmakiansu",
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0"
+  }
+}
