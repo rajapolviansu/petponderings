@@ -61,7 +61,7 @@
 
       <section class="card" aria-labelledby="form-title">
         <h2 id="form-title">Uusi merkintä</h2>
-        <form id="entryForm" onsubmit="event.preventDefault(); save();">
+        <form id="entryForm" onsubmit="event.preventDefault(); validateAndSave();">
           <div class="row">
             <div>
               <label class="meta">Päivämäärä</label>
@@ -77,6 +77,8 @@
             <label class="meta">Ruoka / kommentit</label>
             <textarea id="food" placeholder="Ruoka"></textarea>
           </div>
+
+          <div id="formError" role="alert" style="color:#b91c1c;margin-top:8px;display:none;font-size:14px"></div>
 
           <div class="row" style="margin-top:8px">
             <label class="inline"><input type="checkbox" id="bath"> Kylpy</label>
@@ -111,6 +113,20 @@
         "https://lkqtphcofmsfnfizvlxj.supabase.co",
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxrcXRwaGNvZm1zZm5maXp2bHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyNjE3OTcsImV4cCI6MjA4NjgzNzc5N30.0bx7sZrqEKy6DPXkZGACTIzhGPnhK2UcDrhGHj5pOnI"
       );
+
+      function validateAndSave(){
+        const dateEl = document.getElementById('date');
+        const err = document.getElementById('formError');
+        if(!dateEl.value){
+          err.textContent = 'Päivämäärä on pakollinen.';
+          err.style.display = 'block';
+          dateEl.focus();
+          return;
+        }
+        err.textContent = '';
+        err.style.display = 'none';
+        save();
+      }
 
       async function save() {
         const file = document.getElementById("image").files[0];
