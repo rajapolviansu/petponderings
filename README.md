@@ -1,12 +1,12 @@
 # 🦎 Parta-agama Päiväkirja
 
-Yksinkertainen ja nätisti muotoiltu päiväkirja-sovellus bearded dragon -liskioiden (parta-agaramien) hoitoon. Seuraa ruokaa, kylpyjä, nahden vaihtoa, terveydentilaa ja muita tärkeitä tietoja.
+Yksinkertainen ja nätisti muotoiltu päiväkirja-sovellus bearded dragon -liskojen (parta-agamien) hoitoon. Seuraa ruokailua, kylpyjä, nahan vaihtoa, terveydentilaa ja muita tärkeitä tietoja.
 
 ## Ominaisuudet
 
-- 📅 Päivämäärä-pohjainen merkinnät
+- 📅 Päivämäärä pohjaiset merkinnät
 - 🍽️ Ruoan ja juomisen seuranta
-- 🛁 Kylpyjen ja nahden vaihdon merkitseminen
+- 🛁 Kylpyjen ja nahan vaihdon merkitseminen
 - 💩 Ulosteiden seuranta
 - 🏥 Eläinlääkärin muistiinpanot
 - 📸 Kuvan lataus merkintään
