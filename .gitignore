@@ -1,2 +1,19 @@
 node_modules
+dist
+
+# Arkaluonteinen – älä committoi GitHubiin
 .env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+*.pem
+*.key
+secrets/
+credentials/
+
+# IDE ja käyttöjärjestelmä
+.DS_Store
+Thumbs.db
+*.log
