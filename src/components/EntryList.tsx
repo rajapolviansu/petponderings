@@ -2,10 +2,12 @@ import { DiaryEntry } from "../types"
 
 interface Props {
   entries: DiaryEntry[]
+  editingId: string | null
+  onEdit: (id: string) => void
   onDelete: (id: string) => void
 }
 
-const EntryList = ({ entries, onDelete }: Props) => {
+const EntryList = ({ entries, editingId, onEdit, onDelete }: Props) => {
   // Jos merkintöjä ei ole, näytetään ystävällinen viesti
   if (entries.length === 0) {
     return (
@@ -25,14 +27,25 @@ const EntryList = ({ entries, onDelete }: Props) => {
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h3 className="text-agama-green font-medium">📅 {entry.date}</h3>
-            <button
-              type="button"
-              onClick={() => onDelete(entry.id)}
-              title="Poista merkintä"
-              className="bg-agama-orange hover:bg-agama-orange-hover text-white py-2 px-4 rounded-lg font-bold text-sm cursor-pointer transition-colors duration-200"
-            >
-              Poista
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => onEdit(entry.id)}
+                title="Muokkaa merkintää"
+                className="bg-gray-200 hover:bg-gray-300 text-agama-brown py-2 px-4 rounded-lg font-bold text-sm cursor-pointer transition-colors duration-200"
+                aria-pressed={editingId === entry.id}
+              >
+                Muokkaa
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete(entry.id)}
+                title="Poista merkintä"
+                className="bg-agama-orange hover:bg-agama-orange-hover text-white py-2 px-4 rounded-lg font-bold text-sm cursor-pointer transition-colors duration-200"
+              >
+                Poista
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-agama-brown">
