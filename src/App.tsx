@@ -5,15 +5,13 @@ import EntryList from "./components/EntryList"
 import "./styles.css"
 
 function App() {
-  const [entries, setEntries] = useState<DiaryEntry[]>([])
-
-  useEffect(() => {
+  // Ladataan tiedot suoraan alkutilaan, niin vältetään useEffect-kikkailu ladatessa
+  const [entries, setEntries] = useState<DiaryEntry[]>(() => {
     const saved = localStorage.getItem("agama-diary")
-    if (saved) {
-      setEntries(JSON.parse(saved))
-    }
-  }, [])
+    return saved ? JSON.parse(saved) : []
+  })
 
+  // Tallennetaan aina kun entries-muuttuja muuttuu
   useEffect(() => {
     localStorage.setItem("agama-diary", JSON.stringify(entries))
   }, [entries])
@@ -25,6 +23,7 @@ function App() {
   return (
     <div className="container">
       <h1>🦎 Parta-agaman päiväkirja</h1>
+      <p>Seuraa lemmikkisi vointia ja kasvua.</p>
       <EntryForm onAdd={addEntry} />
       <EntryList entries={entries} />
     </div>
