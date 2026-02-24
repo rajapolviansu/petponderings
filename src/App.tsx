@@ -27,15 +27,15 @@ function App() {
   }
 
   return (
-    <div className="container">
+    <div className="mx-auto max-w-[800px] p-8">
       <header>
-        <h1>🦎 Parta-agaman päiväkirja</h1>
-        <p>Seuraa lemmikkisi kasvua ja vointia</p>
+        <h1 className="text-center text-agama-green text-2xl font-semibold">🦎 Parta-agaman päiväkirja</h1>
+        <p className="text-center text-agama-brown/90 mt-1">Seuraa lemmikkisi kasvua ja vointia</p>
       </header>
-      
+
       <main>
         <EntryForm onAdd={addEntry} />
-        <hr />
+        <hr className="my-6 border-agama-brown/20" />
         <EntryList entries={entries} onDelete={deleteEntry} />
       </main>
     </div>
