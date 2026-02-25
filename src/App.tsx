@@ -45,7 +45,7 @@ function App() {
 
   return (
     <div className="mx-auto max-w-[800px] p-8">
-      <header>
+      <header className="mb-12 pt-4">
         <h1 className="text-center text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
       </header>
 
