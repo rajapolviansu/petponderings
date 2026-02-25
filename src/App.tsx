@@ -3,77 +3,82 @@ import { DiaryEntry } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
-import { supabase } from "./supabaseClient" // TUOTU: Supabase-yhteys
+import { supabase } from "./supabaseClient"
 import "./styles.css"
 
 function App() {
   const [entries, setEntries] = useState<DiaryEntry[]>([])
-  const [isLoading, setIsLoading] = useState(true) // LISÄTTY: Lataustila
+  const [isLoading, setIsLoading] = useState(true)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium'>('all')
 
-  // 1. HAETAAN TIEDOT PILVESTÄ (Käynnistyksessä)
+  // 1. HAETAAN TIEDOT PILVESTÄ
   useEffect(() => {
-    async function fetchEntries() {
+    fetchEntries()
+  }, [])
+
+  async function fetchEntries() {
+    try {
       setIsLoading(true)
       const { data, error } = await supabase
         .from('entries')
         .select('*')
         .order('date', { ascending: false })
 
-      if (error) {
-        console.error("Virhe haettaessa tietoja:", error.message)
-      } else {
-        setEntries(data || [])
-      }
+      if (error) throw error
+      setEntries(data || [])
+    } catch (err: any) {
+      console.error("Virhe haettaessa tietoja:", err.message)
+    } finally {
       setIsLoading(false)
     }
+  }
 
-    fetchEntries()
-  }, [])
-
-  // 2. LISÄTÄÄN MERKINTÄ SUPABASEEN
+  // 2. LISÄTÄÄN MERKINTÄ
   const addEntry = async (entry: DiaryEntry) => {
-    const { data, error } = await supabase
-      .from('entries')
-      .insert([entry])
-      .select()
+    try {
+      const { data, error } = await supabase
+        .from('entries')
+        .insert([entry])
+        .select()
 
-    if (error) {
-      alert("Tallennus epäonnistui: " + error.message)
-    } else if (data) {
-      setEntries((prev) => [data[0], ...prev])
+      if (error) throw error
+      if (data) setEntries((prev) => [data[0], ...prev])
+    } catch (err: any) {
+      alert("Tallennus epäonnistui: " + err.message)
     }
   }
   
   // 3. PÄIVITETÄÄN MERKINTÄ
   const updateEntry = async (updated: DiaryEntry) => {
-    const { error } = await supabase
-      .from('entries')
-      .update(updated)
-      .eq('id', updated.id)
+    try {
+      const { error } = await supabase
+        .from('entries')
+        .update(updated)
+        .eq('id', updated.id)
 
-    if (error) {
-      alert("Päivitys epäonnistui: " + error.message)
-    } else {
+      if (error) throw error
       setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)))
       setEditingId(null)
+    } catch (err: any) {
+      alert("Päivitys epäonnistui: " + err.message)
     }
   }
 
   // 4. POISTETAAN MERKINTÄ
   const deleteEntry = async (id: string) => {
-    if (window.confirm("Haluatko varmasti poistaa tämän merkinnän pysyvästi?")) {
+    if (!window.confirm("Haluatko varmasti poistaa tämän merkinnän pysyvästi?")) return
+
+    try {
       const { error } = await supabase
         .from('entries')
         .delete()
         .eq('id', id)
 
-      if (error) {
-        alert("Poisto epäonnistui: " + error.message)
-      } else {
-        setEntries((prev) => prev.filter((entry) => entry.id !== id))
-      }
+      if (error) throw error
+      setEntries((prev) => prev.filter((entry) => entry.id !== id))
+    } catch (err: any) {
+      alert("Poisto epäonnistui: " + err.message)
     }
   }
 
@@ -90,7 +95,9 @@ function App() {
     <div className="mx-auto max-w-[800px] p-8">
       <header className="mb-12 pt-4">
         <h1 className="text-center text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
-        <p className="text-center text-gray-400 text-xs uppercase tracking-widest font-bold">Pilvitallennus aktiivinen</p>
+        <p className="text-center text-gray-400 text-xs uppercase tracking-widest font-bold">
+          {isLoading ? "Päivitetään..." : "Pilvitallennus käytössä"}
+        </p>
       </header>
 
       <main>
@@ -113,9 +120,9 @@ function App() {
           <button onClick={() => setFilter('calcium')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'calcium' ? 'bg-yellow-500 text-white shadow-md' : 'bg-white text-yellow-600 border border-yellow-100'}`}>🦴 KALSIUM</button>
         </div>
 
-        {isLoading ? (
-          <div className="text-center py-10">
-            <p className="text-gray-400 animate-pulse text-sm">Haetaan Aamoksen tietoja pilvestä...</p>
+        {isLoading && entries.length === 0 ? (
+          <div className="text-center py-10 animate-pulse text-gray-400">
+            Ladataan Aamoksen tietoja...
           </div>
         ) : (
           <EntryList
