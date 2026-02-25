@@ -47,7 +47,6 @@ function App() {
     <div className="mx-auto max-w-[800px] p-8">
       <header>
         <h1 className="text-center text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
-        <p className="text-center text-gray-500 mb-8 font-medium italic">Seuraa Aamoksen hyvinvointia</p>
       </header>
 
       <main>
