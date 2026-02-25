@@ -1,10 +1,14 @@
 export interface DiaryEntry {
-  id: string
-  date: string
-  food: string
-  water: number
-  mood: string
-  weight: number
-  length: number
-  notes: string
+  id: string;
+  date: string;
+  food: string;
+  water: number;
+  weight: number;
+  length: number;
+  mood: string;
+  notes: string;
+  // Uudet kentät:
+  isShedding: boolean;
+  hasPooped: boolean;
+  calciumGiven: boolean;
 }
