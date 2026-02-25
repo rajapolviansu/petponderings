@@ -2,16 +2,15 @@ import { useEffect, useState } from "react"
 import { DiaryEntry } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
+import Stats from "./components/Stats" // 1. TUO STATS-KOMPONENTTI TÄSTÄ
 import "./styles.css"
 
 function App() {
-  // Ladataan tallennetut merkinnät heti kun sovellus käynnistyy
   const [entries, setEntries] = useState<DiaryEntry[]>(() => {
     const saved = localStorage.getItem("agama-diary")
     return saved ? JSON.parse(saved) : []
   })
 
-  // Tallennetaan localStorageen aina kun 'entries' muuttuu
   useEffect(() => {
     localStorage.setItem("agama-diary", JSON.stringify(entries))
   }, [entries])
@@ -43,11 +42,12 @@ function App() {
   return (
     <div className="mx-auto max-w-[800px] p-8">
       <header>
-        <h1 className="text-center text-agama-green text-2xl font-semibold">🦎 Parta-agama loki</h1>
-        <p className="text-center text-agama-brown/90 mt-1 mb-6">Pysy mukana dinosauruksesi hyvinvoinnissa</p>
+        <h1 className="text-center text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
+        <p className="text-center text-gray-500 mb-8 font-medium">Pysy mukana dinosauruksesi hyvinvoinnissa</p>
       </header>
 
       <main>
+        {/* LOMAKE */}
         <EntryForm
           key={editingEntry?.id ?? "new"}
           editingEntry={editingEntry}
@@ -55,7 +55,13 @@ function App() {
           onUpdate={updateEntry}
           onCancelEdit={() => setEditingId(null)}
         />
-        <hr className="my-6 border-agama-brown/20" />
+
+        {/* 2. STATISTIIKKA TÄHÄN VÄLIIN */}
+        <Stats entries={entries} />
+
+        <hr className="my-8 border-gray-100" />
+
+        {/* LISTA */}
         <EntryList
           entries={entries}
           editingId={editingId}
