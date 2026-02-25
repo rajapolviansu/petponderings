@@ -17,7 +17,7 @@ function App() {
     return (
       <div className="p-8 max-w-md mx-auto mt-10 text-center border-2 border-red-200 rounded-xl bg-red-50">
         <h1 className="text-red-600 font-black text-2xl mb-4">⚠️ Asetukset puuttuvat</h1>
-        <p className="text-gray-700 mb-6">Supabase-yhteys ei ole valmis. Tarkista Sliplanen Environment Variables.</p>
+        <p className="text-gray-700 mb-6">Supabase-yhteys ei ole valmis. Tarkista Sliplanen Environment Variables.!!!!!!!!</p>
         <div className="text-left bg-white p-4 rounded shadow-inner text-sm font-mono mb-6">
           <p>VITE_SUPABASE_URL: {import.meta.env.VITE_SUPABASE_URL ? "✅ OK" : "❌ PUUTTUU"}</p>
           <p>VITE_SUPABASE_ANON_KEY: {import.meta.env.VITE_SUPABASE_ANON_KEY ? "✅ OK" : "❌ PUUTTUU"}</p>
