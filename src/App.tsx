@@ -43,8 +43,8 @@ function App() {
   return (
     <div className="mx-auto max-w-[800px] p-8">
       <header>
-        <h1 className="text-center text-agama-green text-2xl font-semibold">🦎 Parta-agaman päiväkirja</h1>
-        <p className="text-center text-agama-brown/90 mt-1 mb-6">Seuraa lemmikkisi hyvinvointia</p>
+        <h1 className="text-center text-agama-green text-2xl font-semibold">🦎 Parta-agama loki</h1>
+        <p className="text-center text-agama-brown/90 mt-1 mb-6">Pysy mukana dinosauruksesi hyvinvoinnissa</p>
       </header>
 
       <main>
