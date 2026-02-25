@@ -7,7 +7,6 @@ interface Props {
 const Stats = ({ entries }: Props) => {
   if (entries.length === 0) return null;
 
-  // Haetaan nykyhetki ja 7 päivää sitten oleva hetki
   const now = new Date();
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(now.getDate() - 7);
@@ -18,7 +17,7 @@ const Stats = ({ entries }: Props) => {
     return entry.hasPooped && entryDate >= sevenDaysAgo && entryDate <= now;
   }).length;
 
-  // Etsitään viimeisin kakka-päivä
+  // Etsitään viimeisin kakka-merkintä
   const lastPoopEntry = [...entries]
     .filter(e => e.hasPooped)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
@@ -27,32 +26,46 @@ const Stats = ({ entries }: Props) => {
     ? Math.floor((now.getTime() - new Date(lastPoopEntry.date).getTime()) / (1000 * 60 * 60 * 24))
     : null;
 
+  // Määritetään tila ja väri päivien mukaan
+  const getStatus = (days: number | null) => {
+    if (days === null) return { text: "Ei merkintöjä", color: "text-gray-400", bg: "bg-gray-50", border: "border-gray-100" };
+    if (days === 0) return { text: "Kaikki kunnossa", color: "text-green-600", bg: "bg-green-50", border: "border-green-200" };
+    if (days < 5) return { text: "Normaali rytmi", color: "text-green-600", bg: "bg-green-50", border: "border-green-200" };
+    if (days < 7) return { text: "Harkitse kylpyä", color: "text-orange-500", bg: "bg-orange-50", border: "border-orange-200" };
+    return { text: "⚠️ Mahdollinen ummetus", color: "text-red-600", bg: "bg-red-50", border: "border-red-200" };
+  };
+
+  const status = getStatus(daysSinceLastPoop);
+
   return (
     <div className="grid grid-cols-2 gap-3 mb-8 px-2">
-      <div className="bg-orange-50 p-4 rounded-3xl border border-orange-100 shadow-sm">
-        <span className="block text-[10px] font-black text-orange-400 uppercase mb-1">Viimeiset 7 pv</span>
+      {/* KORTTI 1: Määrä viikossa */}
+      <div className="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm">
+        <span className="block text-[10px] font-black text-gray-400 uppercase mb-1 tracking-wider">Viimeiset 7 pv</span>
         <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-black text-orange-800">{poopsLastWeek}</span>
-          <span className="text-sm font-bold text-orange-800">kertaa</span>
+          <span className="text-3xl font-black text-gray-800">{poopsLastWeek}</span>
+          <span className="text-sm font-bold text-gray-500">kpl</span>
         </div>
-        <p className="text-[10px] text-orange-600 mt-1 font-medium">Suoliston toiminta</p>
+        <div className="mt-2 flex gap-1">
+          {[...Array(7)].map((_, i) => (
+            <div 
+              key={i} 
+              className={`h-1.5 flex-1 rounded-full ${i < poopsLastWeek ? 'bg-orange-400' : 'bg-gray-100'}`}
+            />
+          ))}
+        </div>
       </div>
 
-      <div className={`p-4 rounded-3xl border shadow-sm transition-colors ${
-        daysSinceLastPoop !== null && daysSinceLastPoop > 5 
-          ? 'bg-red-50 border-red-100' 
-          : 'bg-green-50 border-green-100'
-      }`}>
-        <span className="block text-[10px] font-black text-gray-400 uppercase mb-1">Viimeisin kakka</span>
+      {/* KORTTI 2: Milloin viimeksi (Väri muuttuu) */}
+      <div className={`p-4 rounded-3xl border shadow-sm transition-all duration-500 ${status.bg} ${status.border}`}>
+        <span className="block text-[10px] font-black text-gray-400 uppercase mb-1 tracking-wider">Viimeisin kakka</span>
         <div className="flex items-baseline gap-1">
-          <span className={`text-3xl font-black ${
-            daysSinceLastPoop !== null && daysSinceLastPoop > 5 ? 'text-red-600' : 'text-green-800'
-          }`}>
+          <span className={`text-3xl font-black ${status.color}`}>
             {daysSinceLastPoop === 0 ? "Tänään" : daysSinceLastPoop === null ? "—" : `${daysSinceLastPoop} pv`}
           </span>
         </div>
-        <p className="text-[10px] text-gray-500 mt-1 font-medium">
-          {daysSinceLastPoop !== null && daysSinceLastPoop > 5 ? "⚠️ Alkaa kestää pitkään" : "Normaali rytmi"}
+        <p className={`text-[10px] mt-1 font-bold uppercase tracking-tight ${status.color}`}>
+          {status.text}
         </p>
       </div>
     </div>
