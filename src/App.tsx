@@ -3,7 +3,7 @@ import { DiaryEntry } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
-import { supabase } from "./supabaseClient"
+import { supabase, isConfigured } from "./supabaseClient"
 import "./styles.css"
 
 function App() {
@@ -12,7 +12,22 @@ function App() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium'>('all')
 
-  // 1. HAETAAN TIEDOT PILVESTÄ
+  // --- DIAGNOSTIIKKA (Estää valkoisen ruudun) ---
+  if (!isConfigured) {
+    return (
+      <div className="p-8 max-w-md mx-auto mt-10 text-center border-2 border-red-200 rounded-xl bg-red-50">
+        <h1 className="text-red-600 font-black text-2xl mb-4">⚠️ Asetukset puuttuvat</h1>
+        <p className="text-gray-700 mb-6">Supabase-yhteys ei ole valmis. Tarkista Sliplanen Environment Variables.</p>
+        <div className="text-left bg-white p-4 rounded shadow-inner text-sm font-mono mb-6">
+          <p>VITE_SUPABASE_URL: {import.meta.env.VITE_SUPABASE_URL ? "✅ OK" : "❌ PUUTTUU"}</p>
+          <p>VITE_SUPABASE_ANON_KEY: {import.meta.env.VITE_SUPABASE_ANON_KEY ? "✅ OK" : "❌ PUUTTUU"}</p>
+        </div>
+        <p className="text-xs text-gray-500 italic">Muista painaa Sliplanessa "Redeploy" muutosten jälkeen!</p>
+      </div>
+    )
+  }
+
+  // --- DATAN HAKU ---
   useEffect(() => {
     fetchEntries()
   }, [])
@@ -28,20 +43,19 @@ function App() {
       if (error) throw error
       setEntries(data || [])
     } catch (err: any) {
-      console.error("Virhe haettaessa tietoja:", err.message)
+      console.error("Virhe:", err.message)
     } finally {
       setIsLoading(false)
     }
   }
 
-  // 2. LISÄTÄÄN MERKINTÄ
+  // --- TOIMINNOT ---
   const addEntry = async (entry: DiaryEntry) => {
     try {
       const { data, error } = await supabase
         .from('entries')
         .insert([entry])
         .select()
-
       if (error) throw error
       if (data) setEntries((prev) => [data[0], ...prev])
     } catch (err: any) {
@@ -49,14 +63,12 @@ function App() {
     }
   }
   
-  // 3. PÄIVITETÄÄN MERKINTÄ
   const updateEntry = async (updated: DiaryEntry) => {
     try {
       const { error } = await supabase
         .from('entries')
         .update(updated)
         .eq('id', updated.id)
-
       if (error) throw error
       setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)))
       setEditingId(null)
@@ -65,16 +77,10 @@ function App() {
     }
   }
 
-  // 4. POISTETAAN MERKINTÄ
   const deleteEntry = async (id: string) => {
-    if (!window.confirm("Haluatko varmasti poistaa tämän merkinnän pysyvästi?")) return
-
+    if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
     try {
-      const { error } = await supabase
-        .from('entries')
-        .delete()
-        .eq('id', id)
-
+      const { error } = await supabase.from('entries').delete().eq('id', id)
       if (error) throw error
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
     } catch (err: any) {
@@ -82,6 +88,7 @@ function App() {
     }
   }
 
+  // --- SUODATUS ---
   const filteredEntries = entries.filter(entry => {
     if (filter === 'poop') return entry.hasPooped
     if (filter === 'shed') return entry.isShedding
@@ -96,7 +103,7 @@ function App() {
       <header className="mb-12 pt-4">
         <h1 className="text-center text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
         <p className="text-center text-gray-400 text-xs uppercase tracking-widest font-bold">
-          {isLoading ? "Päivitetään..." : "Pilvitallennus käytössä"}
+          {isLoading ? "Päivitetään..." : "Pilvitallennus aktiivinen"}
         </p>
       </header>
 
@@ -121,8 +128,8 @@ function App() {
         </div>
 
         {isLoading && entries.length === 0 ? (
-          <div className="text-center py-10 animate-pulse text-gray-400">
-            Ladataan Aamoksen tietoja...
+          <div className="text-center py-10 animate-pulse text-gray-400 italic">
+            Haetaan Aamoksen tietoja pilvestä...
           </div>
         ) : (
           <EntryList
