@@ -1,10 +1,17 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+// Haetaan muuttujat Viten ympäristöstä
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-// Luodaan client vain jos meillä on tiedot, muuten sovellus kaatuu
+// Tarkistus logeihin (näkyy selaimen konsolissa, jos jokin puuttuu)
+if (!supabaseUrl || !supabaseKey) {
+  console.error("SUPABASE VIRHE: URL tai Key puuttuu! Tarkista Sliplanen asetukset.")
+}
+
+// Luodaan client. Käytetään tyhjää merkkijonoa fallbackina placeholderin sijaan, 
+// jolloin virheilmoitus on selkeämpi.
 export const supabase = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co', 
-  supabaseKey || 'placeholder'
+  supabaseUrl || '', 
+  supabaseKey || ''
 )
