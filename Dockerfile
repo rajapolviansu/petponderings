@@ -7,6 +7,17 @@ COPY package.json package-lock.json* ./
 RUN npm ci
 
 COPY . .
+
+# --- TÄMÄ ON MUUTOS ---
+# Otetaan Sliplanen Environment Variables vastaan build-argumentteina
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+
+# Muutetaan argumentit ympäristömuuttujiksi, joita Vite osaa lukea
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+# ----------------------
+
 RUN npm run build
 
 # Vaihe 2: tuotanto
