@@ -106,7 +106,7 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
       </div>
 
       <input
-        placeholder="Mielentila"
+        placeholder="Aktiivisuus"
         value={mood}
         onChange={e => setMood(e.target.value)}
         className="w-full py-2.5 px-3 mb-3 rounded-lg border border-gray-300 text-base text-agama-brown focus:border-agama-orange focus:outline-none focus:ring-1 focus:ring-agama-orange"
