@@ -1,66 +1,80 @@
-# Parta-agaman päiväkirja
+# 🦎 Aamos Tracker - Parta-agaman päiväkirja
 
-Pieni web-sovellus parta-agaman (bearded dragon) päiväkirjamerkintöjen seuraamiseen: ruoka, vesi, paino, pituus, mielentila ja muistiinpanot.
+Pieni ja tehokas web-sovellus parta-agaman (bearded dragon) elintoimintojen, ruokailun ja terveyden seurantaan. Sovellus on rakennettu modernilla teknologiapinolla, ja se tallentaa tiedot reaaliajassa suojattuun pilvipalveluun.
 
-## Käytetyt työkalut
+## ✨ Ominaisuudet
+
+- **Pilvitallennus:** Kaikki merkinnät tallentuvat välittömästi Supabase-tietokantaan.
+- **Käyttäjänhallinta:** Turvallinen sähköpostikirjautuminen Supabase Auth -järjestelmän kautta.
+- **Kattava seuranta:** Paino, pituus, nahanluonti, kalsiumin saanti, mielentila ja vapaat muistiinpanot.
+- **Tilastot:** Automaattinen kooste tallennetuista tiedoista hyvinvoinnin seuraamiseksi.
+- **Pikasuodatus:** Selaa merkintöjä kategorioittain (esim. vain kakat tai kalsium-päivät).
+- **Mobiiliystävällinen:** Responsiivinen käyttöliittymä, joka toimii sujuvasti kaikilla laitteilla.
+
+## 🛠 Teknologiapino
 
 | Työkalu | Käyttötarkoitus |
-|--------|------------------|
-| **React 18** | Käyttöliittymän komponentit ja tila |
-| **TypeScript** | Tyypitys ja kehityskokemus |
-| **Vite** | Kehityspalvelin, build ja bundlaus |
-| **Tailwind CSS** | Ulkoasun utility-luokat ja teema |
-| **PostCSS** | CSS-käsittely (Tailwind, Autoprefixer) |
-| **Autoprefixer** | Vendor-prefixit tuetuille selaimille |
+| :--- | :--- |
+| **React 18 & TS** | Käyttöliittymä, komponentit ja tyypitys |
+| **Supabase** | PostgreSQL-tietokanta ja käyttäjänhallinta (Auth) |
+| **Vite** | Nopea kehitysympäristö ja build-työkalu |
+| **Tailwind CSS** | Responsiivinen ja moderni ulkoasu |
+| **Sliplane** | Automaattinen CI/CD-julkaisu ja Docker-hosting |
+| **Docker & Nginx** | Sovelluksen paketointi ja tarjoilu tuotannossa |
 
-## Sovelluksen runko
+## 🏗 Projektin rakenne
 
-- **Sisäänkäynti:** `index.html` lataa `src/main.tsx`, joka renderöi React-sovelluksen juureen (`#root`).
-- **Pääsovellus:** `App.tsx` hallitsee päiväkirjamerkintöjen tilan (`entries`), lukee/tallentaa localStorageen ja välittää propsit lomakkeelle ja listalle.
-- **Komponentit:** Lomake (`EntryForm`) lisää merkintöjä, lista (`EntryList`) näyttää ja poistaa merkintöjä.
-- **Tiedot:** Tyypit määritelty `types.ts`:ssä; tyylit Tailwindilla `styles.css` + `tailwind.config.js`.
-
-```
+```text
 agama-tracker/
-├── index.html              # HTML-pohja, juuri #root
-├── package.json
-├── vite.config.ts          # Vite + React -plugin
-├── tailwind.config.js      # Tailwind-teema (värit, fontit)
-├── postcss.config.js      # PostCSS (tailwindcss, autoprefixer)
-├── tsconfig.json          # TypeScript (src)
-├── tsconfig.node.json      # TypeScript (Vite-config)
-└── src/
-    ├── main.tsx            # React-piste: createRoot, App
-    ├── App.tsx             # Tila, localStorage, EntryForm + EntryList
-    ├── types.ts            # DiaryEntry -tyyppi
-    ├── styles.css          # @tailwind + body-tyylit
-    ├── vite-env.d.ts       # Tyypit (Vite client, CSS-importit)
-    └── components/
-        ├── EntryForm.tsx   # Lomake: päivä, ruoka, vesi, paino, pituus, mielentila, muistiinpanot
-        └── EntryList.tsx   # Merkintöjen lista, poisto-nappi
-```
+├── Dockerfile              # Docker-build ohjeet ja ympäristömuuttujien haku
+├── nginx.conf              # Nginx-konfiguraatio (SPA-reititys tuki)
+├── tailwind.config.js      # Tailwind-teeman asetukset
+├── src/
+│   ├── main.tsx            # Sovelluksen käynnistyspiste
+│   ├── App.tsx             # Päälogiikka, Auth-tilan seuranta ja haku
+│   ├── supabaseClient.ts   # Supabase-yhteyden alustus (URL & Anon Key)
+│   ├── types.ts            # TypeScript-rajapinnat (DiaryEntry)
+│   ├── styles.css          # Globaalit tyylit ja Tailwind-importit
+│   └── components/         # Uudelleenkäytettävät komponentit
+│       ├── EntryForm.tsx   # Lomake merkintöjen lisäykseen ja muokkaukseen
+│       ├── EntryList.tsx   # Listaus tallennetuista merkinnöistä
+│       ├── Login.tsx       # Kirjautumisnäkymä
+│       └── Stats.tsx       # Datan visualisointi tilastoiksi
+🔐 Tietoturva (Security)
+Sovelluksen tietoturva on rakennettu usealle tasolle:
 
-## Käynnistys
+Authentication: Sovellus on suojattu Supabase Authilla. Vain kirjautuneet käyttäjät pääsevät käsiksi sovelluksen päätoimintoihin.
 
-```bash
+Row Level Security (RLS): Tietokantatasolla on käytössä RLS-säännöt. Tämä varmistaa, että vaikka joku saisi haltuunsa API-avaimet, hän ei voi lukea tai muokata muiden käyttäjien dataa.
+
+Environment Variables: Salaisia avaimia (kuten Supabase URL ja API-avain) ei tallenneta suoraan koodiin tai versiohallintaan, vaan ne syötetään sovellukseen rakennusvaiheessa (Build-time ENV).
+
+CORS: Tietokantayhteydet on rajoitettu sallittuihin domaineihin.
+
+🚀 Käyttöönotto (Deployment)
+1. Paikallinen kehitys
+Asenna riippuvuudet ja käynnistä kehityspalvelin:
+
+Bash
 npm install
 npm run dev
-```
+Muista luoda .env-tiedosto juureen ja lisätä tarvittavat VITE_SUPABASE_URL ja VITE_SUPABASE_ANON_KEY -muuttujat.
 
-Avaa selaimessa osoite, jonka Vite tulostaa (yleensä http://localhost:5173).
+2. Julkaisu (Sliplane / Docker)
+Sovellus on optimoitu julkaistavaksi Docker-kontissa. Julkaisuprosessi (CI/CD) Sliplanessa:
 
-## Build
+Build-argumentit: Dockerfile ottaa vastaan avaimet argumentteina:
 
-```bash
-npm run build
-```
+Dockerfile
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+Paketointi: Sovellus buildataan ja tarjoillaan kevyen Nginx-palvelimen kautta.
 
-Tuotantoversion esikatselu:
+Automaatio: Jokainen git push laukaisee automaattisen uudelleenrakennuksen ja julkaisun.
 
-```bash
-npm run preview
-```
+💾 Tietokannan valmistelu
+Jotta sovellus toimii, Supabase-tietokannassa on oltava entries-taulukko, jossa id-sarake on tyyppiä UUID (pääavain) ja oletusarvona gen_random_uuid().
 
-## Tietojen tallennus
-
-Merkinnät tallennetaan selaimen **localStorage**-tietoon avaimella `agama-diary`. Data pysyy koneellasi; palvelinta tai tietokantaa ei käytetä.
+Kehitetty rakkaudella Aamosta ja parta-agamien hyvinvoinnin seurantaa kohtaan. 🦎💚
