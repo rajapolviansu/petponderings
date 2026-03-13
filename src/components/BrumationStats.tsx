@@ -8,7 +8,7 @@ export const BrumationStats = ({ entries }: Props) => {
   // Suodatetaan vain ne merkinnät, joissa talvilepo on ollut päällä
   // Varmista, että types.ts sisältää: is_brumating: boolean
   const brumationEntries = entries
-    .filter(e => e.isBrumating)
+    .filter(e => e.is_brumating)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
   // Jos lepomittauksia on alle 2, ei voida laskea muutosta
