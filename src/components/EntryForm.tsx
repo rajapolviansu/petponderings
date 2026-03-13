@@ -24,6 +24,8 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
   const [isShedding, setIsShedding] = useState(editingEntry?.isShedding ?? false)
   const [hasPooped, setHasPooped] = useState(editingEntry?.hasPooped ?? false)
   const [calciumGiven, setCalciumGiven] = useState(editingEntry?.calciumGiven ?? false)
+  // UUSI TILA: Talvilepo
+  const [isBrumating, setIsBrumating] = useState(editingEntry?.isBrumating ?? false)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -39,7 +41,8 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
       notes,
       isShedding,
       hasPooped,
-      calciumGiven
+      calciumGiven,
+      isBrumating // Lisätty objektiin
     }
 
     if (isEditing && onUpdate) {
@@ -55,10 +58,10 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
       setIsShedding(false)
       setHasPooped(false)
       setCalciumGiven(false)
+      setIsBrumating(false) // Nollaus
     }
   }
 
-  // Yhteinen tyyli kaikille teksti- ja numerokentille
   const inputStyle = "w-full p-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-orange-400 outline-none transition-all text-gray-800 bg-white"
   const labelStyle = "block text-[10px] font-bold text-gray-500 ml-1 mb-1 uppercase tracking-wider"
 
@@ -83,22 +86,28 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
         />
       </div>
 
-      {/* TERVEYS-CHECKIT */}
-      <div className="grid grid-cols-3 gap-2 mb-6">
-        <label className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 cursor-pointer transition-all ${hasPooped ? 'bg-orange-50 border-orange-400 shadow-inner' : 'bg-gray-50 border-transparent text-gray-400 opacity-60'}`}>
+      {/* TERVEYS-CHECKIT - Nyt 4 saraketta, jotta talvilepo mahtuu */}
+      <div className="grid grid-cols-4 gap-2 mb-6">
+        <label className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 cursor-pointer transition-all ${hasPooped ? 'bg-orange-50 border-orange-400 shadow-inner' : 'bg-gray-50 border-transparent text-gray-400 opacity-60'}`}>
             <input type="checkbox" checked={hasPooped} onChange={e => setHasPooped(e.target.checked)} className="hidden" />
-            <span className="text-xl mb-1">💩</span>
-            <span className="text-[10px] font-black">KAKKA</span>
+            <span className="text-lg mb-1">💩</span>
+            <span className="text-[8px] font-black uppercase text-center">Kakka</span>
         </label>
-        <label className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 cursor-pointer transition-all ${isShedding ? 'bg-blue-50 border-blue-400 shadow-inner' : 'bg-gray-50 border-transparent text-gray-400 opacity-60'}`}>
+        <label className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 cursor-pointer transition-all ${isShedding ? 'bg-blue-50 border-blue-400 shadow-inner' : 'bg-gray-50 border-transparent text-gray-400 opacity-60'}`}>
             <input type="checkbox" checked={isShedding} onChange={e => setIsShedding(e.target.checked)} className="hidden" />
-            <span className="text-xl mb-1">🦎</span>
-            <span className="text-[10px] font-black">NAHKA</span>
+            <span className="text-lg mb-1">🦎</span>
+            <span className="text-[8px] font-black uppercase text-center">Nahka</span>
         </label>
-        <label className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 cursor-pointer transition-all ${calciumGiven ? 'bg-yellow-50 border-yellow-400 shadow-inner' : 'bg-gray-50 border-transparent text-gray-400 opacity-60'}`}>
+        <label className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 cursor-pointer transition-all ${calciumGiven ? 'bg-yellow-50 border-yellow-400 shadow-inner' : 'bg-gray-50 border-transparent text-gray-400 opacity-60'}`}>
             <input type="checkbox" checked={calciumGiven} onChange={e => setCalciumGiven(e.target.checked)} className="hidden" />
-            <span className="text-xl mb-1">🦴</span>
-            <span className="text-[10px] font-black">KALSIUM</span>
+            <span className="text-lg mb-1">🦴</span>
+            <span className="text-[8px] font-black uppercase text-center">Kalsium</span>
+        </label>
+        {/* UUSI PAINIKE: Talvilepo */}
+        <label className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 cursor-pointer transition-all ${isBrumating ? 'bg-indigo-50 border-indigo-400 shadow-inner' : 'bg-gray-50 border-transparent text-gray-400 opacity-60'}`}>
+            <input type="checkbox" checked={isBrumating} onChange={e => setIsBrumating(e.target.checked)} className="hidden" />
+            <span className="text-lg mb-1">❄️</span>
+            <span className="text-[8px] font-black uppercase text-center">Lepo</span>
         </label>
       </div>
 
@@ -108,6 +117,7 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
           <label className={labelStyle}>Ravinto</label>
           <input
             value={food}
+            placeholder={isBrumating ? "Ei syönyt (talvilepo)" : "Esim. sirkkoja"}
             onChange={e => setFood(e.target.value)}
             className={inputStyle}
           />
@@ -116,6 +126,7 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
           <label className={labelStyle}>Mielentila</label>
           <input
             value={mood}
+            placeholder={isBrumating ? "Unelias / Nukkuu" : "Aktiivinen"}
             onChange={e => setMood(e.target.value)}
             className={inputStyle}
           />
