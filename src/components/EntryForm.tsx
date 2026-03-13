@@ -25,7 +25,7 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
   const [hasPooped, setHasPooped] = useState(editingEntry?.hasPooped ?? false)
   const [calciumGiven, setCalciumGiven] = useState(editingEntry?.calciumGiven ?? false)
   // UUSI TILA: Talvilepo
-  const [isBrumating, setIsBrumating] = useState(editingEntry?.isBrumating ?? false)
+  const [isBrumating, setIsBrumating] = useState(editingEntry?.is_brumating ?? false)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
