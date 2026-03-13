@@ -6,7 +6,7 @@ interface Props {
 
 export const BrumationStats = ({ entries }: Props) => {
   // Suodatetaan vain ne merkinnät, joissa talvilepo on ollut päällä
-  // Varmista, että types.ts sisältää: isBrumating: boolean
+  // Varmista, että types.ts sisältää: is_brumating: boolean
   const brumationEntries = entries
     .filter(e => e.isBrumating)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
