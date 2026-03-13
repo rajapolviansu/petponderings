@@ -24,6 +24,9 @@ const EntryList = ({ entries, editingId, onEdit, onDelete }: Props) => {
                 {entry.hasPooped && <span className="bg-orange-100 p-2 rounded-xl text-lg">💩</span>}
                 {entry.isShedding && <span className="bg-blue-100 p-2 rounded-xl text-lg">🦎</span>}
                 {entry.calciumGiven && <span className="bg-yellow-100 p-2 rounded-xl text-lg">🦴</span>}
+                {entry.is_brumating &&
+<span className="bg-grey-100 p-2
+rounded-xl text-lg">❄️</span>}
               </div>
             </div>
             <div className="flex gap-2">
