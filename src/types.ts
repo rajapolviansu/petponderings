@@ -11,4 +11,5 @@ export interface DiaryEntry {
   isShedding: boolean;
   hasPooped: boolean;
   calciumGiven: boolean;
+  isBrumating: boolean;
 }
