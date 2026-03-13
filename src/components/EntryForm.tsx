@@ -42,7 +42,7 @@ const EntryForm = ({ editingEntry, onAdd, onUpdate, onCancelEdit }: Props) => {
       isShedding,
       hasPooped,
       calciumGiven,
-      isBrumating // Lisätty objektiin
+      is_brumating // Lisätty objektiin
     }
 
     if (isEditing && onUpdate) {
