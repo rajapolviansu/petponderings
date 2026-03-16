@@ -22,16 +22,42 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
                 </div>
               </div>
 
-              <div className="flex gap-2 mb-4">
-                {entry.hasPooped && <span className="bg-orange-50 text-orange-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">💩 Kakka</span>}
-                {entry.calciumGiven && <span className="bg-yellow-50 text-yellow-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">🦴 Kalsium</span>}
-                {entry.is_brumating && <span className="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">❄️ Lepo</span>}
+              {/* PÄIVITETYT TAGIT TÄSSÄ */}
+              <div className="flex flex-wrap gap-2 mb-4">
+                {entry.hasPooped && (
+                  <span className="bg-orange-50 text-orange-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    💩 Uloste
+                  </span>
+                )}
+                {entry.isShedding && (
+                  <span className="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    🦎 Takin vaihto
+                  </span>
+                )}
+                {entry.calciumGiven && (
+                  <span className="bg-yellow-50 text-yellow-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    🦴 Kalsium
+                  </span>
+                )}
+                {entry.is_brumating && (
+                  <span className="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    ❄️ Lepo
+                  </span>
+                )}
               </div>
 
               <div className="space-y-1">
                 <p className="text-stone-700 font-medium">{entry.food || "Ei ruokailua"}</p>
                 {entry.notes && <p className="text-stone-400 text-sm italic">"{entry.notes}"</p>}
               </div>
+              
+              {/* Lisätty pieni näyttö painolle/pituudelle jos ne on syötetty */}
+              {(entry.weight > 0 || entry.length > 0) && (
+                <div className="mt-4 flex gap-4 pt-4 border-t border-stone-50 text-[10px] font-bold text-stone-400 uppercase tracking-widest">
+                  {entry.weight > 0 && <span>Paino: {entry.weight}g</span>}
+                  {entry.length > 0 && <span>Pituus: {entry.length}cm</span>}
+                </div>
+              )}
             </div>
           )}
         </div>
