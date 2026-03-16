@@ -131,7 +131,7 @@ function App() {
               {showAll ? "Kaikki valitut merkinnät" : "Uusimmat merkinnät"}
             </h3>
             
-            {filteredEntries.length > 2 && (
+            {filteredEntries.length > 1 && (
               <button 
                 onClick={() => setShowAll(!showAll)}
                 className="text-[10px] font-extrabold text-orange-500 hover:text-orange-700 underline decoration-2 underline-offset-4 uppercase transition-colors"
