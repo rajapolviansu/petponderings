@@ -25,9 +25,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (session) {
-      fetchEntries()
-    }
+    if (session) fetchEntries()
   }, [session])
 
   async function fetchEntries() {
@@ -36,7 +34,6 @@ function App() {
         .from('entries')
         .select('*')
         .order('date', { ascending: false })
-
       if (error) throw error
       setEntries(data || [])
     } catch (err: any) {
@@ -49,9 +46,7 @@ function App() {
       const { data, error } = await supabase.from('entries').insert([entry]).select()
       if (error) throw error
       if (data) setEntries((prev) => [data[0], ...prev])
-    } catch (err: any) {
-      alert("Tallennus epäonnistui: " + err.message)
-    }
+    } catch (err: any) { alert(err.message) }
   }
   
   const updateEntry = async (updated: DiaryEntry) => {
@@ -60,20 +55,15 @@ function App() {
       if (error) throw error
       setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)))
       setEditingId(null)
-    } catch (err: any) {
-      alert("Päivitys epäonnistui: " + err.message)
-    }
+    } catch (err: any) { alert(err.message) }
   }
 
   const deleteEntry = async (id: string) => {
     if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
     try {
-      const { error } = await supabase.from('entries').delete().eq('id', id)
-      if (error) throw error
+      await supabase.from('entries').delete().eq('id', id)
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
-    } catch (err: any) {
-      alert("Poisto epäonnistui: " + err.message)
-    }
+    } catch (err: any) { alert(err.message) }
   }
 
   if (!session) return <Login />
@@ -89,55 +79,103 @@ function App() {
   const displayedEntries = showAll ? filteredEntries : filteredEntries.slice(0, 1)
 
   return (
-    <div className="mx-auto max-w-[800px] p-8">
-      <header className="mb-12 pt-4 relative text-center">
-        <div className="absolute right-0 top-0">
-          <button onClick={() => supabase.auth.signOut()} className="text-[10px] bg-gray-100 text-gray-400 px-3 py-1 rounded-full font-bold">KIRJAUDU ULOS</button>
-        </div>
-        <h1 className="text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
-        <p className="text-gray-400 text-xs uppercase tracking-widest font-bold">Kirjautuneena: {session.user.email}</p>
-      </header>
+    // Taustaväri on nyt lämmin hiekka/kerma
+    <div className="min-h-screen bg-[#FDF8F3] text-stone-800 font-sans selection:bg-orange-200">
+      <div className="mx-auto max-w-[600px] p-6 pb-24">
+        
+        {/* HEADER: Siistitty ja ilmava */}
+        <header className="mb-10 pt-8 flex flex-col items-center relative">
+          <button 
+            onClick={() => supabase.auth.signOut()} 
+            className="absolute right-0 top-0 text-[10px] bg-white/50 backdrop-blur-md text-stone-400 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all"
+          >
+            LOGOUT
+          </button>
+          
+          <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
+            🦎
+          </div>
+          <h1 className="text-3xl font-black text-stone-900 tracking-tight">Agama Loki</h1>
+          <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-2">
+            {session.user.email.split('@')[0]}
+          </p>
+        </header>
 
-      <main>
-        <div className="flex flex-wrap gap-2 mb-6 px-1">
-          <button onClick={() => setFilter('all')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'all' ? 'bg-gray-800 text-white' : 'bg-white text-gray-500 border border-gray-100'}`}>KAIKKI</button>
-          <button onClick={() => setFilter('poop')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'poop' ? 'bg-orange-500 text-white' : 'bg-white text-orange-500 border border-orange-100'}`}>💩 KAKAT</button>
-          <button onClick={() => setFilter('shed')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'shed' ? 'bg-blue-500 text-white' : 'bg-white text-blue-500 border border-blue-100'}`}>🦎 NAHAT</button>
-          <button onClick={() => setFilter('calcium')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'calcium' ? 'bg-yellow-500 text-white' : 'bg-white text-yellow-600 border border-yellow-100'}`}>🦴 KALSIUM</button>
-          <button onClick={() => setFilter('brumating')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'brumating' ? 'bg-indigo-500 text-white' : 'bg-white text-indigo-500 border border-indigo-100'}`}>❄️ LEPO</button>
-        </div>
+        <main className="space-y-8">
+          
+          {/* STATS: Nyt heti ylhäällä visualisoimassa tilannetta */}
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+             <Stats entries={entries} />
+          </section>
 
-        <section className="mb-8">
-          <div className="flex justify-between items-end mb-4 px-1">
-            <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{showAll ? "Kaikki merkinnät" : "Uusin merkintä"}</h3>
-            {filteredEntries.length > 1 && (
-              <button onClick={() => setShowAll(!showAll)} className="text-[10px] font-extrabold text-orange-500 underline uppercase">
-                {showAll ? "Näytä vähemmän" : `Näytä kaikki (${filteredEntries.length})`}
+          {/* FILTTERIT: Pillerimäiset napit */}
+          <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+            {[
+              { id: 'all', label: 'Kaikki', icon: '✨' },
+              { id: 'poop', label: 'Kakat', icon: '💩' },
+              { id: 'shed', label: 'Nahat', icon: '🦎' },
+              { id: 'calcium', label: 'Kalsium', icon: '🦴' },
+              { id: 'brumating', label: 'Lepo', icon: '❄️' }
+            ].map((f) => (
+              <button 
+                key={f.id}
+                onClick={() => setFilter(f.id as any)} 
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shadow-sm ${
+                  filter === f.id 
+                  ? 'bg-stone-800 text-white shadow-stone-200 scale-105' 
+                  : 'bg-white text-stone-500 border border-stone-100 hover:border-orange-200'
+                }`}
+              >
+                <span>{f.icon}</span> {f.label}
               </button>
+            ))}
+          </div>
+
+          {/* MERKINNÄT: Korttimainen ulkoasu */}
+          <section className="space-y-4">
+            <div className="flex justify-between items-end px-2">
+              <h3 className="text-xs font-black text-stone-400 uppercase tracking-widest">
+                {showAll ? "Kaikki tapahtumat" : "Viimeisin havainto"}
+              </h3>
+              {filteredEntries.length > 1 && (
+                <button 
+                  onClick={() => setShowAll(!showAll)} 
+                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors"
+                >
+                  {showAll ? "Näytä uusin" : `Arkisto (${filteredEntries.length})`}
+                </button>
+              )}
+            </div>
+
+            <div className="transition-all duration-500">
+              <EntryList
+                entries={displayedEntries}
+                editingId={editingId}
+                onEdit={setEditingId}
+                onDelete={deleteEntry}
+                onUpdate={updateEntry}
+              />
+            </div>
+          </section>
+
+          {/* LOMAKE: Pehmeä nosto */}
+          <section className="pt-4">
+            {!editingId ? (
+              <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-stone-200/50 border border-white">
+                <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic">Mitä kuuluu tänään?</h2>
+                <EntryForm onAdd={addEntry} />
+              </div>
+            ) : (
+              <div className="bg-orange-50/50 rounded-[2.5rem] p-8 border-2 border-dashed border-orange-200 text-center">
+                <p className="text-orange-700/60 text-sm font-medium italic">
+                  Muokkaat merkintää ylempänä...
+                </p>
+              </div>
             )}
-          </div>
+          </section>
 
-          <EntryList
-            entries={displayedEntries}
-            editingId={editingId}
-            onEdit={setEditingId}
-            onDelete={deleteEntry}
-            onUpdate={updateEntry}
-          />
-        </section>
-
-        <hr className="my-10 border-gray-100" />
-
-        {!editingId ? (
-          <EntryForm onAdd={addEntry} />
-        ) : (
-          <div className="bg-gray-50 rounded-2xl p-6 border border-dashed border-gray-200 text-center">
-            <p className="text-gray-400 text-sm italic">Muokkaus on auki ylempänä listalla.</p>
-          </div>
-        )}
-
-        <Stats entries={entries} />
-      </main>
+        </main>
+      </div>
     </div>
   )
 }
