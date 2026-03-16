@@ -10,10 +10,7 @@ import "./styles.css"
 function App() {
   const [session, setSession] = useState<any>(null)
   const [entries, setEntries] = useState<DiaryEntry[]>([])
-  const [isLoading, setIsLoading] = useState(true)
   const [editingId, setEditingId] = useState<string | null>(null)
-  
-  // Päivitetty filter-tyyppi sisältämään 'brumating'
   const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium' | 'brumating'>('all')
   const [showAll, setShowAll] = useState(false)
 
@@ -35,7 +32,6 @@ function App() {
 
   async function fetchEntries() {
     try {
-      setIsLoading(true)
       const { data, error } = await supabase
         .from('entries')
         .select('*')
@@ -45,8 +41,6 @@ function App() {
       setEntries(data || [])
     } catch (err: any) {
       console.error("Virhe:", err.message)
-    } finally {
-      setIsLoading(false)
     }
   }
 
@@ -65,7 +59,7 @@ function App() {
       const { error } = await supabase.from('entries').update(updated).eq('id', updated.id)
       if (error) throw error
       setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)))
-      setEditingId(null) // Sulkee muokkausmuodon
+      setEditingId(null)
     } catch (err: any) {
       alert("Päivitys epäonnistui: " + err.message)
     }
@@ -88,12 +82,11 @@ function App() {
     if (filter === 'poop') return entry.hasPooped
     if (filter === 'shed') return entry.isShedding
     if (filter === 'calcium') return entry.calciumGiven
-    if (filter === 'brumating') return entry.is_brumating // Uusi filtteri
+    if (filter === 'brumating') return entry.is_brumating
     return true
   })
 
   const displayedEntries = showAll ? filteredEntries : filteredEntries.slice(0, 1)
-  const editingEntry = editingId ? entries.find((e) => e.id === editingId) ?? null : null
 
   return (
     <div className="mx-auto max-w-[800px] p-8">
@@ -106,7 +99,6 @@ function App() {
       </header>
 
       <main>
-        {/* FILTTERIT - Lisätty LEPO kalsiumin viereen */}
         <div className="flex flex-wrap gap-2 mb-6 px-1">
           <button onClick={() => setFilter('all')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'all' ? 'bg-gray-800 text-white' : 'bg-white text-gray-500 border border-gray-100'}`}>KAIKKI</button>
           <button onClick={() => setFilter('poop')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'poop' ? 'bg-orange-500 text-white' : 'bg-white text-orange-500 border border-orange-100'}`}>💩 KAKAT</button>
@@ -136,11 +128,8 @@ function App() {
 
         <hr className="my-10 border-gray-100" />
 
-        {/* EHDOTON NÄYTTÄMINEN: Jos muokkaus on päällä, alempi lomake piilotetaan */}
         {!editingId ? (
-          <EntryForm
-            onAdd={addEntry}
-          />
+          <EntryForm onAdd={addEntry} />
         ) : (
           <div className="bg-gray-50 rounded-2xl p-6 border border-dashed border-gray-200 text-center">
             <p className="text-gray-400 text-sm italic">Muokkaus on auki ylempänä listalla.</p>
