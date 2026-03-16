@@ -13,19 +13,15 @@ function App() {
   const [isLoading, setIsLoading] = useState(true)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium'>('all')
-  
-  // Hallitsee näytetäänkö kaksi vai kaikki merkinnät
   const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
     })
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
     })
-
     return () => subscription.unsubscribe()
   }, [])
 
@@ -95,12 +91,15 @@ function App() {
     return true
   })
 
-  const displayedEntries = showAll ? filteredEntries : filteredEntries.slice(0, 2)
+  // --- KORJATTU TÄSTÄ ---
+  // Määritetään näytettävät merkinnät: Jos showAll on false, otetaan vain 1
+  const displayedEntries = showAll ? filteredEntries : filteredEntries.slice(0, 1)
+
   const editingEntry = editingId ? entries.find((e) => e.id === editingId) ?? null : null
 
   return (
     <div className="mx-auto max-w-[800px] p-8">
-      <header className="mb-12 pt-4 relative">
+      <header className="mb-12 pt-4 relative text-center">
         <div className="absolute right-0 top-0">
           <button 
             onClick={() => supabase.auth.signOut()}
@@ -109,14 +108,14 @@ function App() {
             KIRJAUDU ULOS
           </button>
         </div>
-        <h1 className="text-center text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
-        <p className="text-center text-gray-400 text-xs uppercase tracking-widest font-bold">
+        <h1 className="text-orange-600 text-3xl font-black mb-1">🦎 Parta-agama loki</h1>
+        <p className="text-gray-400 text-xs uppercase tracking-widest font-bold">
           Kirjautuneena: {session.user.email}
         </p>
       </header>
 
       <main>
-        {/* FILTTERIT NYT YLHÄÄLLÄ */}
+        {/* FILTTERIT YLHÄÄLLÄ */}
         <div className="flex flex-wrap gap-2 mb-6 px-1">
           <button onClick={() => setFilter('all')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'all' ? 'bg-gray-800 text-white shadow-md' : 'bg-white text-gray-500 border border-gray-100'}`}>KAIKKI</button>
           <button onClick={() => setFilter('poop')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${filter === 'poop' ? 'bg-orange-500 text-white shadow-md' : 'bg-white text-orange-500 border border-orange-100'}`}>💩 KAKAT</button>
@@ -128,9 +127,10 @@ function App() {
         <section className="mb-8">
           <div className="flex justify-between items-end mb-4 px-1">
             <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-              {showAll ? "Kaikki valitut merkinnät" : "Uusimmat merkinnät"}
+              {showAll ? "Kaikki merkinnät" : "Uusin merkintä"}
             </h3>
             
+            {/* "NÄYTÄ KAIKKI" -NAPPI, ilmestyy jos merkintöjä on enemmän kuin 1 */}
             {filteredEntries.length > 1 && (
               <button 
                 onClick={() => setShowAll(!showAll)}
