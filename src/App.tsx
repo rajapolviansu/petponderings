@@ -80,7 +80,7 @@ function App() {
   })
 
   // Näytetään joko 1 tai kaikki
-  const displayedEntries = showAll ? filteredEntries : filteredEntries.slice(0, 1)
+  const displayedEntries = showAll ? filteredEntries : filteredEntries.slice(0, 3)
 
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-stone-800 font-sans selection:bg-orange-200">
