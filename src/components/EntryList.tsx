@@ -1,19 +1,18 @@
 import { DiaryEntry } from "../types"
-import EntryForm from "./EntryForm" // Tuodaan lomakekomponentti
+import EntryForm from "./EntryForm"
 
 interface Props {
   entries: DiaryEntry[]
   editingId: string | null
-  onEdit: (id: string | null) => void // Sallitaan null peruutusta varten
+  onEdit: (id: string | null) => void
   onDelete: (id: string) => void
-  onUpdate: (entry: DiaryEntry) => void // Uusi prop päivitystä varten
+  onUpdate: (entry: DiaryEntry) => void
 }
 
 const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: Props) => {
   if (entries.length === 0) return <p className="text-center text-gray-400 mt-10">Ei merkintöjä vielä.</p>
 
-  // Huom: App.tsx hoitaa jo slice(0,2) tai kaikkien näyttämisen, 
-  // joten tässä vain varmistetaan järjestys.
+  // Järjestetään merkinnät uusimmasta vanhimpaan
   const sortedEntries = [...entries].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
   return (
@@ -22,17 +21,17 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: Props) =>
       {sortedEntries.map((entry) => (
         <div key={entry.id}>
           {editingId === entry.id ? (
-            /* MUOKKAUSTILA: Näytetään lomake kortin tilalla */
+            /* MUOKKAUSTILA */
             <div className="bg-orange-50 rounded-3xl p-2 border-2 border-orange-200">
                <EntryForm 
                  editingEntry={entry} 
                  onUpdate={onUpdate} 
-                 onAdd={() => {}} // Ei tarvita tässä
+                 onAdd={() => {}} 
                  onCancelEdit={() => onEdit(null)} 
                />
             </div>
           ) : (
-            /* NORMAALITILA: Näytetään merkinnän tiedot */
+            /* NORMAALITILA */
             <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
               <div className="flex justify-between items-start mb-4">
                 <div>
@@ -41,7 +40,9 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: Props) =>
                     {entry.hasPooped && <span className="bg-orange-100 p-2 rounded-xl text-lg">💩</span>}
                     {entry.isShedding && <span className="bg-blue-100 p-2 rounded-xl text-lg">🦎</span>}
                     {entry.calciumGiven && <span className="bg-yellow-100 p-2 rounded-xl text-lg">🦴</span>}
-                    {entry.is_brumating && <span className="bg-gray-100 p-2 rounded-xl text-lg">❄️</span>}
+                    
+                    {/* KORJATTU LEPO-IKONI: Nyt sinisellä pohjalla */}
+                    {entry.is_brumating && <span className="bg-blue-50 p-2 rounded-xl text-lg">❄️</span>}
                   </div>
                 </div>
                 <div className="flex gap-2">
