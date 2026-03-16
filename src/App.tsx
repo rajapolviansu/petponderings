@@ -149,6 +149,7 @@ function App() {
               editingId={editingId}
               onEdit={setEditingId}
               onDelete={deleteEntry}
+              onUpdate={updateEntry}
             />
           )}
         </section>
