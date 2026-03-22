@@ -46,19 +46,6 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
                 )}
               </div>
 
-              {entry.image_url && (
-                <div className="mb-4 overflow-hidden rounded-2xl border border-stone-100 bg-stone-50">
-                  <img
-                    src={entry.image_url}
-                    alt={`Merkinnän kuva ${new Date(entry.date).toLocaleDateString('fi-FI')}`}
-                    className="h-56 w-full object-cover"
-                    onError={(event) => {
-                      event.currentTarget.style.display = "none"
-                    }}
-                  />
-                </div>
-              )}
-
               <div className="space-y-1">
                 <p className="text-stone-700 font-medium">{entry.food || "Ei ruokailua"}</p>
                 {entry.notes && <p className="text-stone-400 text-sm italic">"{entry.notes}"</p>}

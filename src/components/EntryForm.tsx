@@ -1,4 +1,4 @@
-import { ChangeEvent, useState } from "react"
+import { useState } from "react"
 import { DiaryEntry } from "../types"
 import { supabase } from "../supabaseClient"
 
@@ -25,8 +25,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       weight: 0,
       length: 0,
       notes: "",
-      mood: "Aktiivinen",
-      image_url: ""
+      mood: "Aktiivinen"
     }
   )
 
@@ -103,6 +102,13 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
       setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_url: "" })
       setUploadError(null)
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (editingEntry && onUpdate) {
+      onUpdate(formData as DiaryEntry)
+    } else if (onAdd) {
+      onAdd({ ...formData, id: crypto.randomUUID() } as DiaryEntry)
+      setFormData({ ...formData, food: "", notes: "", hasPooped: false })
     }
   }
 
