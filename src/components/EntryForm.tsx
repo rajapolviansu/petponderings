@@ -1,4 +1,4 @@
-import { ChangeEvent, useState } from "react"
+import { useState } from "react"
 import { DiaryEntry } from "../types"
 
 interface Props {
@@ -20,46 +20,17 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       weight: 0,
       length: 0,
       notes: "",
-      mood: "Aktiivinen",
-      image_url: ""
+      mood: "Aktiivinen"
     }
   )
 
-  const buildEntryPayload = (isUpdate = false): Partial<DiaryEntry> => {
-    const { image_url, ...rest } = formData
-    const trimmedImageUrl = image_url?.trim()
-
-    if (trimmedImageUrl) {
-      return { ...rest, image_url: trimmedImageUrl }
-    }
-
-    if (isUpdate && editingEntry?.image_url) {
-      return { ...rest, image_url: null }
-    }
-
-    return rest
-  }
-
-  const handleImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    const reader = new FileReader()
-    reader.onload = () => {
-      setFormData((current) => ({ ...current, image_url: String(reader.result || "") }))
-    }
-    reader.readAsDataURL(file)
-  }
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const payload = buildEntryPayload(Boolean(editingEntry))
-
     if (editingEntry && onUpdate) {
-      onUpdate(payload as DiaryEntry)
+      onUpdate(formData as DiaryEntry)
     } else if (onAdd) {
-      onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
-      setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_url: "" })
+      onAdd({ ...formData, id: crypto.randomUUID() } as DiaryEntry)
+      setFormData({ ...formData, food: "", notes: "", hasPooped: false })
     }
   }
 
@@ -141,33 +112,6 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             className="w-full bg-stone-50 border-none rounded-2xl p-4 h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none"
           />
         </div>
-
-        <div className="space-y-2">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Kuvan URL</label>
-          <input
-            type="url"
-            placeholder="https://example.com/kuva.jpg"
-            value={formData.image_url || ""}
-            onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
-          />
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleImageFileChange}
-            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200"
-          />
-        </div>
-
-        {formData.image_url && (
-          <div className="overflow-hidden rounded-2xl border border-stone-100 bg-stone-50">
-            <img
-              src={formData.image_url}
-              alt="Kuvan esikatselu"
-              className="h-52 w-full object-cover"
-            />
-          </div>
-        )}
       </div>
 
       <div className="flex flex-col gap-2 pt-2">

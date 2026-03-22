@@ -7,7 +7,6 @@ export interface DiaryEntry {
   length: number;
   mood: string;
   notes: string;
-  image_url?: string | null;
   // Uudet kentät:
   isShedding: boolean;
   hasPooped: boolean;
