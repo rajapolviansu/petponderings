@@ -7,7 +7,7 @@ Pieni ja tehokas web-sovellus parta-agaman (bearded dragon) elintoimintojen, ruo
 - **Pilvitallennus:** Kaikki merkinnät tallentuvat välittömästi Supabase-tietokantaan.
 - **Käyttäjänhallinta:** Turvallinen sähköpostikirjautuminen Supabase Auth -järjestelmän kautta.
 - **Kattava seuranta:** Paino, pituus, nahanluonti, kalsiumin saanti, mielentila ja vapaat muistiinpanot.
-- **Kuvatuki:** Lisää merkintään kuva joko URL-osoitteena tai suoraan tiedostona (esikatselu ennen tallennusta).
+- **Kuvatuki:** Lisää merkintään kuva URL-osoitteena tai lataa tiedosto suoraan Supabase Storageen (esikatselu ennen tallennusta).
 - **Tilastot:** Automaattinen kooste tallennetuista tiedoista hyvinvoinnin seuraamiseksi.
 - **Pikasuodatus:** Selaa merkintöjä kategorioittain (esim. vain uloste- tai kalsium-päivät).
 - **Mobiiliystävällinen:** Responsiivinen käyttöliittymä, joka toimii sujuvasti kaikilla laitteilla.
@@ -67,6 +67,7 @@ Muista luoda `.env`-tiedosto juureen ja lisätä tarvittavat:
 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
+- `VITE_SUPABASE_IMAGE_BUCKET` (valinnainen, oletus `entry-images`)
 
 ### 2) Julkaisu (Sliplane / Docker)
 
@@ -97,5 +98,15 @@ Jos `image_url` puuttuu, sen voi lisätä:
 alter table entries
 add column if not exists image_url text;
 ```
+
+## 🖼 Kuvien lataus (Supabase Storage)
+
+Sovellus lataa tiedostona valitut kuvat Supabase Storageen ja tallentaa merkinnälle kuvan julkisen URL-osoitteen (`image_url`).
+
+Tarvitset Supabase-projektiin bucketin (oletusnimi `entry-images`, tai ympäristömuuttujalla `VITE_SUPABASE_IMAGE_BUCKET`):
+
+1. Luo bucket Supabase Dashboardissa.
+2. Aseta bucket julkiseksi **tai** rakenna erillinen signed URL -ratkaisu yksityiselle bucketille.
+3. Lisää tarvittavat Storage policyt kirjautuneille käyttäjille (upload/select).
 
 Kehitetty rakkaudella Aamosta ja parta-agamien hyvinvoinnin seurantaa kohtaan. 🦎💚
