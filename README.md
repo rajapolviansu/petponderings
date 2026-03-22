@@ -7,15 +7,16 @@ Pieni ja tehokas web-sovellus parta-agaman (bearded dragon) elintoimintojen, ruo
 - **Pilvitallennus:** Kaikki merkinnät tallentuvat välittömästi Supabase-tietokantaan.
 - **Käyttäjänhallinta:** Turvallinen sähköpostikirjautuminen Supabase Auth -järjestelmän kautta.
 - **Kattava seuranta:** Paino, pituus, nahanluonti, kalsiumin saanti, mielentila ja vapaat muistiinpanot.
+- **Kuvatuki:** Lisää merkintään kuva joko URL-osoitteena tai suoraan tiedostona (esikatselu ennen tallennusta).
 - **Tilastot:** Automaattinen kooste tallennetuista tiedoista hyvinvoinnin seuraamiseksi.
-- **Pikasuodatus:** Selaa merkintöjä kategorioittain (esim. vain kakat tai kalsium-päivät).
+- **Pikasuodatus:** Selaa merkintöjä kategorioittain (esim. vain uloste- tai kalsium-päivät).
 - **Mobiiliystävällinen:** Responsiivinen käyttöliittymä, joka toimii sujuvasti kaikilla laitteilla.
 
 ## 🛠 Teknologiapino
 
 | Työkalu | Käyttötarkoitus |
 | :--- | :--- |
-| **React 18 & TS** | Käyttöliittymä, komponentit ja tyypitys |
+| **React 18 & TypeScript** | Käyttöliittymä, komponentit ja tyypitys |
 | **Supabase** | PostgreSQL-tietokanta ja käyttäjänhallinta (Auth) |
 | **Vite** | Nopea kehitysympäristö ja build-työkalu |
 | **Tailwind CSS** | Responsiivinen ja moderni ulkoasu |
@@ -36,45 +37,65 @@ agama-tracker/
 │   ├── types.ts            # TypeScript-rajapinnat (DiaryEntry)
 │   ├── styles.css          # Globaalit tyylit ja Tailwind-importit
 │   └── components/         # Uudelleenkäytettävät komponentit
-│       ├── EntryForm.tsx   # Lomake merkintöjen lisäykseen ja muokkaukseen
-│       ├── EntryList.tsx   # Listaus tallennetuista merkinnöistä
+│       ├── EntryForm.tsx   # Lomake merkintöjen lisäykseen ja muokkaukseen (sis. kuvan lisäys)
+│       ├── EntryList.tsx   # Listaus tallennetuista merkinnöistä (sis. kuvan näyttö)
 │       ├── Login.tsx       # Kirjautumisnäkymä
 │       └── Stats.tsx       # Datan visualisointi tilastoiksi
-🔐 Tietoturva (Security)
+```
+
+## 🔐 Tietoturva
+
 Sovelluksen tietoturva on rakennettu usealle tasolle:
 
-Authentication: Sovellus on suojattu Supabase Authilla. Vain kirjautuneet käyttäjät pääsevät käsiksi sovelluksen päätoimintoihin.
+- **Authentication:** Sovellus on suojattu Supabase Authilla. Vain kirjautuneet käyttäjät pääsevät käsiksi sovelluksen päätoimintoihin.
+- **Row Level Security (RLS):** Tietokantatasolla on käytössä RLS-säännöt. Tämä varmistaa, että vaikka joku saisi haltuunsa API-avaimet, hän ei voi lukea tai muokata muiden käyttäjien dataa.
+- **Environment Variables:** Salaisia avaimia (kuten Supabase URL ja API-avain) ei tallenneta suoraan koodiin tai versiohallintaan, vaan ne syötetään sovellukseen rakennusvaiheessa.
+- **CORS:** Tietokantayhteydet on rajoitettu sallittuihin domaineihin.
 
-Row Level Security (RLS): Tietokantatasolla on käytössä RLS-säännöt. Tämä varmistaa, että vaikka joku saisi haltuunsa API-avaimet, hän ei voi lukea tai muokata muiden käyttäjien dataa.
+## 🚀 Käyttöönotto
 
-Environment Variables: Salaisia avaimia (kuten Supabase URL ja API-avain) ei tallenneta suoraan koodiin tai versiohallintaan, vaan ne syötetään sovellukseen rakennusvaiheessa (Build-time ENV).
+### 1) Paikallinen kehitys
 
-CORS: Tietokantayhteydet on rajoitettu sallittuihin domaineihin.
-
-🚀 Käyttöönotto (Deployment)
-1. Paikallinen kehitys
 Asenna riippuvuudet ja käynnistä kehityspalvelin:
 
-Bash
+```bash
 npm install
 npm run dev
-Muista luoda .env-tiedosto juureen ja lisätä tarvittavat VITE_SUPABASE_URL ja VITE_SUPABASE_ANON_KEY -muuttujat.
+```
 
-2. Julkaisu (Sliplane / Docker)
+Muista luoda `.env`-tiedosto juureen ja lisätä tarvittavat:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+### 2) Julkaisu (Sliplane / Docker)
+
 Sovellus on optimoitu julkaistavaksi Docker-kontissa. Julkaisuprosessi (CI/CD) Sliplanessa:
 
-Build-argumentit: Dockerfile ottaa vastaan avaimet argumentteina:
+- **Build-argumentit:** Dockerfile ottaa vastaan avaimet argumentteina:
 
-Dockerfile
+```dockerfile
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
-Paketointi: Sovellus buildataan ja tarjoillaan kevyen Nginx-palvelimen kautta.
+```
 
-Automaatio: Jokainen git push laukaisee automaattisen uudelleenrakennuksen ja julkaisun.
+- **Paketointi:** Sovellus buildataan ja tarjoillaan kevyen Nginx-palvelimen kautta.
+- **Automaatio:** Jokainen `git push` laukaisee automaattisen uudelleenrakennuksen ja julkaisun.
 
-💾 Tietokannan valmistelu
-Jotta sovellus toimii, Supabase-tietokannassa on oltava entries-taulukko, jossa id-sarake on tyyppiä UUID (pääavain) ja oletusarvona gen_random_uuid().
+## 💾 Tietokannan valmistelu
+
+Jotta sovellus toimii, Supabase-tietokannassa on oltava `entries`-taulukko, jossa:
+
+- `id` on tyyppiä `uuid` (pääavain), oletuksena `gen_random_uuid()`
+- `image_url` on tyyppiä `text` (nullable)
+
+Jos `image_url` puuttuu, sen voi lisätä:
+
+```sql
+alter table entries
+add column if not exists image_url text;
+```
 
 Kehitetty rakkaudella Aamosta ja parta-agamien hyvinvoinnin seurantaa kohtaan. 🦎💚
