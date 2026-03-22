@@ -1,14 +1,19 @@
 import { useState } from "react"
 import { DiaryEntry } from "../types"
+import { supabase } from "../supabaseClient"
 
 interface Props {
-  onAdd?: (entry: DiaryEntry) => void
-  onUpdate?: (entry: DiaryEntry) => void
+  onAdd?: (entry: DiaryEntry) => void | Promise<void>
+  onUpdate?: (entry: DiaryEntry) => void | Promise<void>
   editingEntry?: DiaryEntry | null
   onCancelEdit?: () => void
 }
 
+const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET || "entry-images"
+
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
     editingEntry || {
       date: new Date().toISOString().split('T')[0],
@@ -24,6 +29,79 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
     }
   )
 
+  const buildEntryPayload = (isUpdate = false): Partial<DiaryEntry> => {
+    const { image_url, ...rest } = formData
+    const trimmedImageUrl = image_url?.trim()
+
+    if (trimmedImageUrl) {
+      return { ...rest, image_url: trimmedImageUrl }
+    }
+
+    if (isUpdate && editingEntry?.image_url) {
+      return { ...rest, image_url: null }
+    }
+
+    return rest
+  }
+
+  const handleImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setUploadError(null)
+
+    const uploadImage = async () => {
+      setIsUploadingImage(true)
+      try {
+        const { data: userData, error: userError } = await supabase.auth.getUser()
+        if (userError) throw userError
+        if (!userData.user) throw new Error("Kirjaudu sisään ennen kuvan latausta.")
+
+        const fileExtension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")
+        const safeExtension = fileExtension || "jpg"
+        const path = `${userData.user.id}/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`
+
+        const { error: uploadErr } = await supabase.storage
+          .from(IMAGE_BUCKET)
+          .upload(path, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type || "image/jpeg"
+          })
+        if (uploadErr) throw uploadErr
+
+        const { data: urlData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
+        if (!urlData.publicUrl) {
+          throw new Error("Kuvan URL-osoitteen luonti epäonnistui.")
+        }
+
+        setFormData((current) => ({ ...current, image_url: urlData.publicUrl }))
+      } catch (err: any) {
+        console.error("Kuvan lataus epäonnistui:", err?.message)
+        setUploadError(err?.message || "Kuvan lataus epäonnistui.")
+      } finally {
+        setIsUploadingImage(false)
+        event.target.value = ""
+      }
+    }
+
+    void uploadImage()
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (isUploadingImage) {
+      alert("Kuva latautuu vielä. Odota hetki ja yritä uudelleen.")
+      return
+    }
+
+    const payload = buildEntryPayload(Boolean(editingEntry))
+
+    if (editingEntry && onUpdate) {
+      await onUpdate(payload as DiaryEntry)
+    } else if (onAdd) {
+      await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
+      setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_url: "" })
+      setUploadError(null)
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (editingEntry && onUpdate) {
@@ -112,11 +190,53 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             className="w-full bg-stone-50 border-none rounded-2xl p-4 h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none"
           />
         </div>
+
+        <div className="space-y-2">
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Kuvan URL</label>
+          <input
+            type="url"
+            placeholder="https://example.com/kuva.jpg"
+            value={formData.image_url || ""}
+            onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
+          />
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleImageFileChange}
+            disabled={isUploadingImage}
+            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200"
+          />
+          {isUploadingImage && (
+            <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500">
+              Ladataan kuvaa Supabaseen...
+            </p>
+          )}
+          {uploadError && (
+            <p className="text-[10px] font-bold uppercase tracking-widest text-red-500">
+              {uploadError}
+            </p>
+          )}
+        </div>
+
+        {formData.image_url && (
+          <div className="overflow-hidden rounded-2xl border border-stone-100 bg-stone-50">
+            <img
+              src={formData.image_url}
+              alt="Kuvan esikatselu"
+              className="h-52 w-full object-cover"
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-2 pt-2">
-        <button type="submit" className="w-full bg-orange-600 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm">
-          {editingEntry ? "Tallenna muutokset" : "Tallenna päivä"}
+        <button
+          type="submit"
+          disabled={isUploadingImage}
+          className="w-full bg-orange-600 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isUploadingImage ? "Ladataan kuva..." : editingEntry ? "Tallenna muutokset" : "Tallenna päivä"}
         </button>
         {onCancelEdit && (
           <button type="button" onClick={onCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2">
