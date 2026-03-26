@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ChangeEvent, type FormEvent } from "react"
 import { DiaryEntry } from "../types"
 import { supabase } from "../supabaseClient"
 
@@ -87,7 +87,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
     void uploadImage()
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (isUploadingImage) {
       alert("Kuva latautuu vielä. Odota hetki ja yritä uudelleen.")
@@ -102,13 +102,6 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
       setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_url: "" })
       setUploadError(null)
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (editingEntry && onUpdate) {
-      onUpdate(formData as DiaryEntry)
-    } else if (onAdd) {
-      onAdd({ ...formData, id: crypto.randomUUID() } as DiaryEntry)
-      setFormData({ ...formData, food: "", notes: "", hasPooped: false })
     }
   }
 
