@@ -9,7 +9,7 @@ interface Props {
   onCancelEdit?: () => void
 }
 
-const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET || "entry-images"
+const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET || "entry_images"
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
