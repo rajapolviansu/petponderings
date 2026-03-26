@@ -67,7 +67,7 @@ Muista luoda `.env`-tiedosto juureen ja lisätä tarvittavat:
 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
-- `VITE_SUPABASE_IMAGE_BUCKET` (valinnainen, oletus `entry-images`)
+- `VITE_SUPABASE_IMAGE_BUCKET` (valinnainen, oletus `entry_images`)
 
 ### 2) Julkaisu (Sliplane / Docker)
 
@@ -103,7 +103,7 @@ add column if not exists image_url text;
 
 Sovellus lataa tiedostona valitut kuvat Supabase Storageen ja tallentaa merkinnälle kuvan julkisen URL-osoitteen (`image_url`).
 
-Tarvitset Supabase-projektiin bucketin (oletusnimi `entry-images`, tai ympäristömuuttujalla `VITE_SUPABASE_IMAGE_BUCKET`):
+Tarvitset Supabase-projektiin bucketin (oletusnimi `entry_images`, tai ympäristömuuttujalla `VITE_SUPABASE_IMAGE_BUCKET`):
 
 1. Luo bucket Supabase Dashboardissa.
 2. Aseta bucket julkiseksi **tai** rakenna erillinen signed URL -ratkaisu yksityiselle bucketille.
