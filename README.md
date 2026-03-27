@@ -78,8 +78,10 @@ Sovellus on optimoitu julkaistavaksi Docker-kontissa. Julkaisuprosessi (CI/CD) S
 ```dockerfile
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
+ARG VITE_SUPABASE_IMAGE_BUCKET
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+ENV VITE_SUPABASE_IMAGE_BUCKET=$VITE_SUPABASE_IMAGE_BUCKET
 ```
 
 - **Paketointi:** Sovellus buildataan ja tarjoillaan kevyen Nginx-palvelimen kautta.
@@ -108,5 +110,10 @@ Tarvitset Supabase-projektiin bucketin (oletusnimi `entry_images`, tai ympärist
 1. Luo bucket Supabase Dashboardissa.
 2. Aseta bucket julkiseksi **tai** rakenna erillinen signed URL -ratkaisu yksityiselle bucketille.
 3. Lisää tarvittavat Storage policyt kirjautuneille käyttäjille (upload/select).
+
+Jos saat virheen `Bucket not found`, bucketin nimi ei täsmää sovelluksen käyttämään arvoon.
+Tarkista että:
+- `VITE_SUPABASE_IMAGE_BUCKET` on asetettu build-ympäristöön (esim. Sliplane).
+- Bucket on luotu juuri samalla nimellä Supabase Storageen.
 
 Kehitetty rakkaudella Aamosta ja parta-agamien hyvinvoinnin seurantaa kohtaan. 🦎💚
