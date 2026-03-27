@@ -1,5 +1,63 @@
+import { useEffect, useState } from "react"
 import { DiaryEntry } from "../types"
 import EntryForm from "./EntryForm"
+import { supabase } from "../supabaseClient"
+
+const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
+const IMAGE_URL_PATTERN = /^(https?:\/\/|blob:|data:)/i
+
+const EntryImage = ({ imagePath, date }: { imagePath: string; date: string }) => {
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    let isMounted = true
+    const trimmedPath = imagePath.trim()
+
+    if (!trimmedPath) {
+      setResolvedUrl(null)
+      return () => {
+        isMounted = false
+      }
+    }
+
+    if (IMAGE_URL_PATTERN.test(trimmedPath)) {
+      setResolvedUrl(trimmedPath)
+      return () => {
+        isMounted = false
+      }
+    }
+
+    const resolveImageUrl = async () => {
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from(IMAGE_BUCKET)
+        .createSignedUrl(trimmedPath, 60 * 60)
+
+      if (!isMounted) return
+
+      if (!signedError && signedData?.signedUrl) {
+        setResolvedUrl(signedData.signedUrl)
+        return
+      }
+
+      const { data: publicData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(trimmedPath)
+      setResolvedUrl(publicData.publicUrl || null)
+    }
+
+    void resolveImageUrl()
+
+    return () => {
+      isMounted = false
+    }
+  }, [imagePath])
+
+  if (!resolvedUrl) return null
+
+  return (
+    <div className="mt-4 overflow-hidden rounded-2xl border border-stone-100 bg-stone-50">
+      <img src={resolvedUrl} alt={`Merkinnän kuva ${date}`} className="max-h-80 w-full object-cover" />
+    </div>
+  )
+}
 
 const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
   return (
@@ -50,6 +108,8 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
                 <p className="text-stone-700 font-medium">{entry.food || "Ei ruokailua"}</p>
                 {entry.notes && <p className="text-stone-400 text-sm italic">"{entry.notes}"</p>}
               </div>
+
+              {entry.image_url && <EntryImage imagePath={entry.image_url} date={entry.date} />}
               
               {/* Lisätty pieni näyttö painolle/pituudelle jos ne on syötetty */}
               {(entry.weight > 0 || entry.length > 0) && (
