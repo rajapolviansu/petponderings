@@ -9,7 +9,7 @@ interface Props {
   onCancelEdit?: () => void
 }
 
-const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET || "entry_images"
+const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
@@ -67,7 +67,14 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             upsert: false,
             contentType: file.type || "image/jpeg"
           })
-        if (uploadErr) throw uploadErr
+        if (uploadErr) {
+          if (uploadErr.message?.toLowerCase().includes("bucket not found")) {
+            throw new Error(
+              `Bucket '${IMAGE_BUCKET}' puuttuu Supabasesta. Luo bucket tai aseta VITE_SUPABASE_IMAGE_BUCKET oikein.`
+            )
+          }
+          throw uploadErr
+        }
 
         const { data: urlData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
         if (!urlData.publicUrl) {
