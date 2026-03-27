@@ -124,7 +124,7 @@ function App() {
                 <button
                   key={f.id}
                   onClick={() => setFilter(f.id as any)}
-                  className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[11px] font-black tracking-wide transition-all ${
+                  className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
                     filter === f.id
                       ? 'bg-stone-800 text-white shadow-md shadow-stone-200'
                       : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700'
