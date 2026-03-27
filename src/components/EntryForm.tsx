@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { DiaryEntry } from "../types"
 import { supabase } from "../supabaseClient"
 
@@ -10,10 +10,13 @@ interface Props {
 }
 
 const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
+const IMAGE_URL_PATTERN = /^(https?:\/\/|blob:|data:)/i
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [resolvedImageUrl, setResolvedImageUrl] = useState<string | null>(null)
+  const localPreviewUrlRef = useRef<string | null>(null)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
     editingEntry || {
       date: new Date().toISOString().split('T')[0],
@@ -44,10 +47,67 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
     return rest
   }
 
+  const clearLocalPreviewUrl = () => {
+    if (!localPreviewUrlRef.current) return
+    URL.revokeObjectURL(localPreviewUrlRef.current)
+    localPreviewUrlRef.current = null
+  }
+
+  useEffect(() => {
+    let isMounted = true
+
+    const resolveImageUrlForPreview = async () => {
+      const imageValue = formData.image_url?.trim()
+      if (!imageValue) {
+        clearLocalPreviewUrl()
+        setResolvedImageUrl(null)
+        return
+      }
+
+      if (IMAGE_URL_PATTERN.test(imageValue)) {
+        clearLocalPreviewUrl()
+        setResolvedImageUrl(imageValue)
+        return
+      }
+
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from(IMAGE_BUCKET)
+        .createSignedUrl(imageValue, 60 * 60)
+
+      if (!isMounted) return
+
+      if (!signedError && signedData?.signedUrl) {
+        clearLocalPreviewUrl()
+        setResolvedImageUrl(signedData.signedUrl)
+        return
+      }
+
+      const { data: publicData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(imageValue)
+      clearLocalPreviewUrl()
+      setResolvedImageUrl(publicData.publicUrl || null)
+    }
+
+    void resolveImageUrlForPreview()
+
+    return () => {
+      isMounted = false
+    }
+  }, [formData.image_url])
+
+  useEffect(() => {
+    return () => {
+      clearLocalPreviewUrl()
+    }
+  }, [])
+
   const handleImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
     setUploadError(null)
+    clearLocalPreviewUrl()
+    const localPreviewUrl = URL.createObjectURL(file)
+    localPreviewUrlRef.current = localPreviewUrl
+    setResolvedImageUrl(localPreviewUrl)
 
     const uploadImage = async () => {
       setIsUploadingImage(true)
@@ -76,12 +136,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
           throw uploadErr
         }
 
-        const { data: urlData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
-        if (!urlData.publicUrl) {
-          throw new Error("Kuvan URL-osoitteen luonti epäonnistui.")
-        }
-
-        setFormData((current) => ({ ...current, image_url: urlData.publicUrl }))
+        setFormData((current) => ({ ...current, image_url: path }))
       } catch (err: any) {
         console.error("Kuvan lataus epäonnistui:", err?.message)
         setUploadError(err?.message || "Kuvan lataus epäonnistui.")
@@ -108,6 +163,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
     } else if (onAdd) {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
       setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_url: "" })
+      clearLocalPreviewUrl()
+      setResolvedImageUrl(null)
       setUploadError(null)
     }
   }
@@ -212,10 +269,10 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
           )}
         </div>
 
-        {formData.image_url && (
+        {resolvedImageUrl && (
           <div className="overflow-hidden rounded-2xl border border-stone-100 bg-stone-50">
             <img
-              src={formData.image_url}
+              src={resolvedImageUrl}
               alt="Kuvan esikatselu"
               className="h-52 w-full object-cover"
             />
