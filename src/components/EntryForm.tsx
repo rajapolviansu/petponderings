@@ -192,14 +192,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Kuvan URL</label>
-          <input
-            type="url"
-            placeholder="https://example.com/kuva.jpg"
-            value={formData.image_url || ""}
-            onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
-          />
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Kuva</label>
           <input
             type="file"
             accept="image/*"
