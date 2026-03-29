@@ -10,7 +10,6 @@ interface Props {
 }
 
 const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
-const IMAGE_URL_PATTERN = /^(https?:\/\/|blob:|data:)/i
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
@@ -33,15 +32,15 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
   )
 
   const buildEntryPayload = (isUpdate = false): Partial<DiaryEntry> => {
-    const { image_url, ...rest } = formData
-    const trimmedImageUrl = image_url?.trim()
+    const { image_path, ...rest } = formData
+    const trimmedPath = image_path?.trim()
 
-    if (trimmedImageUrl) {
-      return { ...rest, image_url: trimmedImageUrl }
+    if (trimmedPath) {
+      return { ...rest, image_path: trimmedPath }
     }
 
-    if (isUpdate && editingEntry?.image_url) {
-      return { ...rest, image_url: null }
+    if (isUpdate && editingEntry?.image_path) {
+      return { ...rest, image_path: null }
     }
 
     return rest
@@ -57,22 +56,16 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
     let isMounted = true
 
     const resolveImageUrlForPreview = async () => {
-      const imageValue = formData.image_url?.trim()
-      if (!imageValue) {
+      const path = formData.image_path?.trim()
+      if (!path) {
         clearLocalPreviewUrl()
         setResolvedImageUrl(null)
         return
       }
 
-      if (IMAGE_URL_PATTERN.test(imageValue)) {
-        clearLocalPreviewUrl()
-        setResolvedImageUrl(imageValue)
-        return
-      }
-
       const { data: signedData, error: signedError } = await supabase.storage
         .from(IMAGE_BUCKET)
-        .createSignedUrl(imageValue, 60 * 60)
+        .createSignedUrl(path, 60 * 60)
 
       if (!isMounted) return
 
@@ -82,7 +75,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
         return
       }
 
-      const { data: publicData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(imageValue)
+      const { data: publicData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
       clearLocalPreviewUrl()
       setResolvedImageUrl(publicData.publicUrl || null)
     }
@@ -92,7 +85,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
     return () => {
       isMounted = false
     }
-  }, [formData.image_url])
+  }, [formData.image_path])
 
   useEffect(() => {
     return () => {
@@ -136,7 +129,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
           throw uploadErr
         }
 
-        setFormData((current) => ({ ...current, image_url: path }))
+        setFormData((current) => ({ ...current, image_path: path }))
       } catch (err: any) {
         console.error("Kuvan lataus epäonnistui:", err?.message)
         setUploadError(err?.message || "Kuvan lataus epäonnistui.")
@@ -162,7 +155,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       await onUpdate(payload as DiaryEntry)
     } else if (onAdd) {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
-      setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_url: "" })
+      setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_path: undefined })
       clearLocalPreviewUrl()
       setResolvedImageUrl(null)
       setUploadError(null)

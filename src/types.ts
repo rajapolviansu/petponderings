@@ -7,7 +7,8 @@ export interface DiaryEntry {
   length: number;
   mood: string;
   notes: string;
-  image_url?: string | null;
+  /** Supabase Storage -objektin polku (vain tiedostolataus) */
+  image_path?: string | null;
   // Uudet kentät:
   isShedding: boolean;
   hasPooped: boolean;

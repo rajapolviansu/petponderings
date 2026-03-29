@@ -1,24 +1,26 @@
-# 🦎 Aamos Tracker
+# 🦎 Agama Tracker
 
-Parta-agaman päiväkirjasovellus ruokailun, painon, pituuden ja voinnin seurantaan.
+Parta-agaman päiväkirjasovellus ruokailun, painon, pituuden ja voinnin seurantaan. Käyttöliittymässä näkyvä otsikko on **Aamos Loki**.
+
 Sovellus on rakennettu Reactilla ja TypeScriptillä, ja data tallennetaan Supabaseen.
 
 ## ✨ Ominaisuudet
 
 - Sähköposti + salasana -kirjautuminen (Supabase Auth)
 - Päiväkirjamerkintöjen lisäys, muokkaus ja poisto
-- Suodatus: kaikki, uloste, nahanluonti, kalsium, lepo
-- Yhteenvetokortit (viimeisin paino ja aika viime ulosteesta)
-- Kuvan lisäys URL:na tai tiedostolatauksena Supabase Storageen
+- Suodatus: kaikki, uloste, takin vaihto (nahanluonti), kalsium, lepo (brumaatio)
+- Yhteenvetokortit: viimeisin paino ja päivät viime ulosteesta (brumaation aikana erillinen näyttö)
+- Lista: oletuksena uusin merkintä, laajennettavissa arkistoon (`Arkisto (n)`)
+- Kuvan lisäys tiedostolatauksella Supabase Storageen; näytetään sivulla allekirjoitetun tai julkisen URL:n kautta
 - Mobiiliystävällinen käyttöliittymä
 
 ## 🛠 Teknologiat
 
-- React 18
-- TypeScript
-- Vite
-- Tailwind CSS
-- Supabase (Postgres, Auth, Storage)
+- React 18.3
+- TypeScript ~5.6
+- Vite 5.4
+- Tailwind CSS 3.4
+- `@supabase/supabase-js` ^2.97
 - Docker + Nginx (tuotanto)
 
 ## 📦 Asennus ja paikallinen kehitys
@@ -28,6 +30,8 @@ Sovellus on rakennettu Reactilla ja TypeScriptillä, ja data tallennetaan Supaba
 ```bash
 npm install
 ```
+
+Jos Vite ilmoittaa, ettei `@supabase/supabase-js` löydy, riippuvuudet eivät ole asentuneet — aja `npm install` uudelleen projektin juuressa.
 
 ### 2) Luo `.env` juureen
 
@@ -47,9 +51,9 @@ npm run dev
 
 ## 📜 NPM-scriptit
 
-- `npm run dev` – käynnistä kehityspalvelin
-- `npm run build` – TypeScript build + Vite build
-- `npm run preview` – aja tuotantobuild paikallisesti
+- `npm run dev` — kehityspalvelin
+- `npm run build` — TypeScript (`tsc -b`) + Vite production build
+- `npm run preview` — esikatsele tuotantobuildia paikallisesti
 
 ## 🗂 Projektirakenne
 
@@ -57,9 +61,18 @@ npm run dev
 .
 ├── Dockerfile
 ├── nginx.conf
+├── index.html
+├── vite.config.ts
+├── tailwind.config.js
+├── postcss.config.js
+├── package.json
+├── public/
+│   └── favicon.svg
 ├── src/
-│   ├── App.tsx
 │   ├── main.tsx
+│   ├── App.tsx
+│   ├── styles.css
+│   ├── vite-env.d.ts
 │   ├── supabaseClient.ts
 │   ├── types.ts
 │   └── components/
@@ -73,20 +86,20 @@ npm run dev
 
 ## 💾 Supabase: tietokanta
 
-Sovellus käyttää `entries`-taulua. Vähintään seuraavat sarakkeet kannattaa olla:
+Sovellus käyttää `entries`-taulua. Tyypit (`src/types.ts`) vastaavat suunnilleen seuraavia sarakkeita:
 
-- `id uuid primary key default gen_random_uuid()`
-- `date date not null`
-- `food text`
-- `weight numeric`
-- `length numeric`
-- `mood text`
-- `notes text`
-- `image_url text`
-- `hasPooped boolean default false`
-- `isShedding boolean default false`
-- `calciumGiven boolean default false`
-- `is_brumating boolean default false`
+- `id` — `uuid`, primary key, `default gen_random_uuid()`
+- `date` — `date not null`
+- `food` — `text`
+- `water` — `numeric` (voi olla esim. `default 0`; kenttä on tyypeissä, lomake ei välttämättä täytä sitä vielä)
+- `weight`, `length` — `numeric`
+- `mood` — `text`
+- `notes` — `text`
+- `image_path` — `text`, Supabase Storage -objektin polku (vain tiedostolataus, ei erillistä URL-kenttää)
+- `hasPooped` — `boolean default false`
+- `isShedding` — `boolean default false`
+- `calciumGiven` — `boolean default false`
+- `is_brumating` — `boolean default false`
 
 Esimerkkiluonti:
 
@@ -95,11 +108,12 @@ create table if not exists public.entries (
   id uuid primary key default gen_random_uuid(),
   date date not null,
   food text,
+  water numeric default 0,
   weight numeric,
   length numeric,
   mood text,
   notes text,
-  image_url text,
+  image_path text,
   hasPooped boolean default false,
   isShedding boolean default false,
   calciumGiven boolean default false,
@@ -107,30 +121,33 @@ create table if not exists public.entries (
 );
 ```
 
+Jos taulussa on vanha sarake `image_url`, nimeä se uudelleen:  
+`alter table public.entries rename column image_url to image_path;`
+
+Ota käyttöön **Row Level Security** ja policyt, jotka sallivat kirjautuneen käyttäjän `select` / `insert` / `update` / `delete` -operaatiot omille riveilleen (tai haluamallesi mallille).
+
 ## 🖼 Supabase Storage: kuvat
 
-Kuvat ladataan bucketiin, jonka nimi tulee muuttujasta
-`VITE_SUPABASE_IMAGE_BUCKET` (oletus: `entry_images`).
+Kuvat ladataan bucketiin, jonka nimi tulee muuttujasta `VITE_SUPABASE_IMAGE_BUCKET` (oletus: `entry_images`).
 
 Varmista:
 
 1. Bucket on luotu Supabaseen.
 2. Bucketin nimi täsmää ympäristömuuttujaan.
-3. Storage policyt sallivat kirjautuneille käyttäjille upload/select-toiminnot.
+3. Storage policyt sallivat kirjautuneille käyttäjille upload- ja lukuoikeudet (sekä allekirjoitetut URL:t tarvittaessa).
 
 Jos saat virheen `Bucket not found`, bucketin nimi ei täsmää.
 
 ## 🚀 Julkaisu (Docker)
 
-Dockerfile välittää Vite-muuttujat buildiin argumentteina:
+Build-vaiheessa Vite tarvitsee Supabase-muuttujat. Katso täydet `ARG` / `ENV` -rivit tiedostosta `Dockerfile` (mm. `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPABASE_IMAGE_BUCKET`). Buildattu `dist` tarjoillaan Nginxillä (`nginx.conf`).
 
-```dockerfile
-ARG VITE_SUPABASE_URL
-ARG VITE_SUPABASE_ANON_KEY
-ARG VITE_SUPABASE_IMAGE_BUCKET
-ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
-ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
-ENV VITE_SUPABASE_IMAGE_BUCKET=$VITE_SUPABASE_IMAGE_BUCKET
+Esimerkki buildista (muuta arvot):
+
+```bash
+docker build \
+  --build-arg VITE_SUPABASE_URL=https://xxx.supabase.co \
+  --build-arg VITE_SUPABASE_ANON_KEY=your_anon_key \
+  --build-arg VITE_SUPABASE_IMAGE_BUCKET=entry_images \
+  -t agama-tracker .
 ```
-
-Buildattu frontend tarjoillaan Nginxillä.

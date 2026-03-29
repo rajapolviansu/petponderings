@@ -4,24 +4,16 @@ import EntryForm from "./EntryForm"
 import { supabase } from "../supabaseClient"
 
 const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
-const IMAGE_URL_PATTERN = /^(https?:\/\/|blob:|data:)/i
 
-const EntryImage = ({ imagePath, date }: { imagePath: string; date: string }) => {
+const EntryImage = ({ storagePath, date }: { storagePath: string; date: string }) => {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null)
 
   useEffect(() => {
     let isMounted = true
-    const trimmedPath = imagePath.trim()
+    const trimmedPath = storagePath.trim()
 
     if (!trimmedPath) {
       setResolvedUrl(null)
-      return () => {
-        isMounted = false
-      }
-    }
-
-    if (IMAGE_URL_PATTERN.test(trimmedPath)) {
-      setResolvedUrl(trimmedPath)
       return () => {
         isMounted = false
       }
@@ -48,7 +40,7 @@ const EntryImage = ({ imagePath, date }: { imagePath: string; date: string }) =>
     return () => {
       isMounted = false
     }
-  }, [imagePath])
+  }, [storagePath])
 
   if (!resolvedUrl) return null
 
@@ -109,7 +101,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
                 {entry.notes && <p className="text-stone-400 text-sm italic">"{entry.notes}"</p>}
               </div>
 
-              {entry.image_url && <EntryImage imagePath={entry.image_url} date={entry.date} />}
+              {entry.image_path && <EntryImage storagePath={entry.image_path} date={entry.date} />}
               
               {/* Lisätty pieni näyttö painolle/pituudelle jos ne on syötetty */}
               {(entry.weight > 0 || entry.length > 0) && (
