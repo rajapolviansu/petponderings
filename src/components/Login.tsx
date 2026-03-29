@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { isSupabaseConfigured, supabase } from '../supabaseClient'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -29,6 +29,18 @@ export default function Login() {
             <h1 className="text-3xl font-black text-stone-900 tracking-tight">Aamos</h1>
             <p className="text-stone-400 text-[10px] font-bold uppercase tracking-widest mt-2">Parta-agaman päiväkirja</p>
           </header>
+
+          {!isSupabaseConfigured && (
+            <div
+              role="alert"
+              className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-[11px] font-bold leading-snug text-amber-900"
+            >
+              Supabase ei ole konfiguroitu. Lisää tiedostoon <code className="rounded bg-white/80 px-1">.env</code>{' '}
+              rivit <code className="rounded bg-white/80 px-1">VITE_SUPABASE_URL</code> /{' '}
+              <code className="rounded bg-white/80 px-1">SUPABASE_URL</code> ja vastaavat anon-avaimet, sitten käynnistä{' '}
+              <code className="rounded bg-white/80 px-1">npm run dev</code> uudelleen.
+            </div>
+          )}
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-1">
