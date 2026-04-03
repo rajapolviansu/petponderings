@@ -30,9 +30,23 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
   
   // Jos viimeisin lepo-merkintä on uudempi kuin viimeisin uloste, oletetaan brumaatio
   const isBrumating = lastBrumationDate > lastPoopDate
+  const MS_PER_DAY = 1000 * 60 * 60 * 24
+
+  let brumationDurationDays: number | null = null
+  if (isBrumating && lastBrumationEntry) {
+    const brumationEntriesAfterLastPoop = entries
+      .filter((entry) => entry.is_brumating && toTimestamp(entry.date) > lastPoopDate)
+      .sort((a, b) => toTimestamp(b.date) - toTimestamp(a.date))
+
+    const brumationStartEntry = brumationEntriesAfterLastPoop.length > 0
+      ? brumationEntriesAfterLastPoop[brumationEntriesAfterLastPoop.length - 1]
+      : lastBrumationEntry
+
+    brumationDurationDays = Math.floor((now.getTime() - toTimestamp(brumationStartEntry.date)) / MS_PER_DAY)
+  }
 
   const daysSince = lastPoopEntry 
-    ? Math.floor((now.getTime() - toTimestamp(lastPoopEntry.date)) / (1000 * 60 * 60 * 24))
+    ? Math.floor((now.getTime() - toTimestamp(lastPoopEntry.date)) / MS_PER_DAY)
     : 0
 
   const buildChart = (chartWidth: number, chartHeight: number, chartPadding: number) => {
@@ -138,6 +152,12 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
         <p className="text-[10px] font-bold text-stone-400 mt-1 uppercase">
           {isBrumating ? "Brumaatiossa" : "Viime ulosteesta"}
         </p>
+        {isBrumating && brumationDurationDays !== null && (
+          <div className="mt-3 rounded-xl bg-indigo-50 px-3 py-2">
+            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-wider">Brumaation kesto</p>
+            <p className="text-lg font-black text-indigo-700">{brumationDurationDays} pv</p>
+          </div>
+        )}
       </div>
     </div>
     {isWeightChartOpen && (
