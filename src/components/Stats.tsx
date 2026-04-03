@@ -1,14 +1,23 @@
+import { useState } from "react"
 import { DiaryEntry } from "../types"
 
 const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
+  const [isWeightChartOpen, setIsWeightChartOpen] = useState(false)
+
   if (entries.length === 0) return null
 
   const now = new Date()
   const toTimestamp = (dateValue: string) => new Date(dateValue).getTime()
+  const sixMonthsAgo = new Date(now)
+  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6)
   
-  const weightEntries = [...entries]
+  const allWeightEntries = [...entries]
     .filter((entry) => Number(entry.weight) > 0)
     .sort((a, b) => toTimestamp(a.date) - toTimestamp(b.date))
+
+  const weightEntries = allWeightEntries.filter(
+    (entry) => toTimestamp(entry.date) >= sixMonthsAgo.getTime()
+  )
 
   const lastWeightEntry = weightEntries[weightEntries.length - 1]
   const firstWeightEntry = weightEntries[0]
@@ -26,53 +35,78 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
     ? Math.floor((now.getTime() - toTimestamp(lastPoopEntry.date)) / (1000 * 60 * 60 * 24))
     : 0
 
-  const chartWidth = 240
-  const chartHeight = 80
-  const chartPadding = 8
-  const weights = weightEntries.map((entry) => Number(entry.weight))
-  const minWeight = weights.length > 0 ? Math.min(...weights) : 0
-  const maxWeight = weights.length > 0 ? Math.max(...weights) : 0
-  const weightRange = maxWeight - minWeight
-  const safeRange = weightRange === 0 ? 1 : weightRange
-  const xStep = weightEntries.length > 1
-    ? (chartWidth - chartPadding * 2) / (weightEntries.length - 1)
-    : 0
+  const buildChart = (chartWidth: number, chartHeight: number, chartPadding: number) => {
+    const weights = weightEntries.map((entry) => Number(entry.weight))
+    const minWeight = weights.length > 0 ? Math.min(...weights) : 0
+    const maxWeight = weights.length > 0 ? Math.max(...weights) : 0
+    const weightRange = maxWeight - minWeight
+    const safeRange = weightRange === 0 ? 1 : weightRange
+    const xStep = weightEntries.length > 1
+      ? (chartWidth - chartPadding * 2) / (weightEntries.length - 1)
+      : 0
 
-  const chartPoints = weightEntries.map((entry, index) => {
-    const value = Number(entry.weight)
-    const normalized = (value - minWeight) / safeRange
-    const x = chartPadding + index * xStep
-    const y = chartHeight - chartPadding - normalized * (chartHeight - chartPadding * 2)
-    return `${x},${y}`
-  }).join(" ")
+    const points = weightEntries.map((entry, index) => {
+      const value = Number(entry.weight)
+      const normalized = (value - minWeight) / safeRange
+      const x = chartPadding + index * xStep
+      const y = chartHeight - chartPadding - normalized * (chartHeight - chartPadding * 2)
+
+      return {
+        x,
+        y,
+        value,
+        date: entry.date
+      }
+    })
+
+    return {
+      points,
+      polylinePoints: points.map((point) => `${point.x},${point.y}`).join(" "),
+      minWeight,
+      maxWeight
+    }
+  }
+
+  const smallChart = buildChart(240, 80, 8)
+  const largeChart = buildChart(800, 280, 24)
 
   return (
+    <>
     <div className="grid grid-cols-2 gap-4">
-      {/* PAINOKORTTI -> painokäyrä */}
-      <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-stone-100 relative overflow-hidden">
+      {/* PAINOKORTTI -> painokäyrä 6kk */}
+      <button
+        type="button"
+        onClick={() => setIsWeightChartOpen(true)}
+        className="bg-white p-6 rounded-[2rem] shadow-sm border border-stone-100 relative overflow-hidden text-left transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
+      >
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-black text-orange-900">📈</div>
-        <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Painokäyrä</span>
+        <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Painokäyrä (6 kk)</span>
 
         <div className="mt-3 rounded-2xl border border-stone-100 bg-stone-50/70 px-2 py-3">
-          {weightEntries.length >= 2 ? (
+          {weightEntries.length > 0 ? (
             <svg
-              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+              viewBox="0 0 240 80"
               className="h-[72px] w-full"
               role="img"
               aria-label="Painokäyrä"
             >
-              <polyline
-                points={chartPoints}
-                fill="none"
-                stroke="rgb(249 115 22)"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              {smallChart.points.length > 1 && (
+                <polyline
+                  points={smallChart.polylinePoints}
+                  fill="none"
+                  stroke="rgb(249 115 22)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {smallChart.points.map((point) => (
+                <circle key={`${point.date}-${point.value}`} cx={point.x} cy={point.y} r="2.5" fill="rgb(249 115 22)" />
+              ))}
             </svg>
           ) : (
             <div className="flex h-[72px] items-center justify-center text-[10px] font-bold text-stone-400 uppercase tracking-wider">
-              Lisää vähintään 2 punnitusta
+              Ei punnituksia viimeisen 6 kk ajalta
             </div>
           )}
         </div>
@@ -88,7 +122,8 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
             ? `${new Date(firstWeightEntry.date).toLocaleDateString('fi-FI')} - ${new Date(lastWeightEntry.date).toLocaleDateString('fi-FI')}`
             : "Ei mittauksia"}
         </p>
-      </div>
+        <p className="mt-1 text-[10px] font-bold text-orange-500 uppercase tracking-wider">Avaa suurempana</p>
+      </button>
 
       {/* ULOKORTTI (Uloste / brumaatio) */}
       <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-stone-100 relative overflow-hidden">
@@ -105,6 +140,66 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
         </p>
       </div>
     </div>
+    {isWeightChartOpen && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-4"
+        onClick={() => setIsWeightChartOpen(false)}
+      >
+        <div
+          className="w-full max-w-3xl rounded-[2rem] border border-stone-200 bg-white p-6 shadow-2xl sm:p-8"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-stone-400">Painokäyrä</p>
+              <h3 className="text-xl font-black text-stone-900">Viimeisen 6 kk mittaukset</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsWeightChartOpen(false)}
+              className="rounded-full bg-stone-100 px-3 py-1 text-xs font-black text-stone-600 transition-colors hover:bg-stone-200"
+            >
+              Sulje
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-stone-100 bg-stone-50 p-3 sm:p-4">
+            {weightEntries.length > 0 ? (
+              <svg viewBox="0 0 800 280" className="h-56 w-full" role="img" aria-label="Painokäyrä suurempana">
+                {largeChart.points.length > 1 && (
+                  <polyline
+                    points={largeChart.polylinePoints}
+                    fill="none"
+                    stroke="rgb(249 115 22)"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+                {largeChart.points.map((point) => (
+                  <circle key={`${point.date}-large-${point.value}`} cx={point.x} cy={point.y} r="5" fill="rgb(249 115 22)" />
+                ))}
+              </svg>
+            ) : (
+              <div className="flex h-56 items-center justify-center text-xs font-bold uppercase tracking-wider text-stone-400">
+                Ei punnituksia viimeisen 6 kk ajalta
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-stone-500">
+            <span>Punnituksia: {weightEntries.length}</span>
+            {weightEntries.length > 0 && (
+              <>
+                <span>Min: {largeChart.minWeight}g</span>
+                <span>Max: {largeChart.maxWeight}g</span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }
 
