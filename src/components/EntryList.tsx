@@ -89,6 +89,16 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
                     🦴 Kalsium
                   </span>
                 )}
+                {entry.vitaminGiven && (
+                  <span className="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    💊 Vitamiini
+                  </span>
+                )}
+                {entry.calciumD3Given && (
+                  <span className="bg-amber-50 text-amber-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    ☀️ Kalsium D3
+                  </span>
+                )}
                 {entry.is_brumating && (
                   <span className="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
                     ❄️ Lepo

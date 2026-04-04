@@ -9,6 +9,7 @@ Sovellus on rakennettu Reactilla ja TypeScriptillä, ja data tallennetaan Supaba
 - Sähköposti + salasana -kirjautuminen (Supabase Auth)
 - Päiväkirjamerkintöjen lisäys, muokkaus ja poisto
 - Suodatus: kaikki, uloste, takin vaihto (nahanluonti), kalsium, lepo (brumaatio)
+- Päivämerkinnän togglet: uloste, takin vaihto, kalsium, vitamiini, kalsium D3, lepo
 - Yhteenvetokortit: viimeisin paino ja päivät viime ulosteesta (brumaation aikana erillinen näyttö)
 - Lista: oletuksena uusin merkintä, laajennettavissa arkistoon (`Arkisto (n)`)
 - Kuvan lisäys tiedostolatauksella Supabase Storageen; näytetään sivulla allekirjoitetun tai julkisen URL:n kautta
@@ -99,6 +100,8 @@ Sovellus käyttää `entries`-taulua. Tyypit (`src/types.ts`) vastaavat suunnill
 - `hasPooped` — `boolean default false`
 - `isShedding` — `boolean default false`
 - `calciumGiven` — `boolean default false`
+- `vitaminGiven` — `boolean default false`
+- `calciumD3Given` — `boolean default false`
 - `is_brumating` — `boolean default false`
 
 Esimerkkiluonti:
@@ -117,6 +120,8 @@ create table if not exists public.entries (
   hasPooped boolean default false,
   isShedding boolean default false,
   calciumGiven boolean default false,
+  "vitaminGiven" boolean default false,
+  "calciumD3Given" boolean default false,
   is_brumating boolean default false
 );
 ```

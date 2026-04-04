@@ -10,6 +10,7 @@ interface Props {
 }
 
 const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
+type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating"
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
@@ -24,6 +25,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       hasPooped: false,
       isShedding: false,
       calciumGiven: false,
+      vitaminGiven: false,
+      calciumD3Given: false,
       is_brumating: false,
       weight: 0,
       length: 0,
@@ -156,14 +159,26 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       await onUpdate(payload as DiaryEntry)
     } else if (onAdd) {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
-      setFormData({ ...formData, food: "", water: 0, notes: "", hasPooped: false, image_path: undefined })
+      setFormData({
+        ...formData,
+        food: "",
+        water: 0,
+        notes: "",
+        hasPooped: false,
+        isShedding: false,
+        calciumGiven: false,
+        vitaminGiven: false,
+        calciumD3Given: false,
+        is_brumating: false,
+        image_path: undefined
+      })
       clearLocalPreviewUrl()
       setResolvedImageUrl(null)
       setUploadError(null)
     }
   }
 
-  const ToggleBox = ({ label, icon, field, color }: { label: string, icon: string, field: keyof DiaryEntry, color: string }) => (
+  const ToggleBox = ({ label, icon, field, color }: { label: string, icon: string, field: ToggleField, color: string }) => (
     <button
       type="button"
       onClick={() => setFormData({ ...formData, [field]: !formData[field] })}
@@ -183,10 +198,12 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* PÄIVITETYT TERMIT TÄSSÄ */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         <ToggleBox label="Uloste" icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
         <ToggleBox label="Takin vaihto" icon="🦎" field="isShedding" color="bg-blue-500 text-white" />
         <ToggleBox label="Kalsium" icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />
+        <ToggleBox label="Vitamiini" icon="💊" field="vitaminGiven" color="bg-emerald-500 text-white" />
+        <ToggleBox label="Kalsium D3" icon="☀️" field="calciumD3Given" color="bg-amber-500 text-white" />
         <ToggleBox label="Lepo" icon="❄️" field="is_brumating" color="bg-indigo-500 text-white" />
       </div>
 
