@@ -11,7 +11,7 @@ function App() {
   const [session, setSession] = useState<any>(null)
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium' | 'brumating'>('all')
+  const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium' | 'brumating' | 'water'>('all')
   const [showAll, setShowAll] = useState(false)
 
   // Autentikaation hallinta
@@ -76,6 +76,7 @@ function App() {
     if (filter === 'shed') return entry.isShedding
     if (filter === 'calcium') return entry.calciumGiven
     if (filter === 'brumating') return entry.is_brumating
+    if (filter === 'water') return Number(entry.water) > 0
     return true
   })
 
@@ -113,13 +114,14 @@ function App() {
 
           {/* FILTTERIT */}
           <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
               {[
                 { id: 'all', label: 'Kaikki', icon: '✨' },
                 { id: 'poop', label: 'Uloste', icon: '💩' },
                 { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
                 { id: 'calcium', label: 'Kalsium', icon: '🦴' },
-                { id: 'brumating', label: 'Lepo', icon: '❄️' }
+                { id: 'brumating', label: 'Lepo', icon: '❄️' },
+                { id: 'water', label: 'Vesi', icon: '💧' }
               ].map((f) => (
                 <button
                   key={f.id}

@@ -20,6 +20,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
     editingEntry || {
       date: new Date().toISOString().split('T')[0],
       food: "",
+      water: 0,
       hasPooped: false,
       isShedding: false,
       calciumGiven: false,
@@ -155,7 +156,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       await onUpdate(payload as DiaryEntry)
     } else if (onAdd) {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
-      setFormData({ ...formData, food: "", notes: "", hasPooped: false, image_path: undefined })
+      setFormData({ ...formData, food: "", water: 0, notes: "", hasPooped: false, image_path: undefined })
       clearLocalPreviewUrl()
       setResolvedImageUrl(null)
       setUploadError(null)
@@ -206,6 +207,18 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             placeholder="Esim. sirkkoja..." 
             value={formData.food}
             onChange={(e) => setFormData({...formData, food: e.target.value})}
+            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Vesi (ml)</label>
+          <input
+            type="number"
+            min={0}
+            placeholder="Esim. 20"
+            value={formData.water || ''}
+            onChange={(e) => setFormData({ ...formData, water: Number(e.target.value) })}
             className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
           />
         </div>

@@ -94,6 +94,11 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
                     ❄️ Lepo
                   </span>
                 )}
+                {Number(entry.water) > 0 && (
+                  <span className="bg-cyan-50 text-cyan-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    💧 Vesi {entry.water} ml
+                  </span>
+                )}
               </div>
 
               <div className="space-y-1">
