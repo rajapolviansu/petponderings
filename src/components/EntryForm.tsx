@@ -217,8 +217,22 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             type="number"
             min={0}
             placeholder="Esim. 20"
-            value={formData.water || ''}
-            onChange={(e) => setFormData({ ...formData, water: Number(e.target.value) })}
+            value={formData.water ?? ''}
+            onChange={(e) => {
+              const rawValue = e.target.value
+              if (rawValue === "") {
+                setFormData({ ...formData, water: undefined })
+                return
+              }
+
+              const parsed = Number(rawValue)
+              if (Number.isNaN(parsed)) {
+                setFormData({ ...formData, water: undefined })
+                return
+              }
+
+              setFormData({ ...formData, water: Math.max(0, parsed) })
+            }}
             className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
           />
         </div>
