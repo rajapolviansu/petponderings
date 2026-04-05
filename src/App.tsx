@@ -175,6 +175,51 @@ function App() {
             </div>
           </div>
 
+          {/* MERKINNÄT LISTA */}
+          <section className="no-print space-y-4">
+            <div className="flex justify-between items-end px-2">
+              <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.15em]">
+                {showAll ? "Kaikki merkinnät" : "Uusin merkintä"}
+              </h3>
+              {filteredEntries.length > 1 && (
+                <button 
+                  onClick={() => setShowAll(!showAll)} 
+                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors"
+                >
+                  {showAll ? "Näytä uusin" : `Arkisto (${filteredEntries.length})`}
+                </button>
+              )}
+            </div>
+
+            <div className="transition-all duration-500">
+              <EntryList
+                entries={displayedEntries}
+                editingId={editingId}
+                onEdit={setEditingId}
+                onDelete={deleteEntry}
+                onUpdate={updateEntry}
+              />
+            </div>
+          </section>
+
+          <hr className="no-print border-stone-200/50 my-10" />
+
+          {/* LOMAKE - Piilotetaan kun muokkaus on päällä */}
+          <section className="no-print pt-4">
+            {!editingId ? (
+              <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-stone-200/50 border border-white">
+                <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic tracking-tight">Mitä Aamokselle kuuluu?</h2>
+                <EntryForm onAdd={addEntry} />
+              </div>
+            ) : (
+              <div className="bg-orange-50/50 rounded-[2.5rem] p-8 border-2 border-dashed border-orange-200 text-center">
+                <p className="text-orange-700/60 text-sm font-medium italic">
+                  Muokkaus on auki ylempänä listassa...
+                </p>
+              </div>
+            )}
+          </section>
+
           {/* TULOSTUS / RAPORTTI */}
           <section className="no-print rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-col gap-4">
@@ -235,51 +280,6 @@ function App() {
               />
             </section>
           )}
-
-          {/* MERKINNÄT LISTA */}
-          <section className="no-print space-y-4">
-            <div className="flex justify-between items-end px-2">
-              <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.15em]">
-                {showAll ? "Kaikki merkinnät" : "Uusin merkintä"}
-              </h3>
-              {filteredEntries.length > 1 && (
-                <button 
-                  onClick={() => setShowAll(!showAll)} 
-                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors"
-                >
-                  {showAll ? "Näytä uusin" : `Arkisto (${filteredEntries.length})`}
-                </button>
-              )}
-            </div>
-
-            <div className="transition-all duration-500">
-              <EntryList
-                entries={displayedEntries}
-                editingId={editingId}
-                onEdit={setEditingId}
-                onDelete={deleteEntry}
-                onUpdate={updateEntry}
-              />
-            </div>
-          </section>
-
-          <hr className="no-print border-stone-200/50 my-10" />
-
-          {/* LOMAKE - Piilotetaan kun muokkaus on päällä */}
-          <section className="no-print pt-4">
-            {!editingId ? (
-              <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-stone-200/50 border border-white">
-                <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic tracking-tight">Mitä Aamokselle kuuluu?</h2>
-                <EntryForm onAdd={addEntry} />
-              </div>
-            ) : (
-              <div className="bg-orange-50/50 rounded-[2.5rem] p-8 border-2 border-dashed border-orange-200 text-center">
-                <p className="text-orange-700/60 text-sm font-medium italic">
-                  Muokkaus on auki ylempänä listassa...
-                </p>
-              </div>
-            )}
-          </section>
 
         </main>
       </div>
