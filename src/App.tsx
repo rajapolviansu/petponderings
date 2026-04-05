@@ -135,7 +135,7 @@ function App() {
           <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
             🦎
           </div>
-          <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none">Aamos Loki</h1>
+          <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none">Aamos</h1>
           <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-3">
             {session.user.email}
           </p>
