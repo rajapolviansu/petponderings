@@ -8,12 +8,19 @@ type PrintableReportProps = {
   ownerEmail?: string
 }
 
-const formatDate = (value: string) =>
-  new Date(value).toLocaleDateString("fi-FI", {
+const formatDate = (value: string) => {
+  const [year, month, day] = value.split("-")
+
+  if (!year || !month || !day) {
+    return value
+  }
+
+  return new Date(Number(year), Number(month) - 1, Number(day)).toLocaleDateString("fi-FI", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric"
   })
+}
 
 const formatMetric = (value: number, unit: string) => (Number(value) > 0 ? `${value} ${unit}` : "-")
 
