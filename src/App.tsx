@@ -8,7 +8,12 @@ import PrintableReport from "./components/PrintableReport"
 import { supabase } from "./supabaseClient"
 import "./styles.css"
 
-const toDateInputValue = (date: Date) => date.toISOString().slice(0, 10)
+const toDateInputValue = (date: Date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
 
 function App() {
   const [session, setSession] = useState<any>(null)
@@ -18,9 +23,18 @@ function App() {
   const [showAll, setShowAll] = useState(false)
   const [showReportPreview, setShowReportPreview] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
-    const date = new Date()
-    date.setMonth(date.getMonth() - 1)
-    return toDateInputValue(date)
+    const now = new Date()
+    const originalDay = now.getDate()
+    const oneMonthEarlier = new Date(now)
+    oneMonthEarlier.setDate(1)
+    oneMonthEarlier.setMonth(oneMonthEarlier.getMonth() - 1)
+    const lastDayOfTargetMonth = new Date(
+      oneMonthEarlier.getFullYear(),
+      oneMonthEarlier.getMonth() + 1,
+      0
+    ).getDate()
+    oneMonthEarlier.setDate(Math.min(originalDay, lastDayOfTargetMonth))
+    return toDateInputValue(oneMonthEarlier)
   })
   const [reportTo, setReportTo] = useState<string>(() => toDateInputValue(new Date()))
 
