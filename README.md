@@ -21,6 +21,8 @@ Sovelluksessa voi:
 - lisätä veden määrän, painon, pituuden, ruuan, muistiinpanot ja kuvan
 - suodattaa listaa tilojen perusteella
 - nähdä painokäyrän ja suoliston/brumaation tilannekatsauksen
+- ylläpitää käyttäjäkohtaista ruokaopasta (muokattava teksti + valmis muistilista)
+- tuottaa tulostettavan eläinlääkäriraportin valitulta aikaväliltä
 
 ---
 
@@ -66,6 +68,17 @@ npm run dev
 - `npm run dev` - kehityspalvelin
 - `npm run build` - TypeScript build + Vite production build
 - `npm run preview` - tuotantobuildin esikatselu paikallisesti
+
+---
+
+## 📱 Responsiivinen käyttöliittymä
+
+- **Mobile + tablet + kapeampi desktop (`< lg`)**:
+  - alareunan näkymävaihdin: `Päiväkirja` / `Ruokaopas`
+  - ruokaopas avataan omaksi näkymäksi vaihtimesta
+- **Iso desktop (`>= lg`)**:
+  - päiväkirja näkyy pääsisältönä
+  - ruokaopas näkyy samalla sivulla päiväkirjan alapuolella
 
 ---
 
@@ -128,8 +141,10 @@ create table if not exists public.entries (
 - `20260403112000_ensure_entries_image_path.sql`
 - `20260404100000_ensure_entries_water_column.sql`
 - `20260404103000_add_entries_vitamin_and_calcium_d3_columns.sql`
+- `20260406100000_create_food_guide_table.sql`
 
-Nämä varmistavat, että puuttuvat sarakkeet lisätään turvallisesti olemassa olevaan ympäristöön.
+Nämä varmistavat, että puuttuvat sarakkeet lisätään turvallisesti olemassa olevaan ympäristöön ja että
+`food_guide`-taulu sekä sen RLS-policyt luodaan.
 
 ### Migraatioiden ajo
 
@@ -145,14 +160,21 @@ Tai aja SQL:t Supabasen SQL Editorissa.
 
 ## 🔐 RLS ja policyt
 
-Ota käyttöön **Row Level Security** `entries`-tauluun ja lisää policyt, jotka sallivat kirjautuneelle käyttäjälle tarvittavat operaatiot:
+Ota käyttöön **Row Level Security** ainakin `entries`- ja `food_guide`-tauluihin.
+
+`entries`-tauluun tarvitaan policyt, jotka sallivat kirjautuneelle käyttäjälle tarvittavat operaatiot:
 
 - `select`
 - `insert`
 - `update`
 - `delete`
 
-Sovellus olettaa, että käyttäjällä on oikeus käsitellä omia rivejään.
+`food_guide`-taulussa käyttäjän pitää voida:
+
+- lukea oma ruokaopas
+- lisätä/päivittää oma ruokaopasrivi (`upsert`)
+
+Sovellus olettaa, että käyttäjällä on oikeus käsitellä vain omia rivejään.
 
 ---
 
@@ -193,9 +215,11 @@ docker run --rm -p 8080:80 agama-tracker
 │   ├── supabaseClient.ts
 │   ├── types.ts
 │   └── components/
+│       ├── FoodGuide.tsx
 │       ├── EntryForm.tsx
 │       ├── EntryList.tsx
 │       ├── Login.tsx
+│       ├── PrintableReport.tsx
 │       ├── Stats.tsx
 │       └── BrumationStats.tsx
 └── README.md
