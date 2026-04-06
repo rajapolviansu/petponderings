@@ -23,6 +23,7 @@ function App() {
   const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium' | 'brumating' | 'water'>('all')
   const [showAll, setShowAll] = useState(false)
   const [showReportPreview, setShowReportPreview] = useState(false)
+  const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -143,11 +144,8 @@ function App() {
         </header>
 
         <main className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-
-          <FoodGuide />
-
           {/* FILTTERIT */}
-          <aside className="no-print lg:sticky lg:top-6">
+          <aside className={`no-print lg:sticky lg:top-6 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-6 lg:grid-cols-1">
                 {[
@@ -175,7 +173,7 @@ function App() {
             </div>
           </aside>
 
-          <div className="space-y-8">
+          <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             {/* STATS-KORTIT */}
             <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
               <Stats entries={entries} />
@@ -286,10 +284,43 @@ function App() {
                 />
               </section>
             )}
+
+            <section className="no-print hidden lg:block">
+              <FoodGuide userId={session.user.id} />
+            </section>
           </div>
 
+          <section className={`no-print ${activeView === "food-guide" ? "block" : "hidden"} lg:hidden`}>
+            <FoodGuide userId={session.user.id} />
+          </section>
         </main>
       </div>
+      <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
+        <div className="mx-auto grid max-w-[760px] grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveView("diary")}
+            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+              activeView === "diary"
+                ? "bg-stone-800 text-white shadow-md shadow-stone-300"
+                : "bg-stone-100 text-stone-600"
+            }`}
+          >
+            Paivakirja
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView("food-guide")}
+            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+              activeView === "food-guide"
+                ? "bg-orange-600 text-white shadow-md shadow-orange-200"
+                : "bg-stone-100 text-stone-600"
+            }`}
+          >
+            Ruokaopas
+          </button>
+        </div>
+      </nav>
     </div>
   )
 }
