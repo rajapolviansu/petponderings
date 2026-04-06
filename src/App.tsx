@@ -5,6 +5,7 @@ import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
 import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
+import FoodGuide from "./components/FoodGuide"
 import { supabase } from "./supabaseClient"
 import "./styles.css"
 
@@ -142,6 +143,8 @@ function App() {
         </header>
 
         <main className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+
+          <FoodGuide />
 
           {/* FILTTERIT */}
           <aside className="no-print lg:sticky lg:top-6">
