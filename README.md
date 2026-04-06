@@ -23,6 +23,7 @@ Sovelluksessa voi:
 - nähdä painokäyrän ja suoliston/brumaation tilannekatsauksen
 - ylläpitää käyttäjäkohtaista ruokaopasta (muokattava teksti + valmis muistilista)
 - tuottaa tulostettavan eläinlääkäriraportin valitulta aikaväliltä
+- avata raportin esikatselun erilliseen ikkunaan ennen tulostusta/PDF-tallennusta
 
 ---
 
@@ -74,11 +75,19 @@ npm run dev
 ## 📱 Responsiivinen käyttöliittymä
 
 - **Mobile + tablet + kapeampi desktop (`< lg`)**:
+  - hieman leveämpi mobiilisisältö (pienemmät sivumarginaalit)
   - alareunan näkymävaihdin: `Päiväkirja` / `Ruokaopas`
   - ruokaopas avataan omaksi näkymäksi vaihtimesta
 - **Iso desktop (`>= lg`)**:
   - päiväkirja näkyy pääsisältönä
   - ruokaopas näkyy samalla sivulla päiväkirjan alapuolella
+
+## 🖨 Raportin esikatselu ja tulostus
+
+- Valitse raportin aikaväli kohdassa **Tulostettava raportti**.
+- Paina **Avaa esikatselu** avataksesi raportin erilliseen selainikkunaan.
+- Paina **Tulosta / tallenna PDF** avataksesi tulostusdialogin esikatseluikkunasta.
+- Jos esikatselu ei avaudu, tarkista selaimen ponnahdusikkuna-asetukset.
 
 ---
 
