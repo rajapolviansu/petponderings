@@ -200,7 +200,7 @@ function App() {
   }
 
   const printReport = () => {
-    openReportPreview(true)
+    window.print()
   }
 
   const toggleTheme = () => {
@@ -394,6 +394,15 @@ function App() {
           </section>
         </main>
       </div>
+      <section className="hidden print-area mx-auto max-w-[1120px] px-3 pb-8 pt-6 sm:px-6">
+        <PrintableReport
+          entries={reportEntries}
+          dateFrom={reportFrom}
+          dateTo={reportTo}
+          petName="Aamos Loki"
+          ownerEmail={session.user.email}
+        />
+      </section>
       <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95">
         <div className="mx-auto grid max-w-[760px] grid-cols-2 gap-2">
           <button
@@ -422,7 +431,7 @@ function App() {
       </nav>
       {reportPreviewContainer &&
         createPortal(
-          <section className="print-area">
+          <section className="preview-area">
             <PrintableReport
               entries={reportEntries}
               dateFrom={reportFrom}
