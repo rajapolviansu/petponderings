@@ -5,6 +5,7 @@ import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
 import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
+import FoodGuide from "./components/FoodGuide"
 import { supabase } from "./supabaseClient"
 import "./styles.css"
 
@@ -147,6 +148,8 @@ function App() {
           <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
              <Stats entries={entries} />
           </section>
+
+          <FoodGuide />
 
           {/* FILTTERIT */}
           <div className="no-print rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm">
