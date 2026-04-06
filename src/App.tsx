@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { DiaryEntry } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
@@ -38,7 +39,8 @@ function App() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium' | 'brumating' | 'water'>('all')
   const [showAll, setShowAll] = useState(false)
-  const [showReportPreview, setShowReportPreview] = useState(false)
+  const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
+  const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
@@ -136,20 +138,95 @@ function App() {
     })
     .sort((a, b) => a.date.localeCompare(b.date))
 
+  const resetReportPreviewState = () => {
+    setReportPreviewWindow(null)
+    setReportPreviewContainer(null)
+  }
+
+  const ensureReportPreviewWindow = () => {
+    if (reportPreviewWindow && !reportPreviewWindow.closed && reportPreviewContainer) {
+      reportPreviewWindow.focus()
+      return reportPreviewWindow
+    }
+
+    const popupWindow = window.open(
+      "",
+      "aamos-report-preview",
+      "width=980,height=880,resizable=yes,scrollbars=yes"
+    )
+
+    if (!popupWindow) {
+      alert("Esikatseluikkunaa ei voitu avata. Tarkista selaimen ponnahdusikkuna-asetus.")
+      return null
+    }
+
+    popupWindow.document.documentElement.lang = "fi"
+    popupWindow.document.title = "Elainlaakariraportti"
+    popupWindow.document.head.innerHTML = ""
+    popupWindow.document.body.innerHTML = ""
+    popupWindow.document.body.className = "bg-[#FDF8F3] text-stone-800 dark:bg-stone-950 dark:text-stone-100"
+    popupWindow.document.documentElement.classList.toggle("dark", theme === "dark")
+    popupWindow.document.documentElement.style.colorScheme = theme
+
+    document.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
+      popupWindow.document.head.appendChild(node.cloneNode(true))
+    })
+
+    const previewRoot = popupWindow.document.createElement("div")
+    previewRoot.id = "report-preview-root"
+    previewRoot.className = "mx-auto max-w-[1120px] px-3 pb-8 pt-6 sm:px-6"
+    popupWindow.document.body.appendChild(previewRoot)
+
+    popupWindow.addEventListener("beforeunload", resetReportPreviewState)
+
+    setReportPreviewWindow(popupWindow)
+    setReportPreviewContainer(previewRoot)
+    popupWindow.focus()
+
+    return popupWindow
+  }
+
+  const openReportPreview = (printAfterOpen = false) => {
+    const wasAlreadyOpen = Boolean(reportPreviewWindow && !reportPreviewWindow.closed)
+    const popupWindow = ensureReportPreviewWindow()
+    if (!popupWindow) return
+
+    popupWindow.focus()
+
+    if (printAfterOpen) {
+      const printDelay = wasAlreadyOpen ? 120 : 500
+      window.setTimeout(() => popupWindow.print(), printDelay)
+    }
+  }
+
   const printReport = () => {
-    if (!showReportPreview) setShowReportPreview(true)
-    window.setTimeout(() => window.print(), 120)
+    openReportPreview(true)
   }
 
   const toggleTheme = () => {
     setTheme((previous) => (previous === "dark" ? "light" : "dark"))
   }
 
+  useEffect(() => {
+    if (!reportPreviewWindow || reportPreviewWindow.closed) return
+
+    reportPreviewWindow.document.documentElement.classList.toggle("dark", theme === "dark")
+    reportPreviewWindow.document.documentElement.style.colorScheme = theme
+  }, [reportPreviewWindow, theme])
+
+  useEffect(() => {
+    return () => {
+      if (reportPreviewWindow && !reportPreviewWindow.closed) {
+        reportPreviewWindow.close()
+      }
+    }
+  }, [reportPreviewWindow])
+
   if (!session) return <Login theme={theme} onToggleTheme={toggleTheme} />
 
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
-      <div className="mx-auto max-w-[1120px] px-4 pb-24 pt-0 sm:p-6 sm:pb-24">
+      <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
         
         {/* HEADER */}
         <header className="no-print mb-10 pt-8 flex flex-col items-center relative text-center">
@@ -291,10 +368,10 @@ function App() {
 
                 <div className="flex flex-wrap gap-2">
                   <button
-                    onClick={() => setShowReportPreview((prev) => !prev)}
+                    onClick={() => openReportPreview(false)}
                     className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
                   >
-                    {showReportPreview ? "Piilota esikatselu" : "Näytä esikatselu"}
+                    Avaa esikatselu
                   </button>
                   <button
                     onClick={printReport}
@@ -306,18 +383,6 @@ function App() {
                 </div>
               </div>
             </section>
-
-            {showReportPreview && (
-              <section className="print-area">
-                <PrintableReport
-                  entries={reportEntries}
-                  dateFrom={reportFrom}
-                  dateTo={reportTo}
-                  petName="Aamos Loki"
-                  ownerEmail={session.user.email}
-                />
-              </section>
-            )}
 
             <section className="no-print hidden lg:block">
               <FoodGuide userId={session.user.id} />
@@ -355,6 +420,19 @@ function App() {
           </button>
         </div>
       </nav>
+      {reportPreviewContainer &&
+        createPortal(
+          <section className="print-area">
+            <PrintableReport
+              entries={reportEntries}
+              dateFrom={reportFrom}
+              dateTo={reportTo}
+              petName="Aamos Loki"
+              ownerEmail={session.user.email}
+            />
+          </section>,
+          reportPreviewContainer
+        )}
     </div>
   )
 }
