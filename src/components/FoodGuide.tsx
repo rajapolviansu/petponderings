@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient"
 interface FoodGuideRecord {
   user_id: string
   content: string
+  food_lists: unknown
   updated_at: string
 }
 
@@ -20,29 +21,36 @@ const DEFAULT_GUIDE = `Aamoksen ruokaopas
 
 Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
 
-const FOOD_DATA = {
-  safe: [
-    { name: "Rucola & Vuonankaali", info: "Hyvä perusruoka" },
-    { name: "Voikukanlehdet", info: "Erinomaista (pese hyvin)" },
-    { name: "Kesäkurpitsa", info: "Hyvää vaihtelua" },
-    { name: "Porkkana", info: "Vain silloin tällöin (A-vitamiini)" },
-    { name: "Paprika", info: "Hyvä vitamiinien lähde" }
-  ],
-  treats: [
-    { name: "Mansikka & Mustikka", info: "Sokeria, vain herkkuna" },
-    { name: "Banaani", info: "Hyvin harvoin" },
-    { name: "Omena", info: "Kuorittuna ja siemenettömänä" }
-  ],
-  danger: [
-    { name: "Sipulikasvit", info: "MYRKYLLISTÄ" },
-    { name: "Sitrushedelmät", info: "Liian hapanta mahalle" },
-    { name: "Avokado", info: "ERITTÄIN MYRKYLLISTÄ" },
-    { name: "Jäävuorisalaatti", info: "Vain vettä, ei ravintoa" },
-    { name: "Raparperi", info: "MYRKYLLISTÄ" }
-  ]
+interface FoodItem {
+  id: string
+  name: string
+  info: string
 }
 
-type FoodCategory = keyof typeof FOOD_DATA
+type FoodCategory = "safe" | "treats" | "danger"
+type FoodLists = Record<FoodCategory, FoodItem[]>
+
+const DEFAULT_FOOD_DATA: FoodLists = {
+  safe: [
+    { id: "safe-1", name: "Rucola & Vuonankaali", info: "Hyvä perusruoka" },
+    { id: "safe-2", name: "Voikukanlehdet", info: "Erinomaista (pese hyvin)" },
+    { id: "safe-3", name: "Kesäkurpitsa", info: "Hyvää vaihtelua" },
+    { id: "safe-4", name: "Porkkana", info: "Vain silloin tällöin (A-vitamiini)" },
+    { id: "safe-5", name: "Paprika", info: "Hyvä vitamiinien lähde" }
+  ],
+  treats: [
+    { id: "treats-1", name: "Mansikka & Mustikka", info: "Sokeria, vain herkkuna" },
+    { id: "treats-2", name: "Banaani", info: "Hyvin harvoin" },
+    { id: "treats-3", name: "Omena", info: "Kuorittuna ja siemenettömänä" }
+  ],
+  danger: [
+    { id: "danger-1", name: "Sipulikasvit", info: "MYRKYLLISTÄ" },
+    { id: "danger-2", name: "Sitrushedelmät", info: "Liian hapanta mahalle" },
+    { id: "danger-3", name: "Avokado", info: "ERITTÄIN MYRKYLLISTÄ" },
+    { id: "danger-4", name: "Jäävuorisalaatti", info: "Vain vettä, ei ravintoa" },
+    { id: "danger-5", name: "Raparperi", info: "MYRKYLLISTÄ" }
+  ]
+}
 
 const CATEGORY_META: Record<
   FoodCategory,
@@ -70,13 +78,93 @@ const CATEGORY_META: Record<
 
 const categoryOrder: FoodCategory[] = ["safe", "treats", "danger"]
 
+const cloneFoodLists = (lists: FoodLists): FoodLists => ({
+  safe: lists.safe.map((item) => ({ ...item })),
+  treats: lists.treats.map((item) => ({ ...item })),
+  danger: lists.danger.map((item) => ({ ...item }))
+})
+
+const createFoodId = (category: FoodCategory) => `${category}-${Date.now()}-${Math.floor(Math.random() * 100000)}`
+
+const parseFoodLists = (value: unknown): FoodLists => {
+  if (!value || typeof value !== "object") {
+    return cloneFoodLists(DEFAULT_FOOD_DATA)
+  }
+
+  const parsed = value as Partial<Record<FoodCategory, unknown>>
+
+  return {
+    safe: Array.isArray(parsed.safe)
+      ? parsed.safe
+          .map((item, index) => {
+            if (!item || typeof item !== "object") return null
+            const candidate = item as Partial<FoodItem>
+            const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
+            const info = typeof candidate.info === "string" ? candidate.info.trim() : ""
+            if (!name) return null
+            return {
+              id:
+                typeof candidate.id === "string" && candidate.id.trim()
+                  ? candidate.id
+                  : `safe-${index + 1}`,
+              name,
+              info
+            }
+          })
+          .filter((item): item is FoodItem => Boolean(item))
+      : cloneFoodLists(DEFAULT_FOOD_DATA).safe,
+    treats: Array.isArray(parsed.treats)
+      ? parsed.treats
+          .map((item, index) => {
+            if (!item || typeof item !== "object") return null
+            const candidate = item as Partial<FoodItem>
+            const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
+            const info = typeof candidate.info === "string" ? candidate.info.trim() : ""
+            if (!name) return null
+            return {
+              id:
+                typeof candidate.id === "string" && candidate.id.trim()
+                  ? candidate.id
+                  : `treats-${index + 1}`,
+              name,
+              info
+            }
+          })
+          .filter((item): item is FoodItem => Boolean(item))
+      : cloneFoodLists(DEFAULT_FOOD_DATA).treats,
+    danger: Array.isArray(parsed.danger)
+      ? parsed.danger
+          .map((item, index) => {
+            if (!item || typeof item !== "object") return null
+            const candidate = item as Partial<FoodItem>
+            const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
+            const info = typeof candidate.info === "string" ? candidate.info.trim() : ""
+            if (!name) return null
+            return {
+              id:
+                typeof candidate.id === "string" && candidate.id.trim()
+                  ? candidate.id
+                  : `danger-${index + 1}`,
+              name,
+              info
+            }
+          })
+          .filter((item): item is FoodItem => Boolean(item))
+      : cloneFoodLists(DEFAULT_FOOD_DATA).danger
+  }
+}
+
 const FoodGuide = ({ userId }: Props) => {
   const [guideText, setGuideText] = useState("")
   const [draftText, setDraftText] = useState("")
+  const [foodLists, setFoodLists] = useState<FoodLists>(cloneFoodLists(DEFAULT_FOOD_DATA))
+  const [foodDraft, setFoodDraft] = useState<FoodLists>(cloneFoodLists(DEFAULT_FOOD_DATA))
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [isFoodSaving, setIsFoodSaving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [isFoodEditing, setIsFoodEditing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -88,7 +176,7 @@ const FoodGuide = ({ userId }: Props) => {
 
       const { data, error: fetchError } = await supabase
         .from("food_guide")
-        .select("user_id, content, updated_at")
+        .select("user_id, content, food_lists, updated_at")
         .eq("user_id", userId)
         .maybeSingle<FoodGuideRecord>()
 
@@ -98,14 +186,19 @@ const FoodGuide = ({ userId }: Props) => {
         setError(fetchError.message || "Ruokaoppaan haku epäonnistui.")
         setGuideText(DEFAULT_GUIDE)
         setDraftText(DEFAULT_GUIDE)
+        setFoodLists(cloneFoodLists(DEFAULT_FOOD_DATA))
+        setFoodDraft(cloneFoodLists(DEFAULT_FOOD_DATA))
         setUpdatedAt(null)
         setIsLoading(false)
         return
       }
 
       const content = data?.content?.trim() ? data.content : DEFAULT_GUIDE
+      const parsedFoodLists = parseFoodLists(data?.food_lists)
       setGuideText(content)
       setDraftText(content)
+      setFoodLists(parsedFoodLists)
+      setFoodDraft(cloneFoodLists(parsedFoodLists))
       setUpdatedAt(data?.updated_at || null)
       setIsLoading(false)
     }
@@ -128,6 +221,7 @@ const FoodGuide = ({ userId }: Props) => {
       {
         user_id: userId,
         content: payloadText,
+        food_lists: foodLists,
         updated_at: now
       },
       { onConflict: "user_id" }
@@ -143,6 +237,81 @@ const FoodGuide = ({ userId }: Props) => {
     setUpdatedAt(now)
     setIsEditing(false)
     setIsSaving(false)
+  }
+
+  const handleFoodChange = (category: FoodCategory, index: number, field: "name" | "info", value: string) => {
+    setFoodDraft((previous) => ({
+      ...previous,
+      [category]: previous[category].map((item, itemIndex) =>
+        itemIndex === index
+          ? {
+              ...item,
+              [field]: value
+            }
+          : item
+      )
+    }))
+  }
+
+  const handleFoodAdd = (category: FoodCategory) => {
+    setFoodDraft((previous) => ({
+      ...previous,
+      [category]: [
+        ...previous[category],
+        {
+          id: createFoodId(category),
+          name: "",
+          info: ""
+        }
+      ]
+    }))
+  }
+
+  const handleFoodRemove = (category: FoodCategory, index: number) => {
+    setFoodDraft((previous) => ({
+      ...previous,
+      [category]: previous[category].filter((_, itemIndex) => itemIndex !== index)
+    }))
+  }
+
+  const handleFoodSave = async () => {
+    setIsFoodSaving(true)
+    setError(null)
+
+    const sanitized: FoodLists = {
+      safe: foodDraft.safe
+        .map((item) => ({ ...item, name: item.name.trim(), info: item.info.trim() }))
+        .filter((item) => item.name),
+      treats: foodDraft.treats
+        .map((item) => ({ ...item, name: item.name.trim(), info: item.info.trim() }))
+        .filter((item) => item.name),
+      danger: foodDraft.danger
+        .map((item) => ({ ...item, name: item.name.trim(), info: item.info.trim() }))
+        .filter((item) => item.name)
+    }
+
+    const now = new Date().toISOString()
+    const { error: saveError } = await supabase.from("food_guide").upsert(
+      {
+        user_id: userId,
+        content: guideText || DEFAULT_GUIDE,
+        food_lists: sanitized,
+        updated_at: now
+      },
+      { onConflict: "user_id" }
+    )
+
+    if (saveError) {
+      setError(saveError.message || "Ruokalistojen tallennus epäonnistui.")
+      setIsFoodSaving(false)
+      return
+    }
+
+    setFoodLists(cloneFoodLists(sanitized))
+    setFoodDraft(cloneFoodLists(sanitized))
+    setUpdatedAt(now)
+    setIsFoodEditing(false)
+    setIsFoodSaving(false)
   }
 
   const updatedLabel = updatedAt
@@ -222,13 +391,50 @@ const FoodGuide = ({ userId }: Props) => {
       )}
 
       <div className="mt-6">
-        <p className="mb-3 text-xs text-stone-500">
-          Nopea muistilista turvallisista ruoista, herkuista ja vältettävistä ruoka-aineista.
-        </p>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-stone-500">
+            Nopea muistilista turvallisista ruoista, herkuista ja vältettävistä ruoka-aineista.
+          </p>
+          {!isFoodEditing ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFoodDraft(cloneFoodLists(foodLists))
+                setIsFoodEditing(true)
+                setError(null)
+              }}
+              className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
+            >
+              Muokkaa listoja
+            </button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleFoodSave}
+                disabled={isFoodSaving}
+                className="rounded-xl bg-orange-600 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+              >
+                {isFoodSaving ? "Tallennetaan..." : "Tallenna listat"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFoodDraft(cloneFoodLists(foodLists))
+                  setIsFoodEditing(false)
+                  setError(null)
+                }}
+                className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
+              >
+                Peruuta
+              </button>
+            </div>
+          )}
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {categoryOrder.map((category) => {
             const meta = CATEGORY_META[category]
-            const foods = FOOD_DATA[category]
+            const foods = isFoodEditing ? foodDraft[category] : foodLists[category]
 
             return (
               <article key={category} className={`rounded-2xl border p-4 ${meta.cardClass}`}>
@@ -240,12 +446,53 @@ const FoodGuide = ({ userId }: Props) => {
                 </span>
 
                 <ul className="mt-3 space-y-2">
-                  {foods.map((item) => (
-                    <li key={item.name}>
-                      <p className="text-sm font-semibold text-stone-800">{item.name}</p>
-                      <p className="text-xs text-stone-600">{item.info}</p>
-                    </li>
-                  ))}
+                  {isFoodEditing ? (
+                    <>
+                      {foods.map((item, index) => (
+                        <li key={item.id} className="space-y-1 rounded-xl bg-white/70 p-2">
+                          <input
+                            type="text"
+                            value={item.name}
+                            onChange={(event) => handleFoodChange(category, index, "name", event.target.value)}
+                            placeholder="Ruoka-aine"
+                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2"
+                          />
+                          <div className="flex gap-1">
+                            <input
+                              type="text"
+                              value={item.info}
+                              onChange={(event) => handleFoodChange(category, index, "info", event.target.value)}
+                              placeholder="Lisätieto"
+                              className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700 outline-none ring-orange-200 transition focus:ring-2"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleFoodRemove(category, index)}
+                              className="rounded-lg bg-stone-200 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-stone-700 transition hover:bg-stone-300"
+                            >
+                              Poista
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => handleFoodAdd(category)}
+                          className="w-full rounded-lg border border-dashed border-stone-300 bg-white/80 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-stone-600 transition hover:bg-white"
+                        >
+                          + Lisää rivi
+                        </button>
+                      </li>
+                    </>
+                  ) : (
+                    foods.map((item) => (
+                      <li key={item.id}>
+                        <p className="text-sm font-semibold text-stone-800">{item.name}</p>
+                        <p className="text-xs text-stone-600">{item.info}</p>
+                      </li>
+                    ))
+                  )}
                 </ul>
               </article>
             )
