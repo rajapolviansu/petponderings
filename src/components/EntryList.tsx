@@ -45,7 +45,7 @@ const EntryImage = ({ storagePath, date }: { storagePath: string; date: string }
   if (!resolvedUrl) return null
 
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl border border-stone-100 bg-stone-50">
+    <div className="mt-4 overflow-hidden rounded-2xl border border-stone-100 bg-stone-50 dark:border-stone-700 dark:bg-stone-800">
       <img src={resolvedUrl} alt={`Merkinnän kuva ${date}`} className="max-h-80 w-full object-cover" />
     </div>
   )
@@ -57,70 +57,70 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
       {entries.map((entry: DiaryEntry) => (
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
-            <div className="bg-white rounded-[2.5rem] p-6 shadow-2xl border-2 border-orange-200">
+            <div className="rounded-[2.5rem] border-2 border-orange-200 bg-white p-6 shadow-2xl dark:border-orange-400/50 dark:bg-stone-900 dark:shadow-stone-950/60">
               <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} />
             </div>
           ) : (
-            <div className="bg-white rounded-[2.5rem] p-6 shadow-sm border border-stone-100 hover:shadow-md transition-all">
+            <div className="rounded-[2.5rem] border border-stone-100 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
               <div className="flex justify-between items-center mb-4">
-                <h4 className="font-black text-stone-900 text-lg">
+                <h4 className="text-lg font-black text-stone-900 dark:text-stone-100">
                   {new Date(entry.date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'long' })}
                 </h4>
                 <div className="flex gap-2">
-                  <button onClick={() => onEdit(entry.id)} className="w-8 h-8 flex items-center justify-center bg-stone-50 text-stone-400 rounded-full hover:bg-orange-50 hover:text-orange-500 transition-all">✎</button>
-                  <button onClick={() => onDelete(entry.id)} className="w-8 h-8 flex items-center justify-center bg-stone-50 text-stone-400 rounded-full hover:bg-red-50 hover:text-red-500 transition-all">×</button>
+                  <button onClick={() => onEdit(entry.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-50 text-stone-400 transition-all hover:bg-orange-50 hover:text-orange-500 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-orange-900/30">✎</button>
+                  <button onClick={() => onDelete(entry.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-50 text-stone-400 transition-all hover:bg-red-50 hover:text-red-500 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-red-900/30">×</button>
                 </div>
               </div>
 
               {/* PÄIVITETYT TAGIT TÄSSÄ */}
               <div className="flex flex-wrap gap-2 mb-4">
                 {entry.hasPooped && (
-                  <span className="bg-orange-50 text-orange-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <span className="rounded-full bg-orange-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-600 dark:bg-orange-900/30 dark:text-orange-300">
                     💩 Uloste
                   </span>
                 )}
                 {entry.isShedding && (
-                  <span className="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-blue-600 dark:bg-blue-900/30 dark:text-blue-300">
                     🦎 Takin vaihto
                   </span>
                 )}
                 {entry.calciumGiven && (
-                  <span className="bg-yellow-50 text-yellow-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <span className="rounded-full bg-yellow-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
                     🦴 Kalsium
                   </span>
                 )}
                 {entry.vitaminGiven && (
-                  <span className="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     💊 Vitamiini
                   </span>
                 )}
                 {entry.calciumD3Given && (
-                  <span className="bg-amber-50 text-amber-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <span className="rounded-full bg-amber-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                     ☀️ Kalsium D3
                   </span>
                 )}
                 {entry.is_brumating && (
-                  <span className="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
                     ❄️ Lepo
                   </span>
                 )}
                 {Number(entry.water) > 0 && (
-                  <span className="bg-cyan-50 text-cyan-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  <span className="rounded-full bg-cyan-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300">
                     💧 Vesi {entry.water} ml
                   </span>
                 )}
               </div>
 
               <div className="space-y-1">
-                <p className="text-stone-700 font-medium">{entry.food || "Ei ruokailua"}</p>
-                {entry.notes && <p className="text-stone-400 text-sm italic">"{entry.notes}"</p>}
+                <p className="font-medium text-stone-700 dark:text-stone-200">{entry.food || "Ei ruokailua"}</p>
+                {entry.notes && <p className="text-sm italic text-stone-400 dark:text-stone-400">"{entry.notes}"</p>}
               </div>
 
               {entry.image_path && <EntryImage storagePath={entry.image_path} date={entry.date} />}
               
               {/* Lisätty pieni näyttö painolle/pituudelle jos ne on syötetty */}
               {(entry.weight > 0 || entry.length > 0) && (
-                <div className="mt-4 flex gap-4 pt-4 border-t border-stone-50 text-[10px] font-bold text-stone-400 uppercase tracking-widest">
+                <div className="mt-4 flex gap-4 border-t border-stone-50 pt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:border-stone-700 dark:text-stone-400">
                   {entry.weight > 0 && <span>Paino: {entry.weight}g</span>}
                   {entry.length > 0 && <span>Pituus: {entry.length}cm</span>}
                 </div>

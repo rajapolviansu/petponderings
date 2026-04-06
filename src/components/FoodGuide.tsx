@@ -54,25 +54,31 @@ const DEFAULT_FOOD_DATA: FoodLists = {
 
 const CATEGORY_META: Record<
   FoodCategory,
-  { title: string; emoji: string; cardClass: string; badgeClass: string }
+  { title: string; emoji: string; cardClass: string; badgeClass: string; darkCardClass: string; darkBadgeClass: string }
 > = {
   safe: {
     title: "Turvalliset",
     emoji: "✅",
     cardClass: "border-emerald-200 bg-emerald-50/60",
-    badgeClass: "bg-emerald-100 text-emerald-800"
+    badgeClass: "bg-emerald-100 text-emerald-800",
+    darkCardClass: "dark:border-emerald-800/70 dark:bg-emerald-950/35",
+    darkBadgeClass: "dark:bg-emerald-900/70 dark:text-emerald-200"
   },
   treats: {
     title: "Herkut",
     emoji: "🍓",
     cardClass: "border-amber-200 bg-amber-50/60",
-    badgeClass: "bg-amber-100 text-amber-800"
+    badgeClass: "bg-amber-100 text-amber-800",
+    darkCardClass: "dark:border-amber-800/70 dark:bg-amber-950/35",
+    darkBadgeClass: "dark:bg-amber-900/70 dark:text-amber-200"
   },
   danger: {
     title: "Vältä",
     emoji: "⛔",
     cardClass: "border-rose-200 bg-rose-50/60",
-    badgeClass: "bg-rose-100 text-rose-800"
+    badgeClass: "bg-rose-100 text-rose-800",
+    darkCardClass: "dark:border-rose-800/70 dark:bg-rose-950/35",
+    darkBadgeClass: "dark:bg-rose-900/70 dark:text-rose-200"
   }
 }
 
@@ -325,11 +331,11 @@ const FoodGuide = ({ userId }: Props) => {
     : null
 
   return (
-    <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
+    <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700">Ruokaopas</h3>
-          <p className="mt-1 text-xs text-stone-500">
+          <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">Ruokaopas</h3>
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             Muokkaa ruokintaohjetta suoraan sovelluksessa.
           </p>
         </div>
@@ -340,7 +346,7 @@ const FoodGuide = ({ userId }: Props) => {
               setDraftText(guideText || DEFAULT_GUIDE)
               setIsEditing(true)
             }}
-            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
+            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
           >
             Muokkaa
           </button>
@@ -352,7 +358,7 @@ const FoodGuide = ({ userId }: Props) => {
               setIsEditing(false)
               setError(null)
             }}
-            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
+            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
           >
             Peruuta
           </button>
@@ -360,13 +366,13 @@ const FoodGuide = ({ userId }: Props) => {
       </div>
 
       {isLoading ? (
-        <p className="rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500">Haetaan ruokaopasta...</p>
+        <p className="rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-300">Haetaan ruokaopasta...</p>
       ) : isEditing ? (
         <div className="space-y-3">
           <textarea
             value={draftText}
             onChange={(event) => setDraftText(event.target.value)}
-            className="h-56 w-full resize-y rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2"
+            className="h-56 w-full resize-y rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
           />
           <div className="flex flex-wrap gap-2">
             <button
@@ -380,19 +386,19 @@ const FoodGuide = ({ userId }: Props) => {
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-stone-100 bg-stone-50 p-4">
-          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-stone-700">{guideText || DEFAULT_GUIDE}</pre>
+        <div className="rounded-2xl border border-stone-100 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-800">
+          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-stone-700 dark:text-stone-100">{guideText || DEFAULT_GUIDE}</pre>
         </div>
       )}
 
       {error && <p className="mt-3 text-xs font-semibold text-red-500">{error}</p>}
       {updatedLabel && !isEditing && (
-        <p className="mt-3 text-[11px] font-medium text-stone-400">Viimeksi päivitetty: {updatedLabel}</p>
+        <p className="mt-3 text-[11px] font-medium text-stone-400 dark:text-stone-500">Viimeksi päivitetty: {updatedLabel}</p>
       )}
 
       <div className="mt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-stone-500 dark:text-stone-400">
             Nopea muistilista turvallisista ruoista, herkuista ja vältettävistä ruoka-aineista.
           </p>
           {!isFoodEditing ? (
@@ -403,7 +409,7 @@ const FoodGuide = ({ userId }: Props) => {
                 setIsFoodEditing(true)
                 setError(null)
               }}
-              className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
+              className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
             >
               Muokkaa listoja
             </button>
@@ -424,7 +430,7 @@ const FoodGuide = ({ userId }: Props) => {
                   setIsFoodEditing(false)
                   setError(null)
                 }}
-                className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
+                className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
               >
                 Peruuta
               </button>
@@ -437,9 +443,9 @@ const FoodGuide = ({ userId }: Props) => {
             const foods = isFoodEditing ? foodDraft[category] : foodLists[category]
 
             return (
-              <article key={category} className={`rounded-2xl border p-4 ${meta.cardClass}`}>
+              <article key={category} className={`rounded-2xl border p-4 ${meta.cardClass} ${meta.darkCardClass}`}>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${meta.badgeClass}`}
+                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${meta.badgeClass} ${meta.darkBadgeClass}`}
                 >
                   <span className="mr-1">{meta.emoji}</span>
                   {meta.title}
@@ -449,13 +455,13 @@ const FoodGuide = ({ userId }: Props) => {
                   {isFoodEditing ? (
                     <>
                       {foods.map((item, index) => (
-                        <li key={item.id} className="space-y-1 rounded-xl bg-white/70 p-2">
+                        <li key={item.id} className="space-y-1 rounded-xl bg-white/70 p-2 dark:bg-stone-900/60">
                           <input
                             type="text"
                             value={item.name}
                             onChange={(event) => handleFoodChange(category, index, "name", event.target.value)}
                             placeholder="Ruoka-aine"
-                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2"
+                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                           />
                           <div className="flex gap-1">
                             <input
@@ -463,12 +469,12 @@ const FoodGuide = ({ userId }: Props) => {
                               value={item.info}
                               onChange={(event) => handleFoodChange(category, index, "info", event.target.value)}
                               placeholder="Lisätieto"
-                              className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700 outline-none ring-orange-200 transition focus:ring-2"
+                              className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                             />
                             <button
                               type="button"
                               onClick={() => handleFoodRemove(category, index)}
-                              className="rounded-lg bg-stone-200 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-stone-700 transition hover:bg-stone-300"
+                              className="rounded-lg bg-stone-200 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-stone-700 transition hover:bg-stone-300 dark:bg-stone-700 dark:text-stone-200 dark:hover:bg-stone-600"
                             >
                               Poista
                             </button>
@@ -479,7 +485,7 @@ const FoodGuide = ({ userId }: Props) => {
                         <button
                           type="button"
                           onClick={() => handleFoodAdd(category)}
-                          className="w-full rounded-lg border border-dashed border-stone-300 bg-white/80 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-stone-600 transition hover:bg-white"
+                          className="w-full rounded-lg border border-dashed border-stone-300 bg-white/80 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-stone-600 transition hover:bg-white dark:border-stone-600 dark:bg-stone-900/70 dark:text-stone-300 dark:hover:bg-stone-800"
                         >
                           + Lisää rivi
                         </button>
@@ -488,8 +494,8 @@ const FoodGuide = ({ userId }: Props) => {
                   ) : (
                     foods.map((item) => (
                       <li key={item.id}>
-                        <p className="text-sm font-semibold text-stone-800">{item.name}</p>
-                        <p className="text-xs text-stone-600">{item.info}</p>
+                        <p className="text-sm font-semibold text-stone-800 dark:text-stone-100">{item.name}</p>
+                        <p className="text-xs text-stone-600 dark:text-stone-300">{item.info}</p>
                       </li>
                     ))
                   )}

@@ -91,12 +91,12 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
       <button
         type="button"
         onClick={() => setIsWeightChartOpen(true)}
-        className="bg-white p-6 rounded-[2rem] shadow-sm border border-stone-100 relative overflow-hidden text-left transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
+        className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-white p-6 text-left shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 dark:border-stone-700 dark:bg-stone-900 dark:hover:shadow-stone-950/40"
       >
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-black text-orange-900">📈</div>
-        <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Painokäyrä (6 kk)</span>
+        <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">Painokäyrä (6 kk)</span>
 
-        <div className="mt-3 rounded-2xl border border-stone-100 bg-stone-50/70 px-2 py-3">
+        <div className="mt-3 rounded-2xl border border-stone-100 bg-stone-50/70 px-2 py-3 dark:border-stone-700 dark:bg-stone-800/80">
           {weightEntries.length > 0 ? (
             <svg
               viewBox="0 0 240 80"
@@ -119,19 +119,19 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
               ))}
             </svg>
           ) : (
-            <div className="flex h-[72px] items-center justify-center text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+            <div className="flex h-[72px] items-center justify-center text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-300">
               Ei punnituksia viimeisen 6 kk ajalta
             </div>
           )}
         </div>
 
         <div className="mt-2 flex items-baseline gap-1">
-          <span className="text-2xl font-black text-stone-800">
+          <span className="text-2xl font-black text-stone-800 dark:text-stone-100">
             {lastWeightEntry?.weight || "—"}
           </span>
-          {lastWeightEntry?.weight && <span className="text-[10px] font-bold text-stone-400">g</span>}
+          {lastWeightEntry?.weight && <span className="text-[10px] font-bold text-stone-400 dark:text-stone-300">g</span>}
         </div>
-        <p className="text-[10px] font-bold text-stone-400 mt-1 uppercase">
+        <p className="mt-1 text-[10px] font-bold uppercase text-stone-400 dark:text-stone-300">
           {firstWeightEntry && lastWeightEntry
             ? `${new Date(firstWeightEntry.date).toLocaleDateString('fi-FI')} - ${new Date(lastWeightEntry.date).toLocaleDateString('fi-FI')}`
             : "Ei mittauksia"}
@@ -140,21 +140,21 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
       </button>
 
       {/* ULOKORTTI (Uloste / brumaatio) */}
-      <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-stone-100 relative overflow-hidden">
+      <div className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-white p-6 shadow-sm dark:border-stone-700 dark:bg-stone-900">
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-black text-orange-900">💩</div>
-        <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Suolisto</span>
+        <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">Suolisto</span>
         <div className="mt-2 flex items-baseline gap-1">
-          <span className={`text-4xl font-black ${isBrumating ? 'text-indigo-400' : daysSince > 6 ? 'text-red-500' : 'text-stone-800'}`}>
+          <span className={`text-4xl font-black ${isBrumating ? 'text-indigo-400' : daysSince > 6 ? 'text-red-500' : 'text-stone-800 dark:text-stone-100'}`}>
             {isBrumating ? "Zzz" : daysSince}
           </span>
-          {!isBrumating && <span className="text-xs font-bold text-stone-400">pv</span>}
+          {!isBrumating && <span className="text-xs font-bold text-stone-400 dark:text-stone-300">pv</span>}
         </div>
-        <p className="text-[10px] font-bold text-stone-400 mt-1 uppercase">
+        <p className="mt-1 text-[10px] font-bold uppercase text-stone-400 dark:text-stone-300">
           {isBrumating ? "Brumaatiossa" : "Viime ulosteesta"}
         </p>
         {isBrumating && brumationDurationDays !== null && (
-          <div className="mt-3 rounded-xl bg-indigo-50 px-3 py-2">
-            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-wider">Brumaation kesto</p>
+          <div className="mt-3 rounded-xl bg-indigo-50 px-3 py-2 dark:bg-indigo-900/30">
+            <p className="text-[10px] font-black uppercase tracking-wider text-indigo-400 dark:text-indigo-200">Brumaation kesto</p>
             <p className="text-lg font-black text-indigo-700">{brumationDurationDays} pv</p>
           </div>
         )}
@@ -166,24 +166,24 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
         onClick={() => setIsWeightChartOpen(false)}
       >
         <div
-          className="w-full max-w-3xl rounded-[2rem] border border-stone-200 bg-white p-6 shadow-2xl sm:p-8"
+          className="w-full max-w-3xl rounded-[2rem] border border-stone-200 bg-white p-6 shadow-2xl sm:p-8 dark:border-stone-700 dark:bg-stone-900"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-stone-400">Painokäyrä</p>
-              <h3 className="text-xl font-black text-stone-900">Viimeisen 6 kk mittaukset</h3>
+              <p className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">Painokäyrä</p>
+              <h3 className="text-xl font-black text-stone-900 dark:text-white">Viimeisen 6 kk mittaukset</h3>
             </div>
             <button
               type="button"
               onClick={() => setIsWeightChartOpen(false)}
-              className="rounded-full bg-stone-100 px-3 py-1 text-xs font-black text-stone-600 transition-colors hover:bg-stone-200"
+              className="rounded-full bg-stone-100 px-3 py-1 text-xs font-black text-stone-600 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
             >
               Sulje
             </button>
           </div>
 
-          <div className="rounded-2xl border border-stone-100 bg-stone-50 p-3 sm:p-4">
+          <div className="rounded-2xl border border-stone-100 bg-stone-50 p-3 sm:p-4 dark:border-stone-700 dark:bg-stone-800">
             {weightEntries.length > 0 ? (
               <svg viewBox="0 0 800 280" className="h-56 w-full" role="img" aria-label="Painokäyrä suurempana">
                 {largeChart.points.length > 1 && (
@@ -201,13 +201,13 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
                 ))}
               </svg>
             ) : (
-              <div className="flex h-56 items-center justify-center text-xs font-bold uppercase tracking-wider text-stone-400">
+              <div className="flex h-56 items-center justify-center text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-300">
                 Ei punnituksia viimeisen 6 kk ajalta
               </div>
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-stone-500">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-stone-300">
             <span>Punnituksia: {weightEntries.length}</span>
             {weightEntries.length > 0 && (
               <>

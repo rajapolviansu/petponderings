@@ -185,7 +185,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
       className={`flex flex-col items-center justify-center p-3 rounded-[2rem] border-2 transition-all duration-300 min-h-[90px] ${
         formData[field] 
         ? `${color} border-transparent shadow-lg scale-105` 
-        : "bg-white border-stone-100 text-stone-400 opacity-60"
+        : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
       <span className="text-2xl mb-1">{icon}</span>
@@ -214,7 +214,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             type="date" 
             value={formData.date}
             onChange={(e) => setFormData({...formData, date: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 text-stone-800 font-bold focus:ring-2 focus:ring-orange-200 transition-all outline-none"
+            className="w-full bg-stone-50 border-none rounded-2xl p-4 text-stone-800 font-bold focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
           />
         </div>
 
@@ -224,7 +224,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             placeholder="Esim. sirkkoja..." 
             value={formData.food}
             onChange={(e) => setFormData({...formData, food: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
+            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
@@ -250,7 +250,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
 
               setFormData({ ...formData, water: Math.max(0, parsed) })
             }}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
+            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
@@ -261,7 +261,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
               type="number" 
               value={formData.weight || ''}
               onChange={(e) => setFormData({...formData, weight: Number(e.target.value)})}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
+              className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
             />
           </div>
           <div className="space-y-1">
@@ -270,7 +270,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
               type="number" 
               value={formData.length || ''}
               onChange={(e) => setFormData({...formData, length: Number(e.target.value)})}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none"
+              className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
             />
           </div>
         </div>
@@ -281,7 +281,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             placeholder="Miten päivä sujui?" 
             value={formData.notes}
             onChange={(e) => setFormData({...formData, notes: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none"
+            className="w-full bg-stone-50 border-none rounded-2xl p-4 h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
@@ -292,7 +292,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
             accept="image/*"
             onChange={handleImageFileChange}
             disabled={isUploadingImage}
-            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200"
+            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200 dark:text-stone-400 dark:file:bg-orange-900/40 dark:file:text-orange-200 dark:hover:file:bg-orange-900/60"
           />
           {isUploadingImage && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500">
@@ -307,7 +307,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
         </div>
 
         {resolvedImageUrl && (
-          <div className="overflow-hidden rounded-2xl border border-stone-100 bg-stone-50">
+          <div className="overflow-hidden rounded-2xl border border-stone-100 bg-stone-50 dark:border-stone-700 dark:bg-stone-800">
             <img
               src={resolvedImageUrl}
               alt="Kuvan esikatselu"
@@ -326,7 +326,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
           {isUploadingImage ? "Ladataan kuva..." : editingEntry ? "Tallenna muutokset" : "Tallenna päivä"}
         </button>
         {onCancelEdit && (
-          <button type="button" onClick={onCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2">
+          <button type="button" onClick={onCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
             Peruuta
           </button>
         )}
