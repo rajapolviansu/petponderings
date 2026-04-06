@@ -5,6 +5,7 @@ import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
 import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
+import FoodGuide from "./components/FoodGuide"
 import { supabase } from "./supabaseClient"
 import "./styles.css"
 
@@ -22,6 +23,7 @@ function App() {
   const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium' | 'brumating' | 'water'>('all')
   const [showAll, setShowAll] = useState(false)
   const [showReportPreview, setShowReportPreview] = useState(false)
+  const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -142,147 +144,185 @@ function App() {
         </header>
 
         <main className="space-y-8">
-          
-          {/* STATS-KORTIT */}
-          <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
-             <Stats entries={entries} />
-          </section>
+          {activeView === "diary" && (
+            <>
+              {/* STATS-KORTIT */}
+              <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <Stats entries={entries} />
+              </section>
 
-          {/* FILTTERIT */}
-          <div className="no-print rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-              {[
-                { id: 'all', label: 'Kaikki', icon: '✨' },
-                { id: 'poop', label: 'Uloste', icon: '💩' },
-                { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
-                { id: 'calcium', label: 'Kalsium', icon: '🦴' },
-                { id: 'brumating', label: 'Lepo', icon: '❄️' },
-                { id: 'water', label: 'Vesi', icon: '💧' }
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => setFilter(f.id as any)}
-                  className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
-                    filter === f.id
-                      ? 'bg-stone-800 text-white shadow-md shadow-stone-200'
-                      : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700'
-                  }`}
-                >
-                  <span>{f.icon}</span>
-                  <span className="leading-tight text-center">{f.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+              {/* FILTTERIT */}
+              <div className="no-print rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+                  {[
+                    { id: 'all', label: 'Kaikki', icon: '✨' },
+                    { id: 'poop', label: 'Uloste', icon: '💩' },
+                    { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
+                    { id: 'calcium', label: 'Kalsium', icon: '🦴' },
+                    { id: 'brumating', label: 'Lepo', icon: '❄️' },
+                    { id: 'water', label: 'Vesi', icon: '💧' }
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => setFilter(f.id as any)}
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
+                        filter === f.id
+                          ? 'bg-stone-800 text-white shadow-md shadow-stone-200'
+                          : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700'
+                      }`}
+                    >
+                      <span>{f.icon}</span>
+                      <span className="leading-tight text-center">{f.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          {/* MERKINNÄT LISTA */}
-          <section className="no-print space-y-4">
-            <div className="flex justify-between items-end px-2">
-              <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.15em]">
-                {showAll ? "Kaikki merkinnät" : "Uusin merkintä"}
-              </h3>
-              {filteredEntries.length > 1 && (
-                <button 
-                  onClick={() => setShowAll(!showAll)} 
-                  className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors"
-                >
-                  {showAll ? "Näytä uusin" : `Arkisto (${filteredEntries.length})`}
-                </button>
+              {/* MERKINNÄT LISTA */}
+              <section className="no-print space-y-4">
+                <div className="flex justify-between items-end px-2">
+                  <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.15em]">
+                    {showAll ? "Kaikki merkinnät" : "Uusin merkintä"}
+                  </h3>
+                  {filteredEntries.length > 1 && (
+                    <button
+                      onClick={() => setShowAll(!showAll)}
+                      className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors"
+                    >
+                      {showAll ? "Näytä uusin" : `Arkisto (${filteredEntries.length})`}
+                    </button>
+                  )}
+                </div>
+
+                <div className="transition-all duration-500">
+                  <EntryList
+                    entries={displayedEntries}
+                    editingId={editingId}
+                    onEdit={setEditingId}
+                    onDelete={deleteEntry}
+                    onUpdate={updateEntry}
+                  />
+                </div>
+              </section>
+
+              <hr className="no-print border-stone-200/50 my-10" />
+
+              {/* LOMAKE - Piilotetaan kun muokkaus on päällä */}
+              <section className="no-print pt-4">
+                {!editingId ? (
+                  <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-stone-200/50 border border-white">
+                    <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic tracking-tight">Mitä Aamokselle kuuluu?</h2>
+                    <EntryForm onAdd={addEntry} />
+                  </div>
+                ) : (
+                  <div className="bg-orange-50/50 rounded-[2.5rem] p-8 border-2 border-dashed border-orange-200 text-center">
+                    <p className="text-orange-700/60 text-sm font-medium italic">
+                      Muokkaus on auki ylempänä listassa...
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              {/* TULOSTUS / RAPORTTI */}
+              <section className="no-print rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex flex-col gap-4">
+                  <div>
+                    <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-600">Tulostettava raportti</h3>
+                    <p className="mt-1 text-xs text-stone-500">
+                      Valitse aikaväli, esikatsele raportti ja tulosta tai tallenna PDF eläinlääkärikäyntiä varten.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="text-xs font-semibold text-stone-500">
+                      Alkaen
+                      <input
+                        type="date"
+                        value={reportFrom}
+                        onChange={(event) => setReportFrom(event.target.value)}
+                        className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2"
+                      />
+                    </label>
+                    <label className="text-xs font-semibold text-stone-500">
+                      Asti
+                      <input
+                        type="date"
+                        value={reportTo}
+                        onChange={(event) => setReportTo(event.target.value)}
+                        className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setShowReportPreview((prev) => !prev)}
+                      className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
+                    >
+                      {showReportPreview ? "Piilota esikatselu" : "Näytä esikatselu"}
+                    </button>
+                    <button
+                      onClick={printReport}
+                      className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+                      disabled={reportEntries.length === 0}
+                    >
+                      Tulosta / tallenna PDF
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {showReportPreview && (
+                <section className="print-area">
+                  <PrintableReport
+                    entries={reportEntries}
+                    dateFrom={reportFrom}
+                    dateTo={reportTo}
+                    petName="Aamos Loki"
+                    ownerEmail={session.user.email}
+                  />
+                </section>
               )}
-            </div>
+            </>
+          )}
 
-            <div className="transition-all duration-500">
-              <EntryList
-                entries={displayedEntries}
-                editingId={editingId}
-                onEdit={setEditingId}
-                onDelete={deleteEntry}
-                onUpdate={updateEntry}
-              />
-            </div>
-          </section>
-
-          <hr className="no-print border-stone-200/50 my-10" />
-
-          {/* LOMAKE - Piilotetaan kun muokkaus on päällä */}
-          <section className="no-print pt-4">
-            {!editingId ? (
-              <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-stone-200/50 border border-white">
-                <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic tracking-tight">Mitä Aamokselle kuuluu?</h2>
-                <EntryForm onAdd={addEntry} />
-              </div>
-            ) : (
-              <div className="bg-orange-50/50 rounded-[2.5rem] p-8 border-2 border-dashed border-orange-200 text-center">
-                <p className="text-orange-700/60 text-sm font-medium italic">
-                  Muokkaus on auki ylempänä listassa...
-                </p>
-              </div>
-            )}
-          </section>
-
-          {/* TULOSTUS / RAPORTTI */}
-          <section className="no-print rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex flex-col gap-4">
-              <div>
-                <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-600">Tulostettava raportti</h3>
-                <p className="mt-1 text-xs text-stone-500">
-                  Valitse aikaväli, esikatsele raportti ja tulosta tai tallenna PDF eläinlääkärikäyntiä varten.
-                </p>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-semibold text-stone-500">
-                  Alkaen
-                  <input
-                    type="date"
-                    value={reportFrom}
-                    onChange={(event) => setReportFrom(event.target.value)}
-                    className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2"
-                  />
-                </label>
-                <label className="text-xs font-semibold text-stone-500">
-                  Asti
-                  <input
-                    type="date"
-                    value={reportTo}
-                    onChange={(event) => setReportTo(event.target.value)}
-                    className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2"
-                  />
-                </label>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setShowReportPreview((prev) => !prev)}
-                  className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200"
-                >
-                  {showReportPreview ? "Piilota esikatselu" : "Näytä esikatselu"}
-                </button>
-                <button
-                  onClick={printReport}
-                  className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
-                  disabled={reportEntries.length === 0}
-                >
-                  Tulosta / tallenna PDF
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {showReportPreview && (
-            <section className="print-area">
-              <PrintableReport
-                entries={reportEntries}
-                dateFrom={reportFrom}
-                dateTo={reportTo}
-                petName="Aamos Loki"
-                ownerEmail={session.user.email}
-              />
+          {activeView === "food-guide" && (
+            <section className="no-print sm:hidden">
+              <FoodGuide userId={session.user.id} />
             </section>
           )}
 
+          <section className="no-print hidden sm:block">
+            <FoodGuide userId={session.user.id} />
+          </section>
         </main>
       </div>
+      <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
+        <div className="mx-auto grid max-w-[760px] grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveView("diary")}
+            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+              activeView === "diary"
+                ? "bg-stone-800 text-white shadow-md shadow-stone-300"
+                : "bg-stone-100 text-stone-600"
+            }`}
+          >
+            Paivakirja
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView("food-guide")}
+            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+              activeView === "food-guide"
+                ? "bg-orange-600 text-white shadow-md shadow-orange-200"
+                : "bg-stone-100 text-stone-600"
+            }`}
+          >
+            Ruokaopas
+          </button>
+        </div>
+      </nav>
     </div>
   )
 }
