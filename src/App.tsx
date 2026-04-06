@@ -295,7 +295,7 @@ function App() {
           </section>
         </main>
       </div>
-      <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-[760px] grid-cols-2 gap-2">
           <button
             type="button"
