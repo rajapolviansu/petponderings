@@ -37,7 +37,9 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [filter, setFilter] = useState<'all' | 'poop' | 'shed' | 'calcium' | 'brumating' | 'water'>('all')
+  const [filter, setFilter] = useState<
+    'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water'
+  >('all')
   const [showAll, setShowAll] = useState(false)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
@@ -123,6 +125,8 @@ function App() {
     if (filter === 'poop') return entry.hasPooped
     if (filter === 'shed') return entry.isShedding
     if (filter === 'calcium') return entry.calciumGiven
+    if (filter === 'vitamin') return entry.vitaminGiven
+    if (filter === 'calciumD3') return entry.calciumD3Given
     if (filter === 'brumating') return entry.is_brumating
     if (filter === 'water') return Number(entry.water) > 0
     return true
@@ -258,12 +262,14 @@ function App() {
           {/* FILTTERIT */}
           <aside className={`no-print lg:sticky lg:top-6 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-6 lg:grid-cols-1">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
                 {[
                   { id: 'all', label: 'Kaikki', icon: '✨' },
                   { id: 'poop', label: 'Uloste', icon: '💩' },
                   { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
                   { id: 'calcium', label: 'Kalsium', icon: '🦴' },
+                  { id: 'vitamin', label: 'Vitamiini', icon: '💊' },
+                  { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️' },
                   { id: 'brumating', label: 'Lepo', icon: '❄️' },
                   { id: 'water', label: 'Vesi', icon: '💧' }
                 ].map((f) => (
