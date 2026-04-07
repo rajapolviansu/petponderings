@@ -26,13 +26,16 @@ export default function Login({ theme, onToggleTheme }: LoginProps) {
       <button
         type="button"
         onClick={onToggleTheme}
-        className="absolute left-4 top-4 text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+        className="absolute left-4 top-4 z-20 text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
         aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
       >
         {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
       </button>
       {/* Koristeelementti taustalla */}
-      <div className="absolute top-[-10%] left-[-10%] h-64 w-64 rounded-full bg-orange-100 opacity-60 blur-3xl animate-pulse dark:bg-orange-900/30"></div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[-10%] left-[-10%] h-64 w-64 rounded-full bg-orange-100 opacity-60 blur-3xl animate-pulse dark:bg-orange-900/30"
+      ></div>
       
       <div className="w-full max-w-sm relative">
         <div className="rounded-[3rem] border border-white bg-white/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
