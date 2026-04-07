@@ -27,6 +27,65 @@ Sovelluksessa voi:
 
 ---
 
+## 🗺️ Sovelluksen toimintakaavio
+
+```mermaid
+flowchart LR
+  %% Solmut
+  A["👤 Käyttäjä avaa sovelluksen"] --> B{"🔐 Onko sessio olemassa?"}
+  B -->|Ei| C["🪪 Login-näkymä"]
+  C --> D["Supabase Auth<br/>signInWithPassword"]
+  D --> E["✅ Sessio aktiivinen"]
+  B -->|Kyllä| E
+
+  E --> F["📥 Hae merkinnät<br/>public.entries"]
+  F --> G["🏠 Päiväkirja-näkymä<br/>(Stats + Lista + Lomake)"]
+  G --> H["➕ Lisää / ✏️ Muokkaa / 🗑️ Poista merkintä"]
+  H --> I["💾 Supabase DB<br/>insert / update / delete"]
+  I --> F
+
+  G --> J["🖼️ Lataa kuva"]
+  J --> K["Supabase Storage<br/>entry_images"]
+  K --> L["Tallenna image_path merkintään"]
+  L --> I
+
+  G --> M["🧪 Suodata merkintöjä<br/>(uloste, takinvaihto, vesi, lepo...)"]
+  G --> N["📈 Tilastot ja trendit"]
+
+  G --> O["📄 Raportti-aikaväli"]
+  O --> P["👁️ Esikatselu popup-ikkunassa"]
+  P --> Q["🖨️ Tulosta / tallenna PDF"]
+
+  E --> R["🥗 Ruokaopas"]
+  R --> S["food_guide-taulu<br/>käyttäjäkohtainen sisältö"]
+
+  E --> T["🎨 Teeman vaihto"]
+  T --> U["localStorage (aamos-theme)"]
+
+  %% Värit
+  classDef user fill:#FDE68A,stroke:#B45309,color:#7C2D12,stroke-width:2px;
+  classDef auth fill:#DDD6FE,stroke:#6D28D9,color:#3B0764,stroke-width:2px;
+  classDef data fill:#BFDBFE,stroke:#1D4ED8,color:#1E3A8A,stroke-width:2px;
+  classDef ui fill:#BBF7D0,stroke:#15803D,color:#14532D,stroke-width:2px;
+  classDef media fill:#FBCFE8,stroke:#BE185D,color:#831843,stroke-width:2px;
+  classDef report fill:#FECACA,stroke:#B91C1C,color:#7F1D1D,stroke-width:2px;
+  classDef settings fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px;
+  classDef guide fill:#A7F3D0,stroke:#0F766E,color:#134E4A,stroke-width:2px;
+
+  class A user;
+  class B,C,D,E auth;
+  class F,I,S data;
+  class G,H,M,N ui;
+  class J,K,L media;
+  class O,P,Q report;
+  class T,U settings;
+  class R guide;
+```
+
+Kaavio kuvaa pääpolun: kirjautuminen -> datan haku -> päiväkirjan käyttö (CRUD + kuvat + suodatus + statsit) -> raportointi, sekä erilliset ruokaopas- ja teema-asetusten virrat.
+
+---
+
 ## 🛠 Teknologiat
 
 - React 18
