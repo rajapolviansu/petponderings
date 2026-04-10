@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { DiaryEntry } from "./types"
 import EntryForm from "./components/EntryForm"
@@ -47,6 +47,17 @@ const isMissingUserIdColumnError = (error: PostgrestLikeError | null | undefined
   return normalized.includes("user_id") && (normalized.includes("column") || normalized.includes("schema cache"))
 }
 
+const isMissingArchivedRestoreFunctionError = (error: PostgrestLikeError | null | undefined) => {
+  if (!error) return false
+  if (error.code === "42883" || error.code === "PGRST202") return true
+
+  const normalized = `${error.message || ""} ${error.details || ""} ${error.hint || ""}`.toLowerCase()
+  return (
+    normalized.includes("restore_archived_entries_for_authenticated_user") &&
+    (normalized.includes("function") || normalized.includes("schema cache"))
+  )
+}
+
 function App() {
   const [session, setSession] = useState<any>(null)
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
@@ -57,6 +68,7 @@ function App() {
   >('all')
   const [showAll, setShowAll] = useState(false)
   const [supportsUserScopedEntries, setSupportsUserScopedEntries] = useState(true)
+  const hasAttemptedArchivedRestoreRef = useRef(false)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
@@ -96,6 +108,10 @@ function App() {
   }, [session])
 
   useEffect(() => {
+    hasAttemptedArchivedRestoreRef.current = false
+  }, [session?.user?.id])
+
+  useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
     document.documentElement.style.colorScheme = theme
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
@@ -123,10 +139,45 @@ function App() {
       }
 
       setSupportsUserScopedEntries(true)
-      setEntries(data || [])
+      const fetchedEntries = data || []
+      if (fetchedEntries.length === 0) {
+        const restored = await tryRestoreArchivedEntriesForCurrentUser()
+        if (restored) {
+          const { data: restoredData, error: restoredError } = await supabase
+            .from('entries')
+            .select('*')
+            .eq('user_id', userId)
+            .order('date', { ascending: false })
+          if (restoredError) throw restoredError
+          setEntries(restoredData || [])
+          return
+        }
+      }
+
+      setEntries(fetchedEntries)
     } catch (err: any) {
       console.error("Virhe tietoja haettaessa:", err.message)
     }
+  }
+
+  async function tryRestoreArchivedEntriesForCurrentUser() {
+    if (hasAttemptedArchivedRestoreRef.current) return false
+    hasAttemptedArchivedRestoreRef.current = true
+
+    const { data, error } = await supabase.rpc('restore_archived_entries_for_authenticated_user')
+    if (error) {
+      if (isMissingArchivedRestoreFunctionError(error)) {
+        return false
+      }
+
+      console.warn("Arkistoitujen merkintojen palautusyritys epäonnistui:", error.message)
+      return false
+    }
+
+    const restoredCount = Number(data ?? 0)
+    if (Number.isNaN(restoredCount) || restoredCount <= 0) return false
+    console.info(`Palautettiin ${restoredCount} arkistoitua merkintaa entries-tauluun.`)
+    return true
   }
 
   const addEntry = async (entry: DiaryEntry) => {
