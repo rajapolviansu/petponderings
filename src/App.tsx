@@ -366,7 +366,7 @@ function App() {
             <section className="no-print pt-4">
               {!editingId ? (
                 <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-stone-200/50 border border-white dark:border-stone-700 dark:bg-stone-900 dark:shadow-stone-950/40">
-                  <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic tracking-tight dark:text-stone-100">Mitä liskollesi kuuluu?</h2>
+                  <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic tracking-tight dark:text-stone-100">Mitä Aamokselle kuuluu?</h2>
                   <EntryForm onAdd={addEntry} />
                 </div>
               ) : (
@@ -442,7 +442,7 @@ function App() {
           entries={reportEntries}
           dateFrom={reportFrom}
           dateTo={reportTo}
-          petName="Aamos Gandalf Rajapolvi"
+          petName="Aamos Loki"
           ownerEmail={session.user.email}
         />
       </section>
