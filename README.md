@@ -257,6 +257,17 @@ Jos haluat, että testaaja aloittaa aina ilman muiden dataa:
 
 Näin jokainen käyttäjä (myös testaaja) näkee vain oman datansa.
 
+### Testaajan tunnukset (täytä itse)
+
+Voit lisätä tähän testikäyttäjän kirjautumistiedot omaa käyttöä varten:
+
+```text
+Testaajan sähköposti: [lisää tähän]
+Testaajan salasana: [lisää tähän]
+```
+
+> Turvallisuus: älä commitoi oikeita salasanoja julkiseen repositoryyn.
+
 ---
 
 ## 🐳 Docker-julkaisu
