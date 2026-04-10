@@ -52,6 +52,16 @@ const EntryImage = ({ storagePath, date }: { storagePath: string; date: string }
 }
 
 const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
+  if (!entries.length) {
+    return (
+      <div className="rounded-[2.5rem] border border-dashed border-stone-200 bg-white/70 p-6 text-center dark:border-stone-700 dark:bg-stone-900/60">
+        <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">
+          Ei merkintoja valitulla suodatuksella.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       {entries.map((entry: DiaryEntry) => (
