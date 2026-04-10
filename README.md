@@ -172,13 +172,14 @@ Jos näet virheen **Bucket not found**, bucketin nimi ei täsmää.
 
 ## 🗄 Tietokanta (public.entries)
 
-Sovellus lukee ja kirjoittaa `public.entries`-tauluun.
+Sovellus lukee ja kirjoittaa `public.entries`-tauluun käyttäjäkohtaisesti.
 
 ### Suositeltu skeema
 
 ```sql
 create table if not exists public.entries (
   id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
   date date not null,
   food text,
   water numeric default 0 not null,
@@ -210,6 +211,7 @@ create table if not exists public.entries (
 - `20260404100000_ensure_entries_water_column.sql`
 - `20260404103000_add_entries_vitamin_and_calcium_d3_columns.sql`
 - `20260406100000_create_food_guide_table.sql`
+- `20260410110000_isolate_entries_per_user.sql`
 
 Nämä varmistavat, että puuttuvat sarakkeet lisätään turvallisesti olemassa olevaan ympäristöön ja että
 `food_guide`-taulu sekä sen RLS-policyt luodaan.
@@ -243,6 +245,17 @@ Ota käyttöön **Row Level Security** ainakin `entries`- ja `food_guide`-taului
 - lisätä/päivittää oma ruokaopasrivi (`upsert`)
 
 Sovellus olettaa, että käyttäjällä on oikeus käsitellä vain omia rivejään.
+
+## 🧪 Testaajan "puhdas pöytä" -käyttö
+
+Jos haluat, että testaaja aloittaa aina ilman muiden dataa:
+
+1. Luo testaajalle oma Supabase-käyttäjä (oma sähköposti + salasana).
+2. Aja migraatio `20260410110000_isolate_entries_per_user.sql`.
+3. Varmista, että `entries`-taulun RLS on päällä ja policyt käyttävät ehtoa `auth.uid() = user_id`.
+4. Testaa kirjautumalla testaajatilille: näkymän pitää olla tyhjä, ellei kyseinen käyttäjä ole itse tallentanut merkintöjä.
+
+Näin jokainen käyttäjä (myös testaaja) näkee vain oman datansa.
 
 ---
 
