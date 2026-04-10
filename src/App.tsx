@@ -258,42 +258,42 @@ function App() {
           </p>
         </header>
 
-        <main className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-          {/* FILTTERIT */}
-          <aside className={`no-print order-2 lg:order-1 lg:sticky lg:top-6 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
-            <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
-                {[
-                  { id: 'all', label: 'Kaikki', icon: '✨' },
-                  { id: 'poop', label: 'Uloste', icon: '💩' },
-                  { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
-                  { id: 'calcium', label: 'Kalsium', icon: '🦴' },
-                  { id: 'vitamin', label: 'Vitamiini', icon: '💊' },
-                  { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️' },
-                  { id: 'brumating', label: 'Lepo', icon: '❄️' },
-                  { id: 'water', label: 'Vesi', icon: '💧' }
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => setFilter(f.id as any)}
-                    className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all lg:justify-start ${
-                      filter === f.id
-                        ? 'bg-stone-800 text-white shadow-md shadow-stone-200 dark:bg-orange-600 dark:shadow-orange-900/30'
-                        : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
-                    }`}
-                  >
-                    <span>{f.icon}</span>
-                    <span className="leading-tight text-center lg:text-left">{f.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </aside>
-
-          <div className={`order-1 lg:order-2 space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
+        <main className="grid gap-8">
+          <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             {/* STATS-KORTIT */}
             <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
               <Stats entries={entries} />
+            </section>
+
+            {/* FILTTERIT */}
+            <section className="no-print">
+              <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    { id: 'all', label: 'Kaikki', icon: '✨' },
+                    { id: 'poop', label: 'Uloste', icon: '💩' },
+                    { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
+                    { id: 'calcium', label: 'Kalsium', icon: '🦴' },
+                    { id: 'vitamin', label: 'Vitamiini', icon: '💊' },
+                    { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️' },
+                    { id: 'brumating', label: 'Lepo', icon: '❄️' },
+                    { id: 'water', label: 'Vesi', icon: '💧' }
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => setFilter(f.id as any)}
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
+                        filter === f.id
+                          ? 'bg-stone-800 text-white shadow-md shadow-stone-200 dark:bg-orange-600 dark:shadow-orange-900/30'
+                          : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
+                      }`}
+                    >
+                      <span>{f.icon}</span>
+                      <span className="leading-tight text-center">{f.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </section>
 
             {/* MERKINNÄT LISTA */}
