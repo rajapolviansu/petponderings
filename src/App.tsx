@@ -32,6 +32,21 @@ const toDateInputValue = (date: Date) => {
   return `${year}-${month}-${day}`
 }
 
+type PostgrestLikeError = {
+  code?: string
+  message?: string
+  details?: string
+  hint?: string
+}
+
+const isMissingUserIdColumnError = (error: PostgrestLikeError | null | undefined) => {
+  if (!error) return false
+  if (error.code === "42703" || error.code === "PGRST204") return true
+
+  const normalized = `${error.message || ""} ${error.details || ""} ${error.hint || ""}`.toLowerCase()
+  return normalized.includes("user_id") && (normalized.includes("column") || normalized.includes("schema cache"))
+}
+
 function App() {
   const [session, setSession] = useState<any>(null)
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
@@ -41,6 +56,7 @@ function App() {
     'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water'
   >('all')
   const [showAll, setShowAll] = useState(false)
+  const [supportsUserScopedEntries, setSupportsUserScopedEntries] = useState(true)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
@@ -92,7 +108,21 @@ function App() {
         .select('*')
         .eq('user_id', userId)
         .order('date', { ascending: false })
-      if (error) throw error
+      if (error) {
+        if (!isMissingUserIdColumnError(error)) throw error
+
+        console.warn("entries.user_id puuttuu, käytetään legacy-hakua ilman user_id-suodatinta.")
+        const { data: legacyData, error: legacyError } = await supabase
+          .from('entries')
+          .select('*')
+          .order('date', { ascending: false })
+        if (legacyError) throw legacyError
+        setSupportsUserScopedEntries(false)
+        setEntries(legacyData || [])
+        return
+      }
+
+      setSupportsUserScopedEntries(true)
       setEntries(data || [])
     } catch (err: any) {
       console.error("Virhe tietoja haettaessa:", err.message)
@@ -107,9 +137,33 @@ function App() {
     }
 
     try {
+      if (supportsUserScopedEntries) {
+        const { data, error } = await supabase
+          .from('entries')
+          .insert([{ ...entry, user_id: userId }])
+          .select()
+
+        if (error) {
+          if (!isMissingUserIdColumnError(error)) throw error
+
+          console.warn("entries.user_id puuttuu, tallennetaan legacy-muodossa ilman user_id-kenttää.")
+          const { data: legacyData, error: legacyError } = await supabase
+            .from('entries')
+            .insert([entry])
+            .select()
+          if (legacyError) throw legacyError
+          setSupportsUserScopedEntries(false)
+          if (legacyData) setEntries((prev) => [legacyData[0], ...prev])
+          return
+        }
+
+        if (data) setEntries((prev) => [data[0], ...prev])
+        return
+      }
+
       const { data, error } = await supabase
         .from('entries')
-        .insert([{ ...entry, user_id: userId }])
+        .insert([entry])
         .select()
       if (error) throw error
       if (data) setEntries((prev) => [data[0], ...prev])
@@ -125,11 +179,41 @@ function App() {
 
     try {
       const { id, user_id: _ignoredUserId, ...payload } = updated
+      if (supportsUserScopedEntries) {
+        const { data, error } = await supabase
+          .from('entries')
+          .update(payload)
+          .eq('id', id)
+          .eq('user_id', userId)
+          .select()
+          .single()
+
+        if (error) {
+          if (!isMissingUserIdColumnError(error)) throw error
+
+          console.warn("entries.user_id puuttuu, paivitetaan legacy-muodossa ilman user_id-ehtoa.")
+          const { data: legacyData, error: legacyError } = await supabase
+            .from('entries')
+            .update(payload)
+            .eq('id', id)
+            .select()
+            .single()
+          if (legacyError) throw legacyError
+          setSupportsUserScopedEntries(false)
+          setEntries((prev) => prev.map((e) => (e.id === id ? legacyData : e)))
+          setEditingId(null)
+          return
+        }
+
+        setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
+        setEditingId(null)
+        return
+      }
+
       const { data, error } = await supabase
         .from('entries')
         .update(payload)
         .eq('id', id)
-        .eq('user_id', userId)
         .select()
         .single()
       if (error) throw error
@@ -147,11 +231,35 @@ function App() {
 
     if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
     try {
+      if (supportsUserScopedEntries) {
+        const { error } = await supabase
+          .from('entries')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', userId)
+
+        if (error) {
+          if (!isMissingUserIdColumnError(error)) throw error
+
+          console.warn("entries.user_id puuttuu, poistetaan legacy-muodossa ilman user_id-ehtoa.")
+          const { error: legacyError } = await supabase
+            .from('entries')
+            .delete()
+            .eq('id', id)
+          if (legacyError) throw legacyError
+          setSupportsUserScopedEntries(false)
+          setEntries((prev) => prev.filter((entry) => entry.id !== id))
+          return
+        }
+
+        setEntries((prev) => prev.filter((entry) => entry.id !== id))
+        return
+      }
+
       const { error } = await supabase
         .from('entries')
         .delete()
         .eq('id', id)
-        .eq('user_id', userId)
       if (error) throw error
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
     } catch (err: any) { alert("Poisto epäonnistui: " + err.message) }
