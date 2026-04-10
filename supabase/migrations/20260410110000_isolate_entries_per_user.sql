@@ -4,6 +4,7 @@
 do $$
 declare
   single_user_id uuid;
+  null_user_id_count bigint;
 begin
   if not exists (
     select 1
@@ -29,6 +30,19 @@ begin
       where user_id is null;
     end if;
   end if;
+
+  select count(*)
+  into null_user_id_count
+  from public.entries
+  where user_id is null;
+
+  if null_user_id_count > 0 then
+    raise exception
+      'Migration aborted: % rows in public.entries still have NULL user_id. Map legacy rows before enabling RLS.',
+      null_user_id_count;
+  end if;
+
+  alter table public.entries alter column user_id set not null;
 end $$;
 
 alter table public.entries enable row level security;
