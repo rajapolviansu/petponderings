@@ -5,6 +5,7 @@ do $$
 declare
   single_user_id uuid;
   null_user_id_count bigint;
+  moved_legacy_rows_count bigint;
 begin
   if not exists (
     select 1
@@ -37,9 +38,64 @@ begin
   where user_id is null;
 
   if null_user_id_count > 0 then
-    raise exception
-      'Migration aborted: % rows in public.entries still have NULL user_id. Map legacy rows before enabling RLS.',
-      null_user_id_count;
+    -- Keep migration progressing safely without leaking data between users:
+    -- preserve unmapped legacy rows in an archive table, then remove them
+    -- from the user-scoped table before enabling NOT NULL + RLS.
+    if not exists (
+      select 1
+      from information_schema.tables
+      where table_schema = 'public'
+        and table_name = 'entries_legacy_unowned'
+    ) then
+      create table public.entries_legacy_unowned (like public.entries including all);
+    end if;
+
+    if not exists (
+      select 1
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'entries_legacy_unowned'
+        and column_name = 'archived_at'
+    ) then
+      alter table public.entries_legacy_unowned
+      add column archived_at timestamptz not null default now();
+    end if;
+
+    if not exists (
+      select 1
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'entries_legacy_unowned'
+        and column_name = 'archive_reason'
+    ) then
+      alter table public.entries_legacy_unowned
+      add column archive_reason text;
+    end if;
+
+    insert into public.entries_legacy_unowned
+    select e.*, now(), 'unmapped NULL user_id during isolate_entries_per_user migration'
+    from public.entries e
+    where e.user_id is null;
+
+    get diagnostics moved_legacy_rows_count = row_count;
+
+    delete from public.entries
+    where user_id is null;
+
+    select count(*)
+    into null_user_id_count
+    from public.entries
+    where user_id is null;
+
+    if null_user_id_count > 0 then
+      raise exception
+        'Migration aborted: % rows in public.entries still have NULL user_id after archiving.',
+        null_user_id_count;
+    end if;
+
+    raise notice
+      'Moved % legacy rows with NULL user_id into public.entries_legacy_unowned before enabling RLS.',
+      moved_legacy_rows_count;
   end if;
 
   alter table public.entries alter column user_id set not null;
