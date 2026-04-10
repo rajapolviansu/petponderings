@@ -95,7 +95,7 @@ export default function Login({ theme, onToggleTheme }: LoginProps) {
 
           <footer className="mt-10 text-center">
             <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-300 dark:text-stone-500">
-              Aamos v2.0 • 2026
+              Aamos v2.1 • 2026
             </p>
           </footer>
         </div>

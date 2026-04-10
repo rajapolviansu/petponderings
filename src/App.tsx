@@ -73,7 +73,10 @@ function App() {
 
   // Haetaan tiedot kun sessio on aktiivinen
   useEffect(() => {
-    if (session) fetchEntries()
+    const userId = session?.user?.id
+    if (userId) {
+      void fetchEntries(userId)
+    }
   }, [session])
 
   useEffect(() => {
@@ -82,11 +85,12 @@ function App() {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
-  async function fetchEntries() {
+  async function fetchEntries(userId: string) {
     try {
       const { data, error } = await supabase
         .from('entries')
         .select('*')
+        .eq('user_id', userId)
         .order('date', { ascending: false })
       if (error) throw error
       setEntries(data || [])
@@ -96,26 +100,59 @@ function App() {
   }
 
   const addEntry = async (entry: DiaryEntry) => {
+    const userId = session?.user?.id
+    if (!userId) {
+      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+      return
+    }
+
     try {
-      const { data, error } = await supabase.from('entries').insert([entry]).select()
+      const { data, error } = await supabase
+        .from('entries')
+        .insert([{ ...entry, user_id: userId }])
+        .select()
       if (error) throw error
       if (data) setEntries((prev) => [data[0], ...prev])
     } catch (err: any) { alert("Tallennus epäonnistui: " + err.message) }
   }
   
   const updateEntry = async (updated: DiaryEntry) => {
+    const userId = session?.user?.id
+    if (!userId) {
+      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+      return
+    }
+
     try {
-      const { error } = await supabase.from('entries').update(updated).eq('id', updated.id)
+      const { id, user_id: _ignoredUserId, ...payload } = updated
+      const { data, error } = await supabase
+        .from('entries')
+        .update(payload)
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select()
+        .single()
       if (error) throw error
-      setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)))
+      setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
       setEditingId(null)
     } catch (err: any) { alert("Päivitys epäonnistui: " + err.message) }
   }
 
   const deleteEntry = async (id: string) => {
+    const userId = session?.user?.id
+    if (!userId) {
+      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+      return
+    }
+
     if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
     try {
-      await supabase.from('entries').delete().eq('id', id)
+      const { error } = await supabase
+        .from('entries')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId)
+      if (error) throw error
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
     } catch (err: any) { alert("Poisto epäonnistui: " + err.message) }
   }
