@@ -260,7 +260,7 @@ function App() {
 
         <main className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
           {/* FILTTERIT */}
-          <aside className={`no-print lg:sticky lg:top-6 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
+          <aside className={`no-print order-2 lg:order-1 lg:sticky lg:top-6 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
                 {[
@@ -290,7 +290,7 @@ function App() {
             </div>
           </aside>
 
-          <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
+          <div className={`order-1 lg:order-2 space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             {/* STATS-KORTIT */}
             <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
               <Stats entries={entries} />
