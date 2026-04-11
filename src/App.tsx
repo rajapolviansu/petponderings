@@ -13,6 +13,10 @@ import "./styles.css"
 type Theme = "light" | "dark"
 
 const THEME_STORAGE_KEY = "aamos-theme"
+const GLOBAL_ENTRY_ACCESS_USER_IDS = new Set([
+  "80dd8c3b-af93-4c7a-bd09-9b58112a25a3",
+  "9a7e03b6-ed9c-4157-9068-47286763f796",
+])
 
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") return "light"
@@ -45,6 +49,11 @@ const isMissingUserIdColumnError = (error: PostgrestLikeError | null | undefined
 
   const normalized = `${error.message || ""} ${error.details || ""} ${error.hint || ""}`.toLowerCase()
   return normalized.includes("user_id") && (normalized.includes("column") || normalized.includes("schema cache"))
+}
+
+const hasGlobalEntryAccess = (userId: string | null | undefined) => {
+  if (!userId) return false
+  return GLOBAL_ENTRY_ACCESS_USER_IDS.has(userId)
 }
 
 function App() {
@@ -103,10 +112,12 @@ function App() {
 
   async function fetchEntries(userId: string) {
     try {
-      const { data, error } = await supabase
+      const baseQuery = supabase
         .from('entries')
         .select('*')
-        .eq('user_id', userId)
+      const scopedQuery = hasGlobalEntryAccess(userId) ? baseQuery : baseQuery.eq('user_id', userId)
+
+      const { data, error } = await scopedQuery
         .order('date', { ascending: false })
       if (error) {
         if (!isMissingUserIdColumnError(error)) throw error
@@ -179,12 +190,17 @@ function App() {
 
     try {
       const { id, user_id: _ignoredUserId, ...payload } = updated
+      const canAccessAllEntries = hasGlobalEntryAccess(userId)
       if (supportsUserScopedEntries) {
-        const { data, error } = await supabase
+        let updateQuery = supabase
           .from('entries')
           .update(payload)
           .eq('id', id)
-          .eq('user_id', userId)
+        if (!canAccessAllEntries) {
+          updateQuery = updateQuery.eq('user_id', userId)
+        }
+
+        const { data, error } = await updateQuery
           .select()
           .single()
 
@@ -231,12 +247,17 @@ function App() {
 
     if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
     try {
+      const canAccessAllEntries = hasGlobalEntryAccess(userId)
       if (supportsUserScopedEntries) {
-        const { error } = await supabase
+        let deleteQuery = supabase
           .from('entries')
           .delete()
           .eq('id', id)
-          .eq('user_id', userId)
+        if (!canAccessAllEntries) {
+          deleteQuery = deleteQuery.eq('user_id', userId)
+        }
+
+        const { error } = await deleteQuery
 
         if (error) {
           if (!isMissingUserIdColumnError(error)) throw error
