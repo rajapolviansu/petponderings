@@ -212,6 +212,7 @@ create table if not exists public.entries (
 - `20260404103000_add_entries_vitamin_and_calcium_d3_columns.sql`
 - `20260406100000_create_food_guide_table.sql`
 - `20260410110000_isolate_entries_per_user.sql`
+- `20260410133000_drop_entries_legacy_artifacts.sql`
 
 Nämä varmistavat, että puuttuvat sarakkeet lisätään turvallisesti olemassa olevaan ympäristöön ja että
 `food_guide`-taulu sekä sen RLS-policyt luodaan.
