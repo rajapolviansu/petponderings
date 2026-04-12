@@ -69,6 +69,7 @@ function App() {
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
+  const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -392,6 +393,12 @@ function App() {
     }
   }, [reportPreviewWindow])
 
+  useEffect(() => {
+    if (editingId) {
+      setIsEntryFormOpen(false)
+    }
+  }, [editingId])
+
   if (!session) return <Login theme={theme} onToggleTheme={toggleTheme} />
 
   return (
@@ -491,22 +498,6 @@ function App() {
 
             <hr className="no-print border-stone-200/50 my-10 dark:border-stone-700/70" />
 
-            {/* LOMAKE - Piilotetaan kun muokkaus on päällä */}
-            <section className="no-print pt-4">
-              {!editingId ? (
-                <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-stone-200/50 border border-white dark:border-stone-700 dark:bg-stone-900 dark:shadow-stone-950/40">
-                  <h2 className="text-xl font-black text-stone-800 mb-6 text-center italic tracking-tight dark:text-stone-100">Mitä Aamokselle kuuluu?</h2>
-                  <EntryForm onAdd={addEntry} />
-                </div>
-              ) : (
-                <div className="bg-orange-50/50 rounded-[2.5rem] p-8 border-2 border-dashed border-orange-200 text-center dark:border-orange-400/40 dark:bg-orange-900/20">
-                  <p className="text-orange-700/60 text-sm font-medium italic dark:text-orange-200/80">
-                    Muokkaus on auki ylempänä listassa...
-                  </p>
-                </div>
-              )}
-            </section>
-
             {/* TULOSTUS / RAPORTTI */}
             <section className="no-print rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
               <div className="flex flex-col gap-4">
@@ -601,6 +592,41 @@ function App() {
           </button>
         </div>
       </nav>
+      {activeView === "diary" && (
+        <button
+          type="button"
+          onClick={() => setIsEntryFormOpen(true)}
+          disabled={Boolean(editingId)}
+          className="no-print fixed bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-black uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:bottom-6"
+        >
+          {editingId ? "Muokkaus käynnissä" : "Tee merkintä"}
+        </button>
+      )}
+      {isEntryFormOpen && !editingId && (
+        <div
+          className="no-print fixed inset-0 z-40 flex items-end justify-center bg-stone-950/55 p-2 sm:p-4"
+          onClick={() => setIsEntryFormOpen(false)}
+        >
+          <section
+            className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-[2.5rem] border border-white bg-white p-5 shadow-2xl shadow-stone-900/35 sm:p-8 dark:border-stone-700 dark:bg-stone-900"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-6 flex items-center justify-between gap-3">
+              <h2 className="text-xl font-black italic tracking-tight text-stone-800 dark:text-stone-100">
+                Mitä Aamokselle kuuluu?
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsEntryFormOpen(false)}
+                className="rounded-full bg-stone-100 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              >
+                Sulje
+              </button>
+            </div>
+            <EntryForm onAdd={addEntry} />
+          </section>
+        </div>
+      )}
       {reportPreviewContainer &&
         createPortal(
           <section className="preview-area">
