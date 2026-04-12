@@ -165,11 +165,21 @@ function App() {
             .select()
           if (legacyError) throw legacyError
           setSupportsUserScopedEntries(false)
-          if (legacyData) setEntries((prev) => [legacyData[0], ...prev])
+          if (legacyData) {
+            setEntries((prev) => [legacyData[0], ...prev])
+            setIsEntryFormOpen(false)
+            setActiveView("diary")
+            setShowAll(false)
+          }
           return
         }
 
-        if (data) setEntries((prev) => [data[0], ...prev])
+        if (data) {
+          setEntries((prev) => [data[0], ...prev])
+          setIsEntryFormOpen(false)
+          setActiveView("diary")
+          setShowAll(false)
+        }
         return
       }
 
@@ -178,7 +188,12 @@ function App() {
         .insert([entry])
         .select()
       if (error) throw error
-      if (data) setEntries((prev) => [data[0], ...prev])
+      if (data) {
+        setEntries((prev) => [data[0], ...prev])
+        setIsEntryFormOpen(false)
+        setActiveView("diary")
+        setShowAll(false)
+      }
     } catch (err: any) { alert("Tallennus epäonnistui: " + err.message) }
   }
   
@@ -219,11 +234,15 @@ function App() {
           setSupportsUserScopedEntries(false)
           setEntries((prev) => prev.map((e) => (e.id === id ? legacyData : e)))
           setEditingId(null)
+          setActiveView("diary")
+          setShowAll(false)
           return
         }
 
         setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
         setEditingId(null)
+        setActiveView("diary")
+        setShowAll(false)
         return
       }
 
@@ -236,6 +255,8 @@ function App() {
       if (error) throw error
       setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
       setEditingId(null)
+      setActiveView("diary")
+      setShowAll(false)
     } catch (err: any) { alert("Päivitys epäonnistui: " + err.message) }
   }
 
