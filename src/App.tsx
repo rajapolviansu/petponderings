@@ -567,7 +567,7 @@ function App() {
         />
       </section>
       <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95">
-        <div className="mx-auto grid max-w-[760px] grid-cols-2 gap-2">
+        <div className="mx-auto grid max-w-[760px] grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setActiveView("diary")}
@@ -578,6 +578,14 @@ function App() {
             }`}
           >
             Paivakirja
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsEntryFormOpen(true)}
+            disabled={Boolean(editingId)}
+            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
+          >
+            {editingId ? "Muokkaus käynnissä" : "Tee merkintä"}
           </button>
           <button
             type="button"
@@ -592,16 +600,6 @@ function App() {
           </button>
         </div>
       </nav>
-      {activeView === "diary" && (
-        <button
-          type="button"
-          onClick={() => setIsEntryFormOpen(true)}
-          disabled={Boolean(editingId)}
-          className="no-print fixed bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-black uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:bottom-6"
-        >
-          {editingId ? "Muokkaus käynnissä" : "Tee merkintä"}
-        </button>
-      )}
       {isEntryFormOpen && !editingId && (
         <div
           className="no-print fixed inset-0 z-40 flex items-end justify-center bg-stone-950/55 p-2 sm:p-4"
