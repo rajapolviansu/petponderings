@@ -141,6 +141,18 @@ function App() {
     }
   }
 
+  const returnToDiaryHome = (scrollToTop = false) => {
+    setIsEntryFormOpen(false)
+    setActiveView("diary")
+    setShowAll(false)
+
+    if (scrollToTop) {
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: "smooth" })
+      })
+    }
+  }
+
   const addEntry = async (entry: DiaryEntry) => {
     const userId = session?.user?.id
     if (!userId) {
@@ -167,18 +179,14 @@ function App() {
           setSupportsUserScopedEntries(false)
           if (legacyData) {
             setEntries((prev) => [legacyData[0], ...prev])
-            setIsEntryFormOpen(false)
-            setActiveView("diary")
-            setShowAll(false)
+            returnToDiaryHome()
           }
           return
         }
 
         if (data) {
           setEntries((prev) => [data[0], ...prev])
-          setIsEntryFormOpen(false)
-          setActiveView("diary")
-          setShowAll(false)
+          returnToDiaryHome()
         }
         return
       }
@@ -190,9 +198,7 @@ function App() {
       if (error) throw error
       if (data) {
         setEntries((prev) => [data[0], ...prev])
-        setIsEntryFormOpen(false)
-        setActiveView("diary")
-        setShowAll(false)
+        returnToDiaryHome()
       }
     } catch (err: any) { alert("Tallennus epäonnistui: " + err.message) }
   }
@@ -234,15 +240,13 @@ function App() {
           setSupportsUserScopedEntries(false)
           setEntries((prev) => prev.map((e) => (e.id === id ? legacyData : e)))
           setEditingId(null)
-          setActiveView("diary")
-          setShowAll(false)
+          returnToDiaryHome(true)
           return
         }
 
         setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
         setEditingId(null)
-        setActiveView("diary")
-        setShowAll(false)
+        returnToDiaryHome(true)
         return
       }
 
@@ -255,8 +259,7 @@ function App() {
       if (error) throw error
       setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
       setEditingId(null)
-      setActiveView("diary")
-      setShowAll(false)
+      returnToDiaryHome(true)
     } catch (err: any) { alert("Päivitys epäonnistui: " + err.message) }
   }
 
