@@ -1,4 +1,4 @@
-# Aamos Loki 🦎
+# Aamos 🦎
 
 > Liskomaisen sulava päiväkirja parta-agamalle: syöminen, juominen, paino, pituus, lepo ja hoitotapahtumat samassa näkymässä.
 
@@ -6,7 +6,7 @@
 
 ## 🌵 Mikä tämä on?
 
-**Aamos Loki** on React + TypeScript -sovellus, jolla seurataan agaman arkea päiväkohtaisesti.
+**Aamos** on React + TypeScript -sovellus, jolla seurataan agaman arkea päiväkohtaisesti.
 
 Sovelluksessa voi:
 - kirjautua sisään sähköpostilla ja salasanalla (Supabase Auth)
