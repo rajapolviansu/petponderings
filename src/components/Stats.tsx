@@ -10,6 +10,7 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
   const toTimestamp = (dateValue: string) => new Date(dateValue).getTime()
   const sixMonthsAgo = new Date(now)
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6)
+  const entriesByDateDesc = [...entries].sort((a, b) => toTimestamp(b.date) - toTimestamp(a.date))
   
   const allWeightEntries = [...entries]
     .filter((entry) => Number(entry.weight) > 0)
@@ -22,27 +23,23 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
   const lastWeightEntry = weightEntries[weightEntries.length - 1]
   const firstWeightEntry = weightEntries[0]
   
-  const lastPoopEntry = entries.find(e => e.hasPooped)
-  const lastBrumationEntry = entries.find(e => e.is_brumating)
-  
-  const lastPoopDate = lastPoopEntry ? toTimestamp(lastPoopEntry.date) : 0
-  const lastBrumationDate = lastBrumationEntry ? toTimestamp(lastBrumationEntry.date) : 0
-  
-  // Jos viimeisin lepo-merkintä on uudempi kuin viimeisin uloste, oletetaan brumaatio
-  const isBrumating = lastBrumationDate > lastPoopDate
+  const lastPoopEntry = entriesByDateDesc.find((entry) => entry.hasPooped)
+  // Brumaatio on aktiivinen vain, jos uusin merkintä on merkitty Lepo-tilaan.
+  const isBrumating = Boolean(entriesByDateDesc[0]?.is_brumating)
   const MS_PER_DAY = 1000 * 60 * 60 * 24
 
   let brumationDurationDays: number | null = null
-  if (isBrumating && lastBrumationEntry) {
-    const brumationEntriesAfterLastPoop = entries
-      .filter((entry) => entry.is_brumating && toTimestamp(entry.date) > lastPoopDate)
-      .sort((a, b) => toTimestamp(b.date) - toTimestamp(a.date))
+  if (isBrumating) {
+    const currentBrumationStreak: DiaryEntry[] = []
+    for (const entry of entriesByDateDesc) {
+      if (!entry.is_brumating) break
+      currentBrumationStreak.push(entry)
+    }
 
-    const brumationStartEntry = brumationEntriesAfterLastPoop.length > 0
-      ? brumationEntriesAfterLastPoop[brumationEntriesAfterLastPoop.length - 1]
-      : lastBrumationEntry
-
-    brumationDurationDays = Math.floor((now.getTime() - toTimestamp(brumationStartEntry.date)) / MS_PER_DAY)
+    const brumationStartEntry = currentBrumationStreak[currentBrumationStreak.length - 1]
+    if (brumationStartEntry) {
+      brumationDurationDays = Math.floor((now.getTime() - toTimestamp(brumationStartEntry.date)) / MS_PER_DAY)
+    }
   }
 
   const daysSince = lastPoopEntry 
