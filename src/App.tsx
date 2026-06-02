@@ -103,7 +103,12 @@ function App() {
       return
     }
 
-    void fetchEntries(activePetId)
+    let cancelled = false
+    void fetchEntries(activePetId, () => !cancelled)
+
+    return () => {
+      cancelled = true
+    }
   }, [session, activePetId])
 
   useEffect(() => {
@@ -147,7 +152,7 @@ function App() {
     }
   }
 
-  async function fetchEntries(petId: string) {
+  async function fetchEntries(petId: string, shouldApplyResult: () => boolean = () => true) {
     try {
       const { data, error } = await supabase
         .from('entries')
@@ -156,11 +161,14 @@ function App() {
         .order('date', { ascending: false })
 
       if (error) throw error
+      if (!shouldApplyResult()) return
 
       setEntries(data || [])
     } catch (err: any) {
       console.error("Virhe tietoja haettaessa:", err.message)
-      setEntries([])
+      if (shouldApplyResult()) {
+        setEntries([])
+      }
     }
   }
 
