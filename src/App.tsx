@@ -186,39 +186,17 @@ function App() {
       const petId = crypto.randomUUID()
       const acceptedAt = new Date().toISOString()
       const currentUserEmail = session.user.email?.trim().toLowerCase() || null
-
-      const { error: petInsertError } = await supabase
-        .from("pets")
-        .insert([{ id: petId, name, created_by: userId }])
-      if (petInsertError) throw petInsertError
-
-      const { error: ownerInsertError } = await supabase
-        .from("pet_members")
-        .insert([
-          {
-            pet_id: petId,
-            user_id: userId,
-            email: currentUserEmail,
-            role: "owner",
-            accepted_at: acceptedAt
-          }
-        ])
-      if (ownerInsertError) throw ownerInsertError
-
       const invitedEmails = uniqueEmails(memberEmails, currentUserEmail)
-      if (invitedEmails.length > 0) {
-        const { error: inviteError } = await supabase
-          .from("pet_members")
-          .insert(
-            invitedEmails.map((email) => ({
-              pet_id: petId,
-              email,
-              role: "owner"
-            }))
-          )
 
-        if (inviteError) throw inviteError
-      }
+      const { error: createPetError } = await supabase.rpc("create_pet_with_memberships", {
+        pet_id: petId,
+        name,
+        user_id: userId,
+        owner_email: currentUserEmail,
+        member_emails: invitedEmails,
+        accepted_at: acceptedAt
+      })
+      if (createPetError) throw createPetError
 
       await loadPets(petId)
     } catch (err: any) {
