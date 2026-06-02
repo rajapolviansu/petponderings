@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react"
+import { FormEvent, useState } from "react"
 import { Pet } from "../types"
 
 interface PetManagerProps {
@@ -6,14 +6,10 @@ interface PetManagerProps {
   activePetId: string | null
   isLoading: boolean
   isCreating: boolean
-  isUpdating: boolean
-  isDeleting: boolean
   error: string | null
   notice: string | null
   onSelectPet: (petId: string) => void
   onCreatePet: (name: string, memberEmails: string[]) => Promise<boolean>
-  onUpdatePet: (petId: string, name: string) => Promise<boolean>
-  onDeletePet: (petId: string) => Promise<boolean>
 }
 
 const parseEmails = (value: string) =>
@@ -27,24 +23,13 @@ const PetManager = ({
   activePetId,
   isLoading,
   isCreating,
-  isUpdating,
-  isDeleting,
   error,
   notice,
   onSelectPet,
-  onCreatePet,
-  onUpdatePet,
-  onDeletePet
+  onCreatePet
 }: PetManagerProps) => {
   const [name, setName] = useState("")
   const [memberEmails, setMemberEmails] = useState("")
-  const [editName, setEditName] = useState("")
-
-  const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
-
-  useEffect(() => {
-    setEditName(activePet?.name ?? "")
-  }, [activePet?.id, activePet?.name])
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -56,22 +41,6 @@ const PetManager = ({
 
     setName("")
     setMemberEmails("")
-  }
-
-  const handleUpdateSubmit = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!activePet) return
-
-    const trimmedName = editName.trim()
-    if (!trimmedName || trimmedName === activePet.name) return
-
-    await onUpdatePet(activePet.id, trimmedName)
-  }
-
-  const handleDeleteActivePet = async () => {
-    if (!activePet) return
-
-    await onDeletePet(activePet.id)
   }
 
   return (
@@ -112,56 +81,6 @@ const PetManager = ({
             </button>
           ))}
         </div>
-      )}
-
-      {activePet && (
-        <form
-          onSubmit={handleUpdateSubmit}
-          className="mb-5 grid gap-3 rounded-[1.5rem] border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900"
-        >
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
-              Valittu lemmikki
-            </p>
-            <h3 className="mt-1 text-sm font-black text-stone-800 dark:text-stone-100">
-              Muokkaa lemmikkiä
-            </h3>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-            <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-              Lemmikin nimi
-              <input
-                type="text"
-                value={editName}
-                onChange={(event) => setEditName(event.target.value)}
-                disabled={isUpdating || isDeleting}
-                className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={isUpdating || isDeleting || !editName.trim() || editName.trim() === activePet.name}
-              className="rounded-xl bg-stone-800 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:bg-stone-300 dark:bg-orange-600 dark:hover:bg-orange-700 dark:disabled:bg-stone-700"
-            >
-              {isUpdating ? "Tallennetaan..." : "Tallenna"}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDeleteActivePet}
-              disabled={isUpdating || isDeleting}
-              className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-black uppercase tracking-wider text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950"
-            >
-              {isDeleting ? "Poistetaan..." : "Poista"}
-            </button>
-          </div>
-
-          <p className="text-[11px] font-medium text-stone-400 dark:text-stone-500">
-            Poisto poistaa lemmikin ja siihen liittyvät päiväkirjamerkinnät pysyvästi.
-          </p>
-        </form>
       )}
 
       <form onSubmit={handleSubmit} className="grid gap-3 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
