@@ -102,6 +102,32 @@ as $$
   );
 $$;
 
+create or replace function public.pet_has_accepted_owner_after_member_change(
+  target_pet_id uuid,
+  changed_member_id uuid,
+  changed_role text,
+  changed_accepted_at timestamptz
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select (
+    changed_role = 'owner'
+    and changed_accepted_at is not null
+  ) or exists (
+    select 1
+    from public.pet_members pm
+    where pm.pet_id = target_pet_id
+      and pm.id <> changed_member_id
+      and pm.role = 'owner'
+      and pm.accepted_at is not null
+  );
+$$;
+
+
 create or replace function public.can_read_entry_image(object_name text)
 returns boolean
 language sql
@@ -382,12 +408,18 @@ create policy "Pet owners can update pet members"
   on public.pet_members
   for update
   using (public.can_manage_pet_members(pet_id))
-  with check (public.can_manage_pet_members(pet_id));
+  with check (
+    public.can_manage_pet_members(pet_id)
+    and public.pet_has_accepted_owner_after_member_change(pet_id, id, role, accepted_at)
+  );
 
 create policy "Pet owners can delete pet members"
   on public.pet_members
   for delete
-  using (public.can_manage_pet_members(pet_id));
+  using (
+    public.can_manage_pet_members(pet_id)
+    and public.pet_has_accepted_owner_after_member_change(pet_id, id, null, null)
+  );
 
 do $$
 begin
