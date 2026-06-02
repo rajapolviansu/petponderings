@@ -65,6 +65,7 @@ function App() {
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
+  const [isPetManagerOpen, setIsPetManagerOpen] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -291,6 +292,17 @@ function App() {
     }
   }
 
+  const selectPet = (petId: string) => {
+    setActivePetId(petId)
+    setIsPetManagerOpen(false)
+  }
+
+  const createPetAndClose = async (name: string, memberEmails: string[]) => {
+    const wasCreated = await createPet(name, memberEmails)
+    if (wasCreated) setIsPetManagerOpen(false)
+    return wasCreated
+  }
+
   const returnToDiaryHome = (scrollToTop = false) => {
     setIsEntryFormOpen(false)
     setActiveView("diary")
@@ -489,8 +501,17 @@ function App() {
         <header className="no-print mb-10 pt-8 flex flex-col items-center relative text-center">
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={() => setIsPetManagerOpen(true)}
             className="absolute left-0 top-0 text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+            aria-haspopup="dialog"
+            aria-expanded={isPetManagerOpen}
+          >
+            LEMMIKIT
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="absolute left-0 top-11 text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
             aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
           >
             {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
@@ -514,17 +535,6 @@ function App() {
         </header>
 
         <main className="grid gap-8">
-          <PetManager
-            pets={pets}
-            activePetId={activePetId}
-            isLoading={isPetsLoading}
-            isCreating={isCreatingPet}
-            error={petError}
-            notice={petNotice}
-            onSelectPet={setActivePetId}
-            onCreatePet={createPet}
-          />
-
           <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             {/* STATS-KORTIT */}
             <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -675,8 +685,8 @@ function App() {
           </button>
           <button
             type="button"
-            onClick={() => setIsEntryFormOpen(true)}
-            disabled={Boolean(editingId) || !activePetId}
+            onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
+            disabled={Boolean(editingId)}
             className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
           >
             {editingId ? "Muokkaus käynnissä" : activePetId ? "Tee merkintä" : "Luo lemmikki"}
@@ -694,6 +704,41 @@ function App() {
           </button>
         </div>
       </nav>
+      {isPetManagerOpen && (
+        <div
+          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 p-3 pt-16 sm:p-6 sm:pt-20"
+          onClick={() => setIsPetManagerOpen(false)}
+          role="presentation"
+        >
+          <section
+            className="w-full max-w-2xl"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Lemmikkien hallinta"
+          >
+            <div className="mb-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsPetManagerOpen(false)}
+                className="rounded-full bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              >
+                Sulje
+              </button>
+            </div>
+            <PetManager
+              pets={pets}
+              activePetId={activePetId}
+              isLoading={isPetsLoading}
+              isCreating={isCreatingPet}
+              error={petError}
+              notice={petNotice}
+              onSelectPet={selectPet}
+              onCreatePet={createPetAndClose}
+            />
+          </section>
+        </div>
+      )}
       {isEntryFormOpen && !editingId && activePetId && (
         <div
           className="no-print fixed inset-0 z-40 flex items-end justify-center bg-stone-950/55 p-2 sm:p-4"
