@@ -7,12 +7,13 @@ interface Props {
   onUpdate?: (entry: DiaryEntry) => void | Promise<void>
   editingEntry?: DiaryEntry | null
   onCancelEdit?: () => void
+  imageFolder?: string
 }
 
 const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating"
 
-const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
+const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }: Props) => {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [resolvedImageUrl, setResolvedImageUrl] = useState<string | null>(null)
@@ -115,7 +116,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit }: Props) => {
 
         const fileExtension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")
         const safeExtension = fileExtension || "jpg"
-        const path = `${userData.user.id}/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`
+        const folder = imageFolder?.trim() || userData.user.id
+        const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`
 
         const { error: uploadErr } = await supabase.storage
           .from(IMAGE_BUCKET)

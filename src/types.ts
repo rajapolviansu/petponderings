@@ -1,6 +1,27 @@
+export interface Pet {
+  id: string;
+  name: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PetMemberRole = "owner" | "editor" | "viewer";
+
+export interface PetMember {
+  id: string;
+  pet_id: string;
+  user_id?: string | null;
+  email?: string | null;
+  role: PetMemberRole;
+  accepted_at?: string | null;
+  created_at: string;
+}
+
 export interface DiaryEntry {
   id: string;
   user_id?: string;
+  pet_id?: string;
   date: string;
   food: string;
   water: number;
