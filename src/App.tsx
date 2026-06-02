@@ -176,7 +176,7 @@ function App() {
     const userId = session?.user?.id
     if (!userId) {
       alert("Sessio vanhentui. Kirjaudu uudelleen.")
-      return
+      return false
     }
 
     setIsCreatingPet(true)
@@ -199,9 +199,11 @@ function App() {
       if (createPetError) throw createPetError
 
       await loadPets(petId)
+      return true
     } catch (err: any) {
       console.error("Lemmikin luonti epäonnistui:", err.message)
       setPetError(err.message || "Lemmikin luonti epäonnistui.")
+      return false
     } finally {
       setIsCreatingPet(false)
     }

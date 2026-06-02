@@ -8,7 +8,7 @@ interface PetManagerProps {
   isCreating: boolean
   error: string | null
   onSelectPet: (petId: string) => void
-  onCreatePet: (name: string, memberEmails: string[]) => Promise<void>
+  onCreatePet: (name: string, memberEmails: string[]) => Promise<boolean>
 }
 
 const parseEmails = (value: string) =>
@@ -34,7 +34,9 @@ const PetManager = ({
     const trimmedName = name.trim()
     if (!trimmedName) return
 
-    await onCreatePet(trimmedName, parseEmails(memberEmails))
+    const wasCreated = await onCreatePet(trimmedName, parseEmails(memberEmails))
+    if (!wasCreated) return
+
     setName("")
     setMemberEmails("")
   }
