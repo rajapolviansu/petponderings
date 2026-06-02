@@ -145,6 +145,17 @@ begin
     return;
   end if;
 
+  delete from public.pet_members pm
+  where pm.user_id is null
+    and pm.email is not null
+    and lower(pm.email) = current_email
+    and exists (
+      select 1
+      from public.pet_members pm2
+      where pm2.pet_id = pm.pet_id
+        and pm2.user_id = auth.uid()
+    );
+
   update public.pet_members pm
   set user_id = auth.uid(),
       accepted_at = coalesce(pm.accepted_at, now())
