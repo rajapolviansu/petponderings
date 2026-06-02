@@ -51,7 +51,7 @@ const EntryImage = ({ storagePath, date }: { storagePath: string; date: string }
   )
 }
 
-const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
+const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder }: any) => {
   if (!entries.length) {
     return (
       <div className="rounded-[2.5rem] border border-dashed border-stone-200 bg-white/70 p-6 text-center dark:border-stone-700 dark:bg-stone-900/60">
@@ -68,7 +68,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate }: any) => {
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
             <div className="rounded-[2.5rem] border-2 border-orange-200 bg-white p-6 shadow-2xl dark:border-orange-400/50 dark:bg-stone-900 dark:shadow-stone-950/60">
-              <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} />
+              <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} imageFolder={imageFolder} />
             </div>
           ) : (
             <div className="rounded-[2.5rem] border border-stone-100 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">

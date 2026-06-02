@@ -1,23 +1,19 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { DiaryEntry } from "./types"
+import { DiaryEntry, Pet } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
 import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
+import PetManager from "./components/PetManager"
 import { supabase } from "./supabaseClient"
 import "./styles.css"
 
 type Theme = "light" | "dark"
 
 const THEME_STORAGE_KEY = "aamos-theme"
-const GLOBAL_ENTRY_ACCESS_USER_IDS = new Set([
-  "80dd8c3b-af93-4c7a-bd09-9b58112a25a3",
-  "9a7e03b6-ed9c-4157-9068-47286763f796",
-])
-
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") return "light"
 
@@ -36,36 +32,27 @@ const toDateInputValue = (date: Date) => {
   return `${year}-${month}-${day}`
 }
 
-type PostgrestLikeError = {
-  code?: string
-  message?: string
-  details?: string
-  hint?: string
-}
-
-const isMissingUserIdColumnError = (error: PostgrestLikeError | null | undefined) => {
-  if (!error) return false
-  if (error.code === "42703" || error.code === "PGRST204") return true
-
-  const normalized = `${error.message || ""} ${error.details || ""} ${error.hint || ""}`.toLowerCase()
-  return normalized.includes("user_id") && (normalized.includes("column") || normalized.includes("schema cache"))
-}
-
-const hasGlobalEntryAccess = (userId: string | null | undefined) => {
-  if (!userId) return false
-  return GLOBAL_ENTRY_ACCESS_USER_IDS.has(userId)
+const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
+  const ownEmail = currentUserEmail?.trim().toLowerCase()
+  return Array.from(new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))).filter(
+    (email) => email !== ownEmail
+  )
 }
 
 function App() {
   const [session, setSession] = useState<any>(null)
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
+  const [pets, setPets] = useState<Pet[]>([])
+  const [activePetId, setActivePetId] = useState<string | null>(null)
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<
     'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water'
   >('all')
   const [showAll, setShowAll] = useState(false)
-  const [supportsUserScopedEntries, setSupportsUserScopedEntries] = useState(true)
+  const [isPetsLoading, setIsPetsLoading] = useState(false)
+  const [isCreatingPet, setIsCreatingPet] = useState(false)
+  const [petError, setPetError] = useState<string | null>(null)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
@@ -97,13 +84,32 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Haetaan tiedot kun sessio on aktiivinen
+  // Haetaan kayttajan lemmikit kun sessio on aktiivinen.
   useEffect(() => {
     const userId = session?.user?.id
     if (userId) {
-      void fetchEntries(userId)
+      void loadPets()
+      return
     }
+
+    setPets([])
+    setActivePetId(null)
+    setEntries([])
   }, [session])
+
+  useEffect(() => {
+    if (!session?.user?.id || !activePetId) {
+      setEntries([])
+      return
+    }
+
+    let cancelled = false
+    void fetchEntries(activePetId, () => !cancelled)
+
+    return () => {
+      cancelled = true
+    }
+  }, [session, activePetId])
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
@@ -111,33 +117,95 @@ function App() {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
-  async function fetchEntries(userId: string) {
+  async function loadPets(preferredPetId?: string) {
+    setIsPetsLoading(true)
+    setPetError(null)
+
     try {
-      const baseQuery = supabase
-        .from('entries')
-        .select('*')
-      const scopedQuery = hasGlobalEntryAccess(userId) ? baseQuery : baseQuery.eq('user_id', userId)
-
-      const { data, error } = await scopedQuery
-        .order('date', { ascending: false })
-      if (error) {
-        if (!isMissingUserIdColumnError(error)) throw error
-
-        console.warn("entries.user_id puuttuu, käytetään legacy-hakua ilman user_id-suodatinta.")
-        const { data: legacyData, error: legacyError } = await supabase
-          .from('entries')
-          .select('*')
-          .order('date', { ascending: false })
-        if (legacyError) throw legacyError
-        setSupportsUserScopedEntries(false)
-        setEntries(legacyData || [])
-        return
+      const { error: claimError } = await supabase.rpc("claim_pet_memberships_for_current_user")
+      if (claimError) {
+        console.warn("Lemmikkijäsenyyksien hyväksyntä epäonnistui:", claimError.message)
       }
 
-      setSupportsUserScopedEntries(true)
+      const { data, error } = await supabase
+        .from("pets")
+        .select("*")
+        .order("created_at", { ascending: true })
+
+      if (error) throw error
+
+      const nextPets = (data || []) as Pet[]
+      setPets(nextPets)
+      setActivePetId((currentPetId) => {
+        if (preferredPetId && nextPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
+        if (currentPetId && nextPets.some((pet) => pet.id === currentPetId)) return currentPetId
+        return nextPets[0]?.id ?? null
+      })
+    } catch (err: any) {
+      console.error("Virhe lemmikkejä haettaessa:", err.message)
+      setPetError(err.message || "Lemmikkien haku epäonnistui.")
+      setPets([])
+      setActivePetId(null)
+      setEntries([])
+    } finally {
+      setIsPetsLoading(false)
+    }
+  }
+
+  async function fetchEntries(petId: string, shouldApplyResult: () => boolean = () => true) {
+    try {
+      const { data, error } = await supabase
+        .from('entries')
+        .select('*')
+        .eq('pet_id', petId)
+        .order('date', { ascending: false })
+
+      if (error) throw error
+      if (!shouldApplyResult()) return
+
       setEntries(data || [])
     } catch (err: any) {
       console.error("Virhe tietoja haettaessa:", err.message)
+      if (shouldApplyResult()) {
+        setEntries([])
+      }
+    }
+  }
+
+  const createPet = async (name: string, memberEmails: string[]) => {
+    const userId = session?.user?.id
+    if (!userId) {
+      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+      return false
+    }
+
+    setIsCreatingPet(true)
+    setPetError(null)
+
+    try {
+      const petId = crypto.randomUUID()
+      const acceptedAt = new Date().toISOString()
+      const currentUserEmail = session.user.email?.trim().toLowerCase() || null
+      const invitedEmails = uniqueEmails(memberEmails, currentUserEmail)
+
+      const { error: createPetError } = await supabase.rpc("create_pet_with_memberships", {
+        pet_id: petId,
+        name,
+        user_id: userId,
+        owner_email: currentUserEmail,
+        member_emails: invitedEmails,
+        accepted_at: acceptedAt
+      })
+      if (createPetError) throw createPetError
+
+      await loadPets(petId)
+      return true
+    } catch (err: any) {
+      console.error("Lemmikin luonti epäonnistui:", err.message)
+      setPetError(err.message || "Lemmikin luonti epäonnistui.")
+      return false
+    } finally {
+      setIsCreatingPet(false)
     }
   }
 
@@ -155,45 +223,15 @@ function App() {
 
   const addEntry = async (entry: DiaryEntry) => {
     const userId = session?.user?.id
-    if (!userId) {
-      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+    if (!userId || !activePetId) {
+      alert("Valitse lemmikki ennen merkinnän tallentamista.")
       return
     }
 
     try {
-      if (supportsUserScopedEntries) {
-        const { data, error } = await supabase
-          .from('entries')
-          .insert([{ ...entry, user_id: userId }])
-          .select()
-
-        if (error) {
-          if (!isMissingUserIdColumnError(error)) throw error
-
-          console.warn("entries.user_id puuttuu, tallennetaan legacy-muodossa ilman user_id-kenttää.")
-          const { data: legacyData, error: legacyError } = await supabase
-            .from('entries')
-            .insert([entry])
-            .select()
-          if (legacyError) throw legacyError
-          setSupportsUserScopedEntries(false)
-          if (legacyData) {
-            setEntries((prev) => [legacyData[0], ...prev])
-            returnToDiaryHome()
-          }
-          return
-        }
-
-        if (data) {
-          setEntries((prev) => [data[0], ...prev])
-          returnToDiaryHome()
-        }
-        return
-      }
-
       const { data, error } = await supabase
         .from('entries')
-        .insert([entry])
+        .insert([{ ...entry, user_id: userId, pet_id: activePetId }])
         .select()
       if (error) throw error
       if (data) {
@@ -204,56 +242,21 @@ function App() {
   }
   
   const updateEntry = async (updated: DiaryEntry) => {
-    const userId = session?.user?.id
-    if (!userId) {
-      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+    if (!session?.user?.id || !activePetId) {
+      alert("Valitse lemmikki ennen merkinnän päivittämistä.")
       return
     }
 
     try {
-      const { id, user_id: _ignoredUserId, ...payload } = updated
-      const canAccessAllEntries = hasGlobalEntryAccess(userId)
-      if (supportsUserScopedEntries) {
-        let updateQuery = supabase
-          .from('entries')
-          .update(payload)
-          .eq('id', id)
-        if (!canAccessAllEntries) {
-          updateQuery = updateQuery.eq('user_id', userId)
-        }
-
-        const { data, error } = await updateQuery
-          .select()
-          .single()
-
-        if (error) {
-          if (!isMissingUserIdColumnError(error)) throw error
-
-          console.warn("entries.user_id puuttuu, paivitetaan legacy-muodossa ilman user_id-ehtoa.")
-          const { data: legacyData, error: legacyError } = await supabase
-            .from('entries')
-            .update(payload)
-            .eq('id', id)
-            .select()
-            .single()
-          if (legacyError) throw legacyError
-          setSupportsUserScopedEntries(false)
-          setEntries((prev) => prev.map((e) => (e.id === id ? legacyData : e)))
-          setEditingId(null)
-          returnToDiaryHome(true)
-          return
-        }
-
-        setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
-        setEditingId(null)
-        returnToDiaryHome(true)
-        return
-      }
+      const { id, user_id: _ignoredUserId, pet_id: _ignoredPetId, ...payload } = updated
+      void _ignoredUserId
+      void _ignoredPetId
 
       const { data, error } = await supabase
         .from('entries')
         .update(payload)
         .eq('id', id)
+        .eq('pet_id', activePetId)
         .select()
         .single()
       if (error) throw error
@@ -264,48 +267,18 @@ function App() {
   }
 
   const deleteEntry = async (id: string) => {
-    const userId = session?.user?.id
-    if (!userId) {
-      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+    if (!session?.user?.id || !activePetId) {
+      alert("Valitse lemmikki ennen merkinnän poistamista.")
       return
     }
 
     if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
     try {
-      const canAccessAllEntries = hasGlobalEntryAccess(userId)
-      if (supportsUserScopedEntries) {
-        let deleteQuery = supabase
-          .from('entries')
-          .delete()
-          .eq('id', id)
-        if (!canAccessAllEntries) {
-          deleteQuery = deleteQuery.eq('user_id', userId)
-        }
-
-        const { error } = await deleteQuery
-
-        if (error) {
-          if (!isMissingUserIdColumnError(error)) throw error
-
-          console.warn("entries.user_id puuttuu, poistetaan legacy-muodossa ilman user_id-ehtoa.")
-          const { error: legacyError } = await supabase
-            .from('entries')
-            .delete()
-            .eq('id', id)
-          if (legacyError) throw legacyError
-          setSupportsUserScopedEntries(false)
-          setEntries((prev) => prev.filter((entry) => entry.id !== id))
-          return
-        }
-
-        setEntries((prev) => prev.filter((entry) => entry.id !== id))
-        return
-      }
-
       const { error } = await supabase
         .from('entries')
         .delete()
         .eq('id', id)
+        .eq('pet_id', activePetId)
       if (error) throw error
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
     } catch (err: any) { alert("Poisto epäonnistui: " + err.message) }
@@ -332,6 +305,7 @@ function App() {
       return true
     })
     .sort((a, b) => a.date.localeCompare(b.date))
+  const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
 
   const resetReportPreviewState = () => {
     setReportPreviewWindow(null)
@@ -449,13 +423,25 @@ function App() {
           <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
             🦎
           </div>
-          <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">Aamos</h1>
+          <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
+            {activePet?.name || "Aamos"}
+          </h1>
           <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-3 dark:text-stone-300">
             {session.user.email}
           </p>
         </header>
 
         <main className="grid gap-8">
+          <PetManager
+            pets={pets}
+            activePetId={activePetId}
+            isLoading={isPetsLoading}
+            isCreating={isCreatingPet}
+            error={petError}
+            onSelectPet={setActivePetId}
+            onCreatePet={createPet}
+          />
+
           <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             {/* STATS-KORTIT */}
             <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -516,6 +502,7 @@ function App() {
                   onEdit={setEditingId}
                   onDelete={deleteEntry}
                   onUpdate={updateEntry}
+                  imageFolder={activePetId || undefined}
                 />
               </div>
             </section>
@@ -586,7 +573,7 @@ function App() {
           entries={reportEntries}
           dateFrom={reportFrom}
           dateTo={reportTo}
-          petName="Aamos Loki"
+          petName={activePet?.name || "Aamos Loki"}
           ownerEmail={session.user.email}
         />
       </section>
@@ -606,10 +593,10 @@ function App() {
           <button
             type="button"
             onClick={() => setIsEntryFormOpen(true)}
-            disabled={Boolean(editingId)}
+            disabled={Boolean(editingId) || !activePetId}
             className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
           >
-            {editingId ? "Muokkaus käynnissä" : "Tee merkintä"}
+            {editingId ? "Muokkaus käynnissä" : activePetId ? "Tee merkintä" : "Luo lemmikki"}
           </button>
           <button
             type="button"
@@ -624,7 +611,7 @@ function App() {
           </button>
         </div>
       </nav>
-      {isEntryFormOpen && !editingId && (
+      {isEntryFormOpen && !editingId && activePetId && (
         <div
           className="no-print fixed inset-0 z-40 flex items-end justify-center bg-stone-950/55 p-2 sm:p-4"
           onClick={() => setIsEntryFormOpen(false)}
@@ -635,7 +622,7 @@ function App() {
           >
             <div className="mb-6 flex items-center justify-between gap-3">
               <h2 className="text-xl font-black italic tracking-tight text-stone-800 dark:text-stone-100">
-                Mitä Aamokselle kuuluu?
+                Mitä lemmikille kuuluu?
               </h2>
               <button
                 type="button"
@@ -645,7 +632,7 @@ function App() {
                 Sulje
               </button>
             </div>
-            <EntryForm onAdd={addEntry} />
+            <EntryForm onAdd={addEntry} imageFolder={activePetId} />
           </section>
         </div>
       )}
@@ -656,7 +643,7 @@ function App() {
               entries={reportEntries}
               dateFrom={reportFrom}
               dateTo={reportTo}
-              petName="Aamos Loki"
+              petName={activePet?.name || "Aamos Loki"}
               ownerEmail={session.user.email}
             />
           </section>,
