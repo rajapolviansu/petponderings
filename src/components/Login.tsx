@@ -15,6 +15,8 @@ export default function Login({ theme, onToggleTheme }: LoginProps) {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!isSupabaseConfigured) return
+
     setLoading(true)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) alert(error.message)
@@ -86,7 +88,7 @@ export default function Login({ theme, onToggleTheme }: LoginProps) {
             </div>
 
             <button 
-              disabled={loading}
+              disabled={loading || !isSupabaseConfigured}
               className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
             >
               {loading ? 'HETKI...' : 'KIRJAUDU SISÄÄN'}
