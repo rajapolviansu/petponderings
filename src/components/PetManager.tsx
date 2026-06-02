@@ -50,7 +50,7 @@ const PetManager = ({
             Valitse tai luo lemmikki
           </h2>
           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            Saman lemmikin jäsenet näkevät ja voivat kirjata yhteisiä merkintöjä.
+            Saman lemmikin omistajat näkevät ja voivat muokata yhteisiä merkintöjä.
           </p>
         </div>
         {isLoading && (
@@ -93,12 +93,12 @@ const PetManager = ({
           </label>
 
           <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            Jäsenet sähköpostilla
+            Omistajat sähköpostilla
             <input
               type="text"
               value={memberEmails}
               onChange={(event) => setMemberEmails(event.target.value)}
-              placeholder="nimi@example.com, toinen@example.com"
+              placeholder="toinen.omistaja@example.com"
               className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </label>
@@ -112,7 +112,7 @@ const PetManager = ({
           </button>
         </div>
         <p className="text-[11px] font-medium text-stone-400 dark:text-stone-500">
-          Kutsuttu käyttäjä saa lemmikin näkyviin kirjauduttuaan samalla sähköpostiosoitteella.
+          Kutsuttu omistaja saa lemmikin näkyviin kirjauduttuaan samalla sähköpostiosoitteella ja voi muokata merkintöjä.
         </p>
       </form>
 

@@ -205,7 +205,7 @@ function App() {
             invitedEmails.map((email) => ({
               pet_id: petId,
               email,
-              role: "editor"
+              role: "owner"
             }))
           )
 

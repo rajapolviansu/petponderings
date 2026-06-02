@@ -16,7 +16,7 @@ create table if not exists public.pet_members (
   pet_id uuid not null references public.pets(id) on delete cascade,
   user_id uuid references auth.users(id) on delete cascade,
   email text,
-  role text not null default 'editor',
+  role text not null default 'owner',
   accepted_at timestamptz,
   created_at timestamptz not null default now(),
   constraint pet_members_role_check check (role in ('owner', 'editor', 'viewer')),
