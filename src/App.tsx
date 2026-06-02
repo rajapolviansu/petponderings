@@ -52,6 +52,8 @@ function App() {
   const [showAll, setShowAll] = useState(false)
   const [isPetsLoading, setIsPetsLoading] = useState(false)
   const [isCreatingPet, setIsCreatingPet] = useState(false)
+  const [isUpdatingPet, setIsUpdatingPet] = useState(false)
+  const [isDeletingPet, setIsDeletingPet] = useState(false)
   const [petError, setPetError] = useState<string | null>(null)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
@@ -206,6 +208,84 @@ function App() {
       return false
     } finally {
       setIsCreatingPet(false)
+    }
+  }
+
+  const updatePet = async (petId: string, name: string) => {
+    if (!session?.user?.id) {
+      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+      return false
+    }
+
+    const trimmedName = name.trim()
+    if (!trimmedName) return false
+
+    setIsUpdatingPet(true)
+    setPetError(null)
+
+    try {
+      const { data, error } = await supabase
+        .from("pets")
+        .update({ name: trimmedName, updated_at: new Date().toISOString() })
+        .eq("id", petId)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      setPets((previousPets) => previousPets.map((pet) => (pet.id === petId ? (data as Pet) : pet)))
+      setActivePetId(petId)
+      return true
+    } catch (err: any) {
+      console.error("Lemmikin päivitys epäonnistui:", err.message)
+      setPetError(err.message || "Lemmikin päivitys epäonnistui.")
+      return false
+    } finally {
+      setIsUpdatingPet(false)
+    }
+  }
+
+  const deletePet = async (petId: string) => {
+    if (!session?.user?.id) {
+      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+      return false
+    }
+
+    const petToDelete = pets.find((pet) => pet.id === petId)
+    const petName = petToDelete?.name || "valittu lemmikki"
+    if (!window.confirm(`Poistetaanko ${petName} pysyvästi? Myös lemmikin päiväkirjamerkinnät poistetaan.`)) {
+      return false
+    }
+
+    setIsDeletingPet(true)
+    setPetError(null)
+
+    try {
+      const { error } = await supabase
+        .from("pets")
+        .delete()
+        .eq("id", petId)
+        .select("id")
+        .single()
+
+      if (error) throw error
+
+      const nextPets = pets.filter((pet) => pet.id !== petId)
+      setPets(nextPets)
+      setActivePetId((currentPetId) => {
+        if (currentPetId !== petId) return currentPetId
+        return nextPets[0]?.id ?? null
+      })
+      if (nextPets.length === 0) {
+        setEntries([])
+      }
+      return true
+    } catch (err: any) {
+      console.error("Lemmikin poisto epäonnistui:", err.message)
+      setPetError(err.message || "Lemmikin poisto epäonnistui.")
+      return false
+    } finally {
+      setIsDeletingPet(false)
     }
   }
 
@@ -437,9 +517,13 @@ function App() {
             activePetId={activePetId}
             isLoading={isPetsLoading}
             isCreating={isCreatingPet}
+            isUpdating={isUpdatingPet}
+            isDeleting={isDeletingPet}
             error={petError}
             onSelectPet={setActivePetId}
             onCreatePet={createPet}
+            onUpdatePet={updatePet}
+            onDeletePet={deletePet}
           />
 
           <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
