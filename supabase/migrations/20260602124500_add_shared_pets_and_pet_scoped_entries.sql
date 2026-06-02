@@ -128,36 +128,6 @@ as $$
 $$;
 
 
-create or replace function public.can_read_entry_image(object_name text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.entries e
-    where e.image_path = object_name
-      and public.is_pet_member(e.pet_id)
-  );
-$$;
-
-create or replace function public.can_edit_entry_image(object_name text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.entries e
-    where e.image_path = object_name
-      and public.can_edit_pet_entries(e.pet_id)
-  );
-$$;
-
 create or replace function public.claim_pet_memberships_for_current_user()
 returns void
 language plpgsql
@@ -305,6 +275,36 @@ begin
 end $$;
 
 create index if not exists entries_pet_id_date_idx on public.entries (pet_id, date desc);
+
+create or replace function public.can_read_entry_image(object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.entries e
+    where e.image_path = object_name
+      and public.is_pet_member(e.pet_id)
+  );
+$$;
+
+create or replace function public.can_edit_entry_image(object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.entries e
+    where e.image_path = object_name
+      and public.can_edit_pet_entries(e.pet_id)
+  );
+$$;
 
 create or replace function public.prevent_entry_creator_change()
 returns trigger
