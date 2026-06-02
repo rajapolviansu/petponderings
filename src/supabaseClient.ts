@@ -10,9 +10,10 @@ const rawKey =
 /** Kun false, kirjautuminen ja tietokanta eivät toimi — täytä .env ja käynnistä dev-palvelin uudelleen. */
 export const isSupabaseConfigured = Boolean(rawUrl && rawKey)
 
-// createClient kaatuu tyhjillä arvoilla; placeholderit sallivat Reactin mountata kehityksessä.
-const PLACEHOLDER_URL = 'VITE_SUPABASE_URL'
-const PLACEHOLDER_KEY = 'VITE_SUPABASE_ANON_KEY'
+// createClient vaatii syntaktisesti kelvollisen HTTP(S)-osoitteen myös silloin,
+// kun oikeat .env-arvot puuttuvat ja UI näyttää konfiguraatiovaroituksen.
+const PLACEHOLDER_URL = 'http://localhost:54321'
+const PLACEHOLDER_KEY = 'missing-supabase-anon-key'
 
 const supabaseUrl = rawUrl || PLACEHOLDER_URL
 const supabaseKey = rawKey || PLACEHOLDER_KEY
