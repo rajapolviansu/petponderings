@@ -102,6 +102,36 @@ as $$
   );
 $$;
 
+create or replace function public.can_read_entry_image(object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.entries e
+    where e.image_path = object_name
+      and public.is_pet_member(e.pet_id)
+  );
+$$;
+
+create or replace function public.can_edit_entry_image(object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.entries e
+    where e.image_path = object_name
+      and public.can_edit_pet_entries(e.pet_id)
+  );
+$$;
+
 create or replace function public.claim_pet_memberships_for_current_user()
 returns void
 language plpgsql
@@ -190,6 +220,10 @@ as $$
 begin
   if old.user_id is distinct from new.user_id then
     raise exception 'entries.user_id cannot be changed';
+  end if;
+
+  if old.pet_id is distinct from new.pet_id then
+    raise exception 'entries.pet_id cannot be changed';
   end if;
 
   return new;
@@ -306,8 +340,13 @@ begin
       for select
       using (
         bucket_id = 'entry_images'
-        and ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-        and public.is_pet_member(((storage.foldername(name))[1])::uuid)
+        and (
+          (
+            ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            and public.is_pet_member(((storage.foldername(name))[1])::uuid)
+          )
+          or public.can_read_entry_image(name)
+        )
       );
 
     create policy "Pet editors can upload entry images"
@@ -315,8 +354,13 @@ begin
       for insert
       with check (
         bucket_id = 'entry_images'
-        and ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-        and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+        and (
+          (
+            ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+          )
+          or public.can_edit_entry_image(name)
+        )
       );
 
     create policy "Pet editors can update entry images"
@@ -324,13 +368,23 @@ begin
       for update
       using (
         bucket_id = 'entry_images'
-        and ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-        and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+        and (
+          (
+            ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+          )
+          or public.can_edit_entry_image(name)
+        )
       )
       with check (
         bucket_id = 'entry_images'
-        and ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-        and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+        and (
+          (
+            ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+          )
+          or public.can_edit_entry_image(name)
+        )
       );
 
     create policy "Pet editors can delete entry images"
@@ -338,8 +392,13 @@ begin
       for delete
       using (
         bucket_id = 'entry_images'
-        and ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-        and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+        and (
+          (
+            ((storage.foldername(name))[1]) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            and public.can_edit_pet_entries(((storage.foldername(name))[1])::uuid)
+          )
+          or public.can_edit_entry_image(name)
+        )
       );
   end if;
 end $$;
