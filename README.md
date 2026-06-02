@@ -10,6 +10,8 @@
 
 Sovelluksessa voi:
 - kirjautua sisään sähköpostilla ja salasanalla (Supabase Auth)
+- valita tai luoda lemmikin vasemman yläkulman **LEMMIKIT**-napin takaa
+- kutsua saman lemmikin omistajia sähköpostilla yhteisiä merkintöjä varten
 - lisätä, muokata ja poistaa päivämerkintöjä
 - merkitä hoitotilat yhdellä painalluksella:
   - 💩 Uloste
@@ -38,7 +40,11 @@ flowchart LR
   D --> E["✅ Sessio aktiivinen"]
   B -->|Kyllä| E
 
-  E --> F["📥 Hae merkinnät<br/>public.entries"]
+  E --> V["🐾 LEMMIKIT-dialogi<br/>valitse tai luo lemmikki"]
+  V --> W["pets + pet_members<br/>jäsenyydet ja kutsut"]
+  W --> F
+
+  E --> F["📥 Hae valitun lemmikin merkinnät<br/>public.entries"]
   F --> G["🏠 Päiväkirja-näkymä<br/>(Stats + Lista + Lomake)"]
   G --> H["➕ Lisää / ✏️ Muokkaa / 🗑️ Poista merkintä"]
   H --> I["💾 Supabase DB<br/>insert / update / delete"]
@@ -74,15 +80,15 @@ flowchart LR
 
   class A user;
   class B,C,D,E auth;
-  class F,I,S data;
-  class G,H,M,N ui;
+  class F,I,S,W data;
+  class G,H,M,N,V ui;
   class J,K,L media;
   class O,P,Q report;
   class T,U settings;
   class R guide;
 ```
 
-Kaavio kuvaa pääpolun: kirjautuminen -> datan haku -> päiväkirjan käyttö (CRUD + kuvat + suodatus + statsit) -> raportointi, sekä erilliset ruokaopas- ja teema-asetusten virrat.
+Kaavio kuvaa pääpolun: kirjautuminen -> lemmikin valinta tai luonti -> datan haku -> päiväkirjan käyttö (CRUD + kuvat + suodatus + statsit) -> raportointi, sekä erilliset ruokaopas- ja teema-asetusten virrat.
 
 ---
 
@@ -133,9 +139,12 @@ npm run dev
 
 ## 📱 Responsiivinen käyttöliittymä
 
+- Kirjautuneen käyttäjän näkymässä vasemman yläkulman **LEMMIKIT**-painike avaa lemmikkien hallinnan dialogina.
+- Dialogissa voi vaihtaa aktiivista lemmikkiä tai luoda uuden yhteisen lemmikin ja kutsua muita omistajia sähköpostilla.
 - **Mobile + tablet + kapeampi desktop (`< lg`)**:
   - hieman leveämpi mobiilisisältö (pienemmät sivumarginaalit)
   - alareunan näkymävaihdin: `Päiväkirja` / `Ruokaopas`
+  - jos aktiivista lemmikkiä ei ole, alareunan `Luo lemmikki` avaa saman lemmikkidialogin
   - ruokaopas avataan omaksi näkymäksi vaihtimesta
 - **Iso desktop (`>= lg`)**:
   - päiväkirja näkyy pääsisältönä
@@ -170,11 +179,11 @@ Jos näet virheen **Bucket not found**, bucketin nimi ei täsmää.
 
 ---
 
-## 🗄 Tietokanta (public.entries)
+## 🗄 Tietokanta
 
-Sovellus lukee ja kirjoittaa `public.entries`-tauluun käyttäjäkohtaisesti.
+Sovellus lukee ja kirjoittaa päiväkirjamerkintöjä `public.entries`-tauluun valitun lemmikin perusteella. Lemmikit ja yhteisomistajat tallennetaan tauluihin `public.pets` ja `public.pet_members`.
 
-### Suositeltu skeema
+### Suositeltu entries-skeema
 
 ```sql
 create table if not exists public.entries (
@@ -188,6 +197,7 @@ create table if not exists public.entries (
   mood text,
   notes text,
   image_path text,
+  pet_id uuid references public.pets(id) on delete cascade,
   "hasPooped" boolean default false not null,
   "isShedding" boolean default false not null,
   "calciumGiven" boolean default false not null,
@@ -203,6 +213,17 @@ create table if not exists public.entries (
 > alter table public.entries rename column image_url to image_path;
 > ```
 
+### Yhteiset lemmikit
+
+Yhteiskäyttö tarvitsee lisäksi:
+
+- `public.pets` - lemmikin perustiedot ja luoja
+- `public.pet_members` - lemmikin käyttäjä- ja sähköpostipohjaiset jäsenyydet
+- `public.create_pet_with_memberships(...)` - RPC uuden lemmikin ja kutsuttujen omistajien luontiin
+- `public.claim_pet_memberships_for_current_user()` - RPC, joka liittää kirjautuneen käyttäjän häntä vastaaviin sähköpostikutsuihin
+
+Sovellus kuuntelee reaaliaikaisesti `pets`- ja `pet_members`-muutoksia, jotta jaetut lemmikit ja kutsut päivittyvät käyttöliittymään.
+
 ### Migraatiot tässä repossa
 
 `supabase/migrations/` sisältää valmiit migraatiot:
@@ -213,9 +234,11 @@ create table if not exists public.entries (
 - `20260406100000_create_food_guide_table.sql`
 - `20260410110000_isolate_entries_per_user.sql`
 - `20260410133000_drop_entries_legacy_artifacts.sql`
+- `20260602124500_add_shared_pets_and_pet_scoped_entries.sql`
+- `20260602133600_ensure_create_pet_with_memberships_rpc.sql`
+- `20260602140700_enable_shared_pet_realtime.sql`
 
-Nämä varmistavat, että puuttuvat sarakkeet lisätään turvallisesti olemassa olevaan ympäristöön ja että
-`food_guide`-taulu sekä sen RLS-policyt luodaan.
+Nämä varmistavat, että puuttuvat sarakkeet lisätään turvallisesti olemassa olevaan ympäristöön, `food_guide`-taulu sekä sen RLS-policyt luodaan, ja päiväkirjamerkinnät sidotaan valittuun lemmikkiin.
 
 ### Migraatioiden ajo
 
@@ -231,32 +254,34 @@ Tai aja SQL:t Supabasen SQL Editorissa.
 
 ## 🔐 RLS ja policyt
 
-Ota käyttöön **Row Level Security** ainakin `entries`- ja `food_guide`-tauluihin.
+Ota käyttöön **Row Level Security** ainakin `entries`-, `pets`-, `pet_members`- ja `food_guide`-tauluihin.
 
-`entries`-tauluun tarvitaan policyt, jotka sallivat kirjautuneelle käyttäjälle tarvittavat operaatiot:
+`entries`-tauluun tarvitaan policyt, jotka sallivat lemmikin hyväksytylle jäsenelle tarvittavat operaatiot:
 
 - `select`
 - `insert`
 - `update`
 - `delete`
 
+`pets`- ja `pet_members`-tauluissa jäsenen pitää voida lukea omien lemmikkiensä tiedot, ja omistajan pitää voida hallita lemmikkiä sekä kutsuttuja jäseniä.
+
 `food_guide`-taulussa käyttäjän pitää voida:
 
 - lukea oma ruokaopas
 - lisätä/päivittää oma ruokaopasrivi (`upsert`)
 
-Sovellus olettaa, että käyttäjällä on oikeus käsitellä vain omia rivejään.
+Sovellus olettaa, että käyttäjä näkee vain omat ruokaopastietonsa sekä niiden lemmikkien merkinnät, joiden hyväksytty jäsen hän on.
 
 ## 🧪 Testaajan "puhdas pöytä" -käyttö
 
 Jos haluat, että testaaja aloittaa aina ilman muiden dataa:
 
 1. Luo testaajalle oma Supabase-käyttäjä (oma sähköposti + salasana).
-2. Aja migraatio `20260410110000_isolate_entries_per_user.sql`.
-3. Varmista, että `entries`-taulun RLS on päällä ja policyt käyttävät ehtoa `auth.uid() = user_id`.
-4. Testaa kirjautumalla testaajatilille: näkymän pitää olla tyhjä, ellei kyseinen käyttäjä ole itse tallentanut merkintöjä.
+2. Aja kaikki migraatiot vähintään versioon `20260602140700_enable_shared_pet_realtime.sql` asti.
+3. Varmista, että `entries`-, `pets`- ja `pet_members`-taulujen RLS-policyt rajaavat datan lemmikin jäsenyyden mukaan.
+4. Testaa kirjautumalla testaajatilille: näkymässä ei pidä olla lemmikkejä tai merkintöjä, ellei käyttäjä ole luonut lemmikkiä tai saanut kutsua siihen.
 
-Näin jokainen käyttäjä (myös testaaja) näkee vain oman datansa.
+Näin jokainen käyttäjä (myös testaaja) näkee vain omat tai hänelle jaetut lemmikit ja niiden merkinnät.
 
 ### Testaajan tunnukset (täytä itse)
 
@@ -312,6 +337,7 @@ docker run --rm -p 8080:80 agama-tracker
 │       ├── EntryForm.tsx
 │       ├── EntryList.tsx
 │       ├── Login.tsx
+│       ├── PetManager.tsx
 │       ├── PrintableReport.tsx
 │       ├── Stats.tsx
 │       └── BrumationStats.tsx
