@@ -9,6 +9,7 @@ interface PetManagerProps {
   isUpdating: boolean
   isDeleting: boolean
   error: string | null
+  notice: string | null
   onSelectPet: (petId: string) => void
   onCreatePet: (name: string, memberEmails: string[]) => Promise<boolean>
   onUpdatePet: (petId: string, name: string) => Promise<boolean>
@@ -29,6 +30,7 @@ const PetManager = ({
   isUpdating,
   isDeleting,
   error,
+  notice,
   onSelectPet,
   onCreatePet,
   onUpdatePet,
@@ -195,11 +197,13 @@ const PetManager = ({
           </button>
         </div>
         <p className="text-[11px] font-medium text-stone-400 dark:text-stone-500">
-          Kutsuttu omistaja saa lemmikin näkyviin kirjauduttuaan samalla sähköpostiosoitteella ja voi muokata merkintöjä.
+          Kutsuttu omistaja saa sähköpostiin kirjautumislinkin. Kun hän kirjautuu samalla osoitteella, lemmikki ja
+          yhteiset merkinnät tulevat näkyviin.
         </p>
       </form>
 
       {error && <p className="mt-3 text-xs font-semibold text-red-500">{error}</p>}
+      {notice && <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">{notice}</p>}
       {!isLoading && pets.length === 0 && (
         <p className="mt-4 rounded-2xl border border-dashed border-stone-200 bg-white px-4 py-5 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
           Luo ensimmäinen lemmikki, jotta päiväkirjamerkintöjä voi tallentaa.

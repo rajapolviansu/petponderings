@@ -39,6 +39,13 @@ const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
   )
 }
 
+const getAuthRedirectUrl = () => {
+  const redirectUrl = new URL(window.location.href)
+  redirectUrl.search = ""
+  redirectUrl.hash = ""
+  return redirectUrl.toString()
+}
+
 function App() {
   const [session, setSession] = useState<any>(null)
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
@@ -55,6 +62,7 @@ function App() {
   const [isUpdatingPet, setIsUpdatingPet] = useState(false)
   const [isDeletingPet, setIsDeletingPet] = useState(false)
   const [petError, setPetError] = useState<string | null>(null)
+  const [petNotice, setPetNotice] = useState<string | null>(null)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
@@ -106,12 +114,46 @@ function App() {
     }
 
     let cancelled = false
-    void fetchEntries(activePetId, () => !cancelled)
+    const refreshEntries = () => fetchEntries(activePetId, () => !cancelled)
+    void refreshEntries()
+
+    const entriesChannel = supabase
+      .channel(`entries:${activePetId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "entries", filter: `pet_id=eq.${activePetId}` },
+        () => {
+          void refreshEntries()
+        }
+      )
+      .subscribe()
 
     return () => {
       cancelled = true
+      void supabase.removeChannel(entriesChannel)
     }
-  }, [session, activePetId])
+  }, [session?.user?.id, activePetId])
+
+  useEffect(() => {
+    if (!session?.user?.id) return
+
+    let cancelled = false
+    const refreshPets = () => {
+      if (cancelled) return
+      void loadPets(activePetId ?? undefined)
+    }
+
+    const petsChannel = supabase
+      .channel(`pets:${session.user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "pets" }, refreshPets)
+      .on("postgres_changes", { event: "*", schema: "public", table: "pet_members" }, refreshPets)
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      void supabase.removeChannel(petsChannel)
+    }
+  }, [session?.user?.id, activePetId])
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
@@ -174,6 +216,33 @@ function App() {
     }
   }
 
+  async function sendPetInviteEmails(invitedEmails: string[]) {
+    if (invitedEmails.length === 0) return
+
+    const results = await Promise.all(
+      invitedEmails.map(async (email) => {
+        const { error } = await supabase.auth.signInWithOtp({
+          email,
+          options: {
+            emailRedirectTo: getAuthRedirectUrl(),
+            shouldCreateUser: true
+          }
+        })
+
+        return { email, error }
+      })
+    )
+
+    const failedInvites = results.filter((result) => result.error)
+    if (failedInvites.length > 0) {
+      throw new Error(
+        `Kutsusähköpostin lähetys epäonnistui: ${failedInvites
+          .map((result) => result.email)
+          .join(", ")}.`
+      )
+    }
+  }
+
   const createPet = async (name: string, memberEmails: string[]) => {
     const userId = session?.user?.id
     if (!userId) {
@@ -183,6 +252,7 @@ function App() {
 
     setIsCreatingPet(true)
     setPetError(null)
+    setPetNotice(null)
 
     try {
       const petId = crypto.randomUUID()
@@ -199,6 +269,18 @@ function App() {
         accepted_at: acceptedAt
       })
       if (createPetError) throw createPetError
+
+      try {
+        await sendPetInviteEmails(invitedEmails)
+        if (invitedEmails.length > 0) {
+          setPetNotice(`Kutsusähköposti lähetetty: ${invitedEmails.join(", ")}.`)
+        }
+      } catch (inviteErr: any) {
+        console.error("Kutsusähköpostin lähetys epäonnistui:", inviteErr.message)
+        setPetNotice(
+          "Lemmikki luotiin, mutta kutsusähköpostia ei voitu lähettää. Kutsuttu omistaja näkee lemmikin kirjautumalla samalla sähköpostiosoitteella."
+        )
+      }
 
       await loadPets(petId)
       return true
@@ -222,6 +304,7 @@ function App() {
 
     setIsUpdatingPet(true)
     setPetError(null)
+    setPetNotice(null)
 
     try {
       const { data, error } = await supabase
@@ -259,6 +342,7 @@ function App() {
 
     setIsDeletingPet(true)
     setPetError(null)
+    setPetNotice(null)
 
     try {
       const { error } = await supabase
@@ -520,6 +604,7 @@ function App() {
             isUpdating={isUpdatingPet}
             isDeleting={isDeletingPet}
             error={petError}
+            notice={petNotice}
             onSelectPet={setActivePetId}
             onCreatePet={createPet}
             onUpdatePet={updatePet}
