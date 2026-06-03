@@ -189,6 +189,7 @@ Sovellus lukee ja kirjoittaa päiväkirjamerkintöjä `public.entries`-tauluun v
 create table if not exists public.entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  created_at timestamptz not null default now(),
   date date not null,
   food text,
   water numeric default 0 not null,
@@ -237,6 +238,7 @@ Sovellus kuuntelee reaaliaikaisesti `pets`- ja `pet_members`-muutoksia, jotta ja
 - `20260602124500_add_shared_pets_and_pet_scoped_entries.sql`
 - `20260602133600_ensure_create_pet_with_memberships_rpc.sql`
 - `20260602140700_enable_shared_pet_realtime.sql`
+- `20260603120000_add_entries_created_at.sql`
 
 Nämä varmistavat, että puuttuvat sarakkeet lisätään turvallisesti olemassa olevaan ympäristöön, `food_guide`-taulu sekä sen RLS-policyt luodaan, ja päiväkirjamerkinnät sidotaan valittuun lemmikkiin.
 
@@ -277,7 +279,7 @@ Sovellus olettaa, että käyttäjä näkee vain omat ruokaopastietonsa sekä nii
 Jos haluat, että testaaja aloittaa aina ilman muiden dataa:
 
 1. Luo testaajalle oma Supabase-käyttäjä (oma sähköposti + salasana).
-2. Aja kaikki migraatiot vähintään versioon `20260602140700_enable_shared_pet_realtime.sql` asti.
+2. Aja kaikki migraatiot vähintään versioon `20260603120000_add_entries_created_at.sql` asti.
 3. Varmista, että `entries`-, `pets`- ja `pet_members`-taulujen RLS-policyt rajaavat datan lemmikin jäsenyyden mukaan.
 4. Testaa kirjautumalla testaajatilille: näkymässä ei pidä olla lemmikkejä tai merkintöjä, ellei käyttäjä ole luonut lemmikkiä tai saanut kutsua siihen.
 

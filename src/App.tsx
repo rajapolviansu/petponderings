@@ -342,9 +342,16 @@ function App() {
     }
 
     try {
-      const { id, user_id: _ignoredUserId, pet_id: _ignoredPetId, ...payload } = updated
+      const {
+        id,
+        user_id: _ignoredUserId,
+        pet_id: _ignoredPetId,
+        created_at: _ignoredCreatedAt,
+        ...payload
+      } = updated
       void _ignoredUserId
       void _ignoredPetId
+      void _ignoredCreatedAt
 
       const { data, error } = await supabase
         .from('entries')
