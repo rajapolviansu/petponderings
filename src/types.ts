@@ -30,7 +30,9 @@ export interface DiaryEntry {
   length: number;
   mood: string;
   notes: string;
-  /** Supabase Storage -objektin polku (vain tiedostolataus) */
+  /** Supabase Storage -objektien polut (enintään 3 kuvaa) */
+  image_paths?: string[] | null;
+  /** @deprecated käytä image_paths — vanhat rivit ennen migraatiota */
   image_path?: string | null;
   // Uudet kentät:
   isShedding: boolean;

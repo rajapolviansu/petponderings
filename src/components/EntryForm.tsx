@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { DiaryEntry } from "../types"
 import { supabase } from "../supabaseClient"
+import EntryImages from "./EntryImages"
+import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
+import { IMAGE_BUCKET, removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
 
 interface Props {
   onAdd?: (entry: DiaryEntry) => void | Promise<void>
@@ -10,16 +13,15 @@ interface Props {
   imageFolder?: string
 }
 
-const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating"
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }: Props) => {
-  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [uploadingCount, setUploadingCount] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const [resolvedImageUrl, setResolvedImageUrl] = useState<string | null>(null)
-  const localPreviewUrlRef = useRef<string | null>(null)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
-    editingEntry || {
+    editingEntry
+      ? { ...editingEntry, image_paths: getEntryImagePaths(editingEntry) }
+      : {
       date: new Date().toISOString().split('T')[0],
       food: "",
       water: 0,
@@ -32,135 +34,169 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
       weight: 0,
       length: 0,
       notes: "",
-      mood: "Aktiivinen"
+      mood: "Aktiivinen",
+      image_paths: [],
     }
   )
 
-  const buildEntryPayload = (isUpdate = false): Partial<DiaryEntry> => {
-    const { image_path, ...rest } = formData
-    const trimmedPath = image_path?.trim()
+  const initialImagePathsRef = useRef(getEntryImagePaths(editingEntry || {}))
+  const sessionUploadedPathsRef = useRef<string[]>([])
 
-    if (trimmedPath) {
-      return { ...rest, image_path: trimmedPath }
+  const imagePaths = getEntryImagePaths(formData)
+  const isUploadingImage = uploadingCount > 0
+  const canAddMoreImages = imagePaths.length < MAX_ENTRY_IMAGES
+
+  const cleanupSessionUploads = () => {
+    const pendingPaths = [...sessionUploadedPathsRef.current]
+    sessionUploadedPathsRef.current = []
+    return removeStorageImagePaths(pendingPaths)
+  }
+
+  useEffect(() => {
+    return () => {
+      void cleanupSessionUploads()
+    }
+  }, [])
+
+  const buildEntryPayload = (isUpdate = false): Partial<DiaryEntry> => {
+    const { image_paths, image_path, ...rest } = formData
+    void image_path
+    const paths = (image_paths ?? imagePaths).map((path) => path.trim()).filter(Boolean).slice(0, MAX_ENTRY_IMAGES)
+
+    if (paths.length > 0) {
+      return { ...rest, image_paths: paths }
     }
 
-    if (isUpdate && editingEntry?.image_path) {
-      return { ...rest, image_path: null }
+    if (isUpdate && getEntryImagePaths(editingEntry || {}).length > 0) {
+      return { ...rest, image_paths: [] }
     }
 
     return rest
   }
 
-  const clearLocalPreviewUrl = () => {
-    if (!localPreviewUrlRef.current) return
-    URL.revokeObjectURL(localPreviewUrlRef.current)
-    localPreviewUrlRef.current = null
-  }
-
-  useEffect(() => {
-    let isMounted = true
-
-    const resolveImageUrlForPreview = async () => {
-      const path = formData.image_path?.trim()
-      if (!path) {
-        clearLocalPreviewUrl()
-        setResolvedImageUrl(null)
-        return
-      }
-
-      const { data: signedData, error: signedError } = await supabase.storage
-        .from(IMAGE_BUCKET)
-        .createSignedUrl(path, 60 * 60)
-
-      if (!isMounted) return
-
-      if (!signedError && signedData?.signedUrl) {
-        clearLocalPreviewUrl()
-        setResolvedImageUrl(signedData.signedUrl)
-        return
-      }
-
-      const { data: publicData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
-      clearLocalPreviewUrl()
-      setResolvedImageUrl(publicData.publicUrl || null)
-    }
-
-    void resolveImageUrlForPreview()
-
-    return () => {
-      isMounted = false
-    }
-  }, [formData.image_path])
-
-  useEffect(() => {
-    return () => {
-      clearLocalPreviewUrl()
-    }
-  }, [])
-
   const handleImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    setUploadError(null)
-    clearLocalPreviewUrl()
-    const localPreviewUrl = URL.createObjectURL(file)
-    localPreviewUrlRef.current = localPreviewUrl
-    setResolvedImageUrl(localPreviewUrl)
+    const files = Array.from(event.target.files ?? [])
+    if (files.length === 0) return
 
-    const uploadImage = async () => {
-      setIsUploadingImage(true)
+    const currentCount = getEntryImagePaths(formData).length
+    const remainingSlots = MAX_ENTRY_IMAGES - currentCount
+
+    if (remainingSlots <= 0) {
+      setUploadError(`Enintään ${MAX_ENTRY_IMAGES} kuvaa per merkintä.`)
+      event.target.value = ""
+      return
+    }
+
+    const filesToUpload = files.slice(0, remainingSlots)
+    if (files.length > remainingSlots) {
+      setUploadError(`Vain ${remainingSlots} kuvaa mahtui. Loput ohitettiin.`)
+    } else {
+      setUploadError(null)
+    }
+
+    const uploadFiles = async () => {
+      setUploadingCount((count) => count + filesToUpload.length)
+      const uploadedPaths: string[] = []
+
       try {
         const { data: userData, error: userError } = await supabase.auth.getUser()
         if (userError) throw userError
         if (!userData.user) throw new Error("Kirjaudu sisään ennen kuvan latausta.")
 
-        const fileExtension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")
-        const safeExtension = fileExtension || "jpg"
         const folder = imageFolder?.trim() || userData.user.id
-        const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`
 
-        const { error: uploadErr } = await supabase.storage
-          .from(IMAGE_BUCKET)
-          .upload(path, file, {
-            cacheControl: "3600",
-            upsert: false,
-            contentType: file.type || "image/jpeg"
-          })
-        if (uploadErr) {
-          if (uploadErr.message?.toLowerCase().includes("bucket not found")) {
-            throw new Error(
-              `Bucket '${IMAGE_BUCKET}' puuttuu Supabasesta. Luo bucket tai aseta VITE_SUPABASE_IMAGE_BUCKET oikein.`
-            )
+        for (const file of filesToUpload) {
+          const fileExtension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")
+          const safeExtension = fileExtension || "jpg"
+          const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`
+
+          const { error: uploadErr } = await supabase.storage
+            .from(IMAGE_BUCKET)
+            .upload(path, file, {
+              cacheControl: "3600",
+              upsert: false,
+              contentType: file.type || "image/jpeg"
+            })
+
+          if (uploadErr) {
+            if (uploadErr.message?.toLowerCase().includes("bucket not found")) {
+              throw new Error(
+                `Bucket '${IMAGE_BUCKET}' puuttuu Supabasesta. Luo bucket tai aseta VITE_SUPABASE_IMAGE_BUCKET oikein.`
+              )
+            }
+            throw uploadErr
           }
-          throw uploadErr
+
+          uploadedPaths.push(path)
         }
 
-        setFormData((current) => ({ ...current, image_path: path }))
+        sessionUploadedPathsRef.current.push(...uploadedPaths)
+        setFormData((current) => ({
+          ...current,
+          image_paths: [...getEntryImagePaths(current), ...uploadedPaths].slice(0, MAX_ENTRY_IMAGES)
+        }))
       } catch (err: any) {
+        if (uploadedPaths.length > 0) {
+          await removeStorageImagePaths(uploadedPaths)
+          sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter(
+            (path) => !uploadedPaths.includes(path)
+          )
+        }
         console.error("Kuvan lataus epäonnistui:", err?.message)
         setUploadError(err?.message || "Kuvan lataus epäonnistui.")
       } finally {
-        setIsUploadingImage(false)
+        setUploadingCount((count) => Math.max(0, count - filesToUpload.length))
         event.target.value = ""
       }
     }
 
-    void uploadImage()
+    void uploadFiles()
+  }
+
+  const removeImageAt = (index: number) => {
+    const paths = getEntryImagePaths(formData)
+    const removedPath = paths[index]
+    if (!removedPath) return
+
+    const isSessionUpload = sessionUploadedPathsRef.current.includes(removedPath)
+
+    setFormData((current) => ({
+      ...current,
+      image_paths: getEntryImagePaths(current).filter((_, pathIndex) => pathIndex !== index)
+    }))
+    setUploadError(null)
+
+    if (isSessionUpload) {
+      sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter((path) => path !== removedPath)
+      void removeStorageImagePaths([removedPath])
+    }
+  }
+
+  const handleCancelEdit = () => {
+    void cleanupSessionUploads()
+    onCancelEdit?.()
   }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (isUploadingImage) {
-      alert("Kuva latautuu vielä. Odota hetki ja yritä uudelleen.")
+      alert("Kuvat latautuvat vielä. Odota hetki ja yritä uudelleen.")
       return
     }
 
     const payload = buildEntryPayload(Boolean(editingEntry))
+    const savedPaths = getEntryImagePaths(payload)
+    const removedSavedPaths = initialImagePathsRef.current.filter((path) => !savedPaths.includes(path))
 
     if (editingEntry && onUpdate) {
       await onUpdate(payload as DiaryEntry)
+      if (removedSavedPaths.length > 0) {
+        await removeStorageImagePaths(removedSavedPaths)
+      }
+      sessionUploadedPathsRef.current = []
     } else if (onAdd) {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
+      sessionUploadedPathsRef.current = []
       setFormData({
         ...formData,
         food: "",
@@ -172,10 +208,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
         vitaminGiven: false,
         calciumD3Given: false,
         is_brumating: false,
-        image_path: undefined
+        image_paths: []
       })
-      clearLocalPreviewUrl()
-      setResolvedImageUrl(null)
       setUploadError(null)
     }
   }
@@ -199,7 +233,6 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* PÄIVITETYT TERMIT TÄSSÄ */}
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         <ToggleBox label="Uloste" icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
         <ToggleBox label="Takin vaihto" icon="🦎" field="isShedding" color="bg-blue-500 text-white" />
@@ -288,17 +321,25 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Kuva</label>
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">
+            Kuvat ({imagePaths.length}/{MAX_ENTRY_IMAGES})
+          </label>
           <input
             type="file"
             accept="image/*"
+            multiple
             onChange={handleImageFileChange}
-            disabled={isUploadingImage}
-            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200 dark:text-stone-400 dark:file:bg-orange-900/40 dark:file:text-orange-200 dark:hover:file:bg-orange-900/60"
+            disabled={isUploadingImage || !canAddMoreImages}
+            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200 disabled:opacity-50 dark:text-stone-400 dark:file:bg-orange-900/40 dark:file:text-orange-200 dark:hover:file:bg-orange-900/60"
           />
+          {!canAddMoreImages && (
+            <p className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
+              Kuvakiintiö täynnä ({MAX_ENTRY_IMAGES} kuvaa).
+            </p>
+          )}
           {isUploadingImage && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500">
-              Ladataan kuvaa Supabaseen...
+              Ladataan kuvia Supabaseen...
             </p>
           )}
           {uploadError && (
@@ -308,14 +349,12 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
           )}
         </div>
 
-        {resolvedImageUrl && (
-          <div className="overflow-hidden rounded-2xl border border-stone-100 bg-stone-50 dark:border-stone-700 dark:bg-stone-800">
-            <img
-              src={resolvedImageUrl}
-              alt="Kuvan esikatselu"
-              className="h-52 w-full object-cover"
-            />
-          </div>
+        {imagePaths.length > 0 && (
+          <EntryImages
+            storagePaths={imagePaths}
+            date={formData.date}
+            onRemove={removeImageAt}
+          />
         )}
       </div>
 
@@ -325,10 +364,10 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
           disabled={isUploadingImage}
           className="w-full bg-orange-600 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isUploadingImage ? "Ladataan kuva..." : editingEntry ? "Tallenna muutokset" : "Tallenna päivä"}
+          {isUploadingImage ? "Ladataan kuvia..." : editingEntry ? "Tallenna muutokset" : "Tallenna päivä"}
         </button>
         {onCancelEdit && (
-          <button type="button" onClick={onCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
+          <button type="button" onClick={handleCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
             Peruuta
           </button>
         )}
