@@ -23,6 +23,7 @@ export interface DiaryEntry {
   user_id?: string;
   pet_id?: string;
   date: string;
+  created_at?: string;
   food: string;
   water: number;
   weight: number;

@@ -5,6 +5,16 @@ import { supabase } from "../supabaseClient"
 
 const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
 
+const formatEntryDate = (date: string) =>
+  new Date(date).toLocaleDateString("fi-FI", { day: "numeric", month: "long" })
+
+const formatEntryTime = (createdAt?: string) => {
+  if (!createdAt) return null
+  const parsed = new Date(createdAt)
+  if (Number.isNaN(parsed.getTime())) return null
+  return parsed.toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit" })
+}
+
 const EntryImage = ({ storagePath, date }: { storagePath: string; date: string }) => {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null)
 
@@ -64,7 +74,10 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
 
   return (
     <div className="space-y-6">
-      {entries.map((entry: DiaryEntry) => (
+      {entries.map((entry: DiaryEntry) => {
+        const entryTime = formatEntryTime(entry.created_at)
+
+        return (
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
             <div className="rounded-[2.5rem] border-2 border-orange-200 bg-white p-6 shadow-2xl dark:border-orange-400/50 dark:bg-stone-900 dark:shadow-stone-950/60">
@@ -73,9 +86,16 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
           ) : (
             <div className="rounded-[2.5rem] border border-stone-100 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
               <div className="flex justify-between items-center mb-4">
-                <h4 className="text-lg font-black text-stone-900 dark:text-stone-100">
-                  {new Date(entry.date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'long' })}
-                </h4>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h4 className="text-lg font-black text-stone-900 dark:text-stone-100">
+                    {formatEntryDate(entry.date)}
+                  </h4>
+                  {entryTime && (
+                    <span className="text-sm font-semibold text-stone-400 dark:text-stone-500">
+                      klo {entryTime}
+                    </span>
+                  )}
+                </div>
                 <div className="flex gap-2">
                   <button onClick={() => onEdit(entry.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-50 text-stone-400 transition-all hover:bg-orange-50 hover:text-orange-500 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-orange-900/30">✎</button>
                   <button onClick={() => onDelete(entry.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-50 text-stone-400 transition-all hover:bg-red-50 hover:text-red-500 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-red-900/30">×</button>
@@ -138,7 +158,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
             </div>
           )}
         </div>
-      ))}
+      )})}
     </div>
   )
 }
