@@ -17,3 +17,13 @@ export async function resolveStorageImageUrl(storagePath: string): Promise<strin
   const { data: publicData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(trimmedPath)
   return publicData.publicUrl || null
 }
+
+export async function removeStorageImagePaths(paths: string[]): Promise<void> {
+  const trimmedPaths = paths.map((path) => path.trim()).filter(Boolean)
+  if (trimmedPaths.length === 0) return
+
+  const { error } = await supabase.storage.from(IMAGE_BUCKET).remove(trimmedPaths)
+  if (error) {
+    console.error("Kuvien poisto storagesta epäonnistui:", error.message)
+  }
+}

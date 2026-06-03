@@ -1,9 +1,9 @@
-import { useState, type ChangeEvent, type FormEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { DiaryEntry } from "../types"
 import { supabase } from "../supabaseClient"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
-import { IMAGE_BUCKET } from "../utils/resolveStorageImageUrl"
+import { IMAGE_BUCKET, removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
 
 interface Props {
   onAdd?: (entry: DiaryEntry) => void | Promise<void>
@@ -39,9 +39,24 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
     }
   )
 
+  const initialImagePathsRef = useRef(getEntryImagePaths(editingEntry || {}))
+  const sessionUploadedPathsRef = useRef<string[]>([])
+
   const imagePaths = getEntryImagePaths(formData)
   const isUploadingImage = uploadingCount > 0
   const canAddMoreImages = imagePaths.length < MAX_ENTRY_IMAGES
+
+  const cleanupSessionUploads = () => {
+    const pendingPaths = [...sessionUploadedPathsRef.current]
+    sessionUploadedPathsRef.current = []
+    return removeStorageImagePaths(pendingPaths)
+  }
+
+  useEffect(() => {
+    return () => {
+      void cleanupSessionUploads()
+    }
+  }, [])
 
   const buildEntryPayload = (isUpdate = false): Partial<DiaryEntry> => {
     const { image_paths, image_path, ...rest } = formData
@@ -81,6 +96,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
 
     const uploadFiles = async () => {
       setUploadingCount((count) => count + filesToUpload.length)
+      const uploadedPaths: string[] = []
 
       try {
         const { data: userData, error: userError } = await supabase.auth.getUser()
@@ -88,7 +104,6 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
         if (!userData.user) throw new Error("Kirjaudu sisään ennen kuvan latausta.")
 
         const folder = imageFolder?.trim() || userData.user.id
-        const uploadedPaths: string[] = []
 
         for (const file of filesToUpload) {
           const fileExtension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")
@@ -115,11 +130,18 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
           uploadedPaths.push(path)
         }
 
+        sessionUploadedPathsRef.current.push(...uploadedPaths)
         setFormData((current) => ({
           ...current,
           image_paths: [...getEntryImagePaths(current), ...uploadedPaths].slice(0, MAX_ENTRY_IMAGES)
         }))
       } catch (err: any) {
+        if (uploadedPaths.length > 0) {
+          await removeStorageImagePaths(uploadedPaths)
+          sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter(
+            (path) => !uploadedPaths.includes(path)
+          )
+        }
         console.error("Kuvan lataus epäonnistui:", err?.message)
         setUploadError(err?.message || "Kuvan lataus epäonnistui.")
       } finally {
@@ -132,11 +154,27 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
   }
 
   const removeImageAt = (index: number) => {
+    const paths = getEntryImagePaths(formData)
+    const removedPath = paths[index]
+    if (!removedPath) return
+
+    const isSessionUpload = sessionUploadedPathsRef.current.includes(removedPath)
+
     setFormData((current) => ({
       ...current,
       image_paths: getEntryImagePaths(current).filter((_, pathIndex) => pathIndex !== index)
     }))
     setUploadError(null)
+
+    if (isSessionUpload) {
+      sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter((path) => path !== removedPath)
+      void removeStorageImagePaths([removedPath])
+    }
+  }
+
+  const handleCancelEdit = () => {
+    void cleanupSessionUploads()
+    onCancelEdit?.()
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -147,11 +185,18 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
     }
 
     const payload = buildEntryPayload(Boolean(editingEntry))
+    const savedPaths = getEntryImagePaths(payload)
+    const removedSavedPaths = initialImagePathsRef.current.filter((path) => !savedPaths.includes(path))
 
     if (editingEntry && onUpdate) {
       await onUpdate(payload as DiaryEntry)
+      if (removedSavedPaths.length > 0) {
+        await removeStorageImagePaths(removedSavedPaths)
+      }
+      sessionUploadedPathsRef.current = []
     } else if (onAdd) {
       await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
+      sessionUploadedPathsRef.current = []
       setFormData({
         ...formData,
         food: "",
@@ -322,7 +367,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
           {isUploadingImage ? "Ladataan kuvia..." : editingEntry ? "Tallenna muutokset" : "Tallenna päivä"}
         </button>
         {onCancelEdit && (
-          <button type="button" onClick={onCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
+          <button type="button" onClick={handleCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
             Peruuta
           </button>
         )}
