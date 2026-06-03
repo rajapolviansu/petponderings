@@ -2,6 +2,9 @@ import { supabase } from "../supabaseClient"
 
 export const IMAGE_BUCKET = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET?.trim() || "entry_images"
 
+const bucketIsPublicFlag = import.meta.env.VITE_SUPABASE_IMAGE_BUCKET_PUBLIC?.trim().toLowerCase()
+export const BUCKET_IS_PUBLIC = bucketIsPublicFlag === "true" || bucketIsPublicFlag === "1"
+
 export async function resolveStorageImageUrl(storagePath: string): Promise<string | null> {
   const trimmedPath = storagePath.trim()
   if (!trimmedPath) return null
@@ -12,6 +15,10 @@ export async function resolveStorageImageUrl(storagePath: string): Promise<strin
 
   if (!signedError && signedData?.signedUrl) {
     return signedData.signedUrl
+  }
+
+  if (!BUCKET_IS_PUBLIC) {
+    return null
   }
 
   const { data: publicData } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(trimmedPath)
