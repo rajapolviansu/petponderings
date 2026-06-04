@@ -8,7 +8,7 @@ import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
-import { supabase } from "./supabaseClient"
+import { getAuthRedirectUrl, supabase } from "./supabaseClient"
 import "./styles.css"
 
 type Theme = "light" | "dark"
@@ -39,15 +39,9 @@ const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
   )
 }
 
-const getAuthRedirectUrl = () => {
-  const redirectUrl = new URL(window.location.href)
-  redirectUrl.search = ""
-  redirectUrl.hash = ""
-  return redirectUrl.toString()
-}
-
 function App() {
   const [session, setSession] = useState<any>(null)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [pets, setPets] = useState<Pet[]>([])
   const [activePetId, setActivePetId] = useState<string | null>(null)
@@ -87,8 +81,11 @@ function App() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session)
+      if (event === "PASSWORD_RECOVERY") {
+        setPasswordRecovery(true)
+      }
     })
     return () => subscription.unsubscribe()
   }, [])
@@ -498,7 +495,16 @@ function App() {
     }
   }, [editingId])
 
-  if (!session) return <Login theme={theme} onToggleTheme={toggleTheme} />
+  if (!session || passwordRecovery) {
+    return (
+      <Login
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        passwordRecovery={passwordRecovery}
+        onPasswordRecoveryComplete={() => setPasswordRecovery(false)}
+      />
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">

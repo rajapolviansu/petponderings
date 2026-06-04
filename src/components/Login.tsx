@@ -1,26 +1,127 @@
-import { useState } from 'react'
-import { isSupabaseConfigured, supabase } from '../supabaseClient'
+import { useEffect, useState } from 'react'
+import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from '../supabaseClient'
 
 type Theme = "light" | "dark"
+type LoginView = "login" | "forgot" | "reset"
 
 interface LoginProps {
   theme: Theme
   onToggleTheme: () => void
+  passwordRecovery?: boolean
+  onPasswordRecoveryComplete?: () => void
 }
 
-export default function Login({ theme, onToggleTheme }: LoginProps) {
+export default function Login({
+  theme,
+  onToggleTheme,
+  passwordRecovery = false,
+  onPasswordRecoveryComplete,
+}: LoginProps) {
+  const [view, setView] = useState<LoginView>(passwordRecovery ? "reset" : "login")
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (passwordRecovery) {
+      setView("reset")
+    }
+  }, [passwordRecovery])
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setView("reset")
+        setNotice(null)
+        setError(null)
+      }
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const resetFeedback = () => {
+    setNotice(null)
+    setError(null)
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!isSupabaseConfigured) return
 
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) alert(error.message)
+    resetFeedback()
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+    if (signInError) setError(signInError.message)
     setLoading(false)
+  }
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!isSupabaseConfigured) return
+
+    setLoading(true)
+    resetFeedback()
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: getAuthRedirectUrl(),
+    })
+    if (resetError) {
+      setError(resetError.message)
+    } else {
+      setNotice(
+        "Palautuslinkki lähetettiin sähköpostiisi. Avaa linkki ja aseta uusi salasana."
+      )
+    }
+    setLoading(false)
+  }
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!isSupabaseConfigured) return
+
+    if (newPassword.length < 6) {
+      setError("Salasanan on oltava vähintään 6 merkkiä pitkä.")
+      return
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError("Salasanat eivät täsmää.")
+      return
+    }
+
+    setLoading(true)
+    resetFeedback()
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+    if (updateError) {
+      setError(updateError.message)
+      setLoading(false)
+      return
+    }
+
+    if (passwordRecovery) {
+      setNotice("Salasana vaihdettu onnistuneesti.")
+      onPasswordRecoveryComplete?.()
+    } else {
+      setNotice("Salasana vaihdettu. Voit nyt kirjautua sisään uudella salasanallasi.")
+      setView("login")
+    }
+    setNewPassword("")
+    setConfirmPassword("")
+    setLoading(false)
+  }
+
+  const switchToLogin = () => {
+    resetFeedback()
+    setView("login")
+    onPasswordRecoveryComplete?.()
+  }
+
+  const switchToForgot = () => {
+    resetFeedback()
+    setView("forgot")
   }
 
   return (
@@ -62,38 +163,154 @@ export default function Login({ theme, onToggleTheme }: LoginProps) {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-6">
-            <div className="space-y-1">
-              <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Sähköposti</label>
-              <input 
-                type="email" 
-                value={email} 
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nimi@esimerkki.com"
-                className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
-                required 
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Salasana</label>
-              <input 
-                type="password" 
-                value={password} 
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
-                required 
-              />
-            </div>
-
-            <button 
-              disabled={loading || !isSupabaseConfigured}
-              className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+          {notice && (
+            <div
+              role="status"
+              className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-[11px] font-bold leading-snug text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
             >
-              {loading ? 'HETKI...' : 'KIRJAUDU SISÄÄN'}
-            </button>
-          </form>
+              {notice}
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[11px] font-bold leading-snug text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+            >
+              {error}
+            </div>
+          )}
+
+          {view === "login" && (
+            <form onSubmit={handleLogin} className="space-y-6">
+              <div className="space-y-1">
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Sähköposti</label>
+                <input 
+                  type="email" 
+                  value={email} 
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nimi@esimerkki.com"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required 
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between pr-4">
+                  <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Salasana</label>
+                  <button
+                    type="button"
+                    onClick={switchToForgot}
+                    disabled={!isSupabaseConfigured}
+                    className="text-[10px] font-bold text-orange-600 transition hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-400 dark:hover:text-orange-300"
+                  >
+                    Unohditko salasanasi?
+                  </button>
+                </div>
+                <input 
+                  type="password" 
+                  value={password} 
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required 
+                />
+              </div>
+
+              <button 
+                disabled={loading || !isSupabaseConfigured}
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+              >
+                {loading ? 'HETKI...' : 'KIRJAUDU SISÄÄN'}
+              </button>
+            </form>
+          )}
+
+          {view === "forgot" && (
+            <form onSubmit={handleForgotPassword} className="space-y-6">
+              <p className="text-center text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                Syötä sähköpostiosoitteesi, niin lähetämme sinulle linkin salasanan vaihtamiseen.
+              </p>
+
+              <div className="space-y-1">
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Sähköposti</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nimi@esimerkki.com"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required
+                />
+              </div>
+
+              <button
+                disabled={loading || !isSupabaseConfigured}
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+              >
+                {loading ? "HETKI..." : "LÄHETÄ PALAUTUSLINKKI"}
+              </button>
+
+              <button
+                type="button"
+                onClick={switchToLogin}
+                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+              >
+                Takaisin kirjautumiseen
+              </button>
+            </form>
+          )}
+
+          {view === "reset" && (
+            <form onSubmit={handleResetPassword} className="space-y-6">
+              <p className="text-center text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                Aseta uusi salasana tilillesi.
+              </p>
+
+              <div className="space-y-1">
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Uusi salasana</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  minLength={6}
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Vahvista salasana</label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  minLength={6}
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required
+                />
+              </div>
+
+              <button
+                disabled={loading || !isSupabaseConfigured}
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+              >
+                {loading ? "HETKI..." : "VAIHDA SALASANA"}
+              </button>
+
+              {!passwordRecovery && (
+                <button
+                  type="button"
+                  onClick={switchToLogin}
+                  className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+                >
+                  Takaisin kirjautumiseen
+                </button>
+              )}
+            </form>
+          )}
 
           <footer className="mt-10 text-center">
             <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-300 dark:text-stone-500">
