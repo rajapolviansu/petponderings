@@ -758,7 +758,7 @@ function App() {
       )}
       {isEntryFormOpen && !editingId && activePetId && (
         <div
-          className="no-print fixed inset-0 z-40 flex items-end justify-center bg-stone-950/55 p-2 sm:p-4"
+          className="no-print fixed inset-0 z-40 flex items-end justify-center overflow-y-auto bg-stone-950/55 p-2 sm:p-4 lg:items-center lg:p-6"
           onClick={() => setIsEntryFormOpen(false)}
         >
           <section
