@@ -20,3 +20,10 @@ const supabaseKey = rawKey || PLACEHOLDER_KEY
 
 
 export const supabase = createClient(supabaseUrl, supabaseKey)
+
+export const getAuthRedirectUrl = () => {
+  const redirectUrl = new URL(window.location.href)
+  redirectUrl.search = ""
+  redirectUrl.hash = ""
+  return redirectUrl.toString()
+}
