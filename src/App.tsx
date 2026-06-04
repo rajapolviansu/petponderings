@@ -711,6 +711,16 @@ function App() {
           </button>
         </div>
       </nav>
+      {activeView === "diary" && (
+        <button
+          type="button"
+          onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
+          disabled={Boolean(editingId)}
+          className="no-print fixed bottom-6 left-1/2 z-30 hidden -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-black uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:block"
+        >
+          {editingId ? "Muokkaus käynnissä" : activePetId ? "Tee merkintä" : "Luo lemmikki"}
+        </button>
+      )}
       {isPetManagerOpen && (
         <div
           className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 p-3 pt-16 sm:p-6 sm:pt-20"
