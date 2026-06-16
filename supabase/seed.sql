@@ -2,6 +2,18 @@
 -- Runs automatically on `supabase start` (fresh) and `supabase db reset`.
 -- NOTE: this is for LOCAL development only and is never pushed to production.
 
+-- Ensure the API roles can use the public schema tables/functions.
+-- Hosted Supabase grants these automatically; the local stack does not grant
+-- DML on the tables created by this repo's migrations, which otherwise causes
+-- "permission denied for table ..." errors in the app. RLS still applies.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public
+  to anon, authenticated, service_role;
+grant usage, select on all sequences in schema public
+  to anon, authenticated, service_role;
+grant execute on all functions in schema public
+  to anon, authenticated, service_role;
+
 -- Storage bucket used for diary entry images.
 insert into storage.buckets (id, name, public)
 values ('entry_images', 'entry_images', false)
