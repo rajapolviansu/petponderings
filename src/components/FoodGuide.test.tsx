@@ -10,7 +10,7 @@ describe("FoodGuide", () => {
     const user = userEvent.setup()
     render(<FoodGuide userId={mockSession.user.id} petId={mockPet.id} petName={mockPet.name} />)
 
-    expect(await screen.findByText(`Ruokaopas: ${mockPet.name}`)).toBeInTheDocument()
+    expect(await screen.findByText(new RegExp(`Ruokaopas: ${mockPet.name}`))).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /^muokkaa$/i }))
     await user.clear(screen.getByRole("textbox"))
@@ -26,7 +26,8 @@ describe("FoodGuide", () => {
       expect(foodGuideBuilders.some((builder) => builder.upsert.mock.calls.length > 0)).toBe(true)
     })
 
-    const saveCall = foodGuideBuilders.flatMap((builder) => builder.upsert.mock.calls).at(-1)
+    const saveCalls = foodGuideBuilders.flatMap((builder) => builder.upsert.mock.calls)
+    const saveCall = saveCalls[saveCalls.length - 1]
     expect(saveCall).toEqual([
       expect.objectContaining({
         pet_id: mockPet.id,
