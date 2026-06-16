@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import App from "./App"
+import { supabase } from "./supabaseClient"
 import { mockPet } from "./test/createSupabaseMock"
 
 async function renderAuthenticatedApp() {
@@ -65,6 +66,24 @@ describe("App entry form modal", () => {
     await user.click(overlay)
     await waitFor(() => {
       expect(screen.queryByRole("heading", { name: /mitä lemmikille kuuluu/i })).not.toBeInTheDocument()
+    })
+  })
+
+  it("loads the food guide for the active pet", async () => {
+    await renderAuthenticatedApp()
+
+    await waitFor(() => {
+      expect(supabase.from).toHaveBeenCalledWith("food_guide")
+    })
+
+    const foodGuideBuilders = vi
+      .mocked(supabase.from)
+      .mock.results.filter((_, index) => vi.mocked(supabase.from).mock.calls[index][0] === "food_guide")
+      .map((result) => result.value as { eq: ReturnType<typeof vi.fn> })
+
+    expect(foodGuideBuilders.length).toBeGreaterThan(0)
+    foodGuideBuilders.forEach((builder) => {
+      expect(builder.eq).toHaveBeenCalledWith("pet_id", mockPet.id)
     })
   })
 })

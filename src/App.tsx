@@ -665,12 +665,12 @@ function App() {
             </section>
 
             <section className="no-print hidden lg:block">
-              <FoodGuide userId={session.user.id} />
+              <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} />
             </section>
           </div>
 
           <section className={`no-print ${activeView === "food-guide" ? "block" : "hidden"} lg:hidden`}>
-            <FoodGuide userId={session.user.id} />
+            <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} />
           </section>
         </main>
       </div>

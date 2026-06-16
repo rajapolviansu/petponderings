@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { supabase } from "../supabaseClient"
 
 interface FoodGuideRecord {
+  pet_id: string
   user_id: string
   content: string
   food_lists: unknown
@@ -10,9 +11,11 @@ interface FoodGuideRecord {
 
 interface Props {
   userId: string
+  petId: string | null
+  petName?: string | null
 }
 
-const DEFAULT_GUIDE = `Aamoksen ruokaopas
+const createDefaultGuide = (petName?: string | null) => `Ruokaopas: ${petName?.trim() || "lemmikki"}
 
 - Hyönteisiä 3-5 kertaa viikossa
 - Tuoretta salaattia päivittäin
@@ -160,7 +163,8 @@ const parseFoodLists = (value: unknown): FoodLists => {
   }
 }
 
-const FoodGuide = ({ userId }: Props) => {
+const FoodGuide = ({ userId, petId, petName }: Props) => {
+  const defaultGuide = createDefaultGuide(petName)
   const [guideText, setGuideText] = useState("")
   const [draftText, setDraftText] = useState("")
   const [foodLists, setFoodLists] = useState<FoodLists>(cloneFoodLists(DEFAULT_FOOD_DATA))
@@ -177,60 +181,101 @@ const FoodGuide = ({ userId }: Props) => {
     let isMounted = true
 
     const loadGuide = async () => {
+      if (!petId) {
+        setGuideText(defaultGuide)
+        setDraftText(defaultGuide)
+        setFoodLists(cloneFoodLists(DEFAULT_FOOD_DATA))
+        setFoodDraft(cloneFoodLists(DEFAULT_FOOD_DATA))
+        setUpdatedAt(null)
+        setIsEditing(false)
+        setIsFoodEditing(false)
+        setError(null)
+        setIsLoading(false)
+        return
+      }
+
       setIsLoading(true)
       setError(null)
 
       const { data, error: fetchError } = await supabase
         .from("food_guide")
-        .select("user_id, content, food_lists, updated_at")
-        .eq("user_id", userId)
+        .select("pet_id, user_id, content, food_lists, updated_at")
+        .eq("pet_id", petId)
         .maybeSingle<FoodGuideRecord>()
 
       if (!isMounted) return
 
       if (fetchError) {
         setError(fetchError.message || "Ruokaoppaan haku epäonnistui.")
-        setGuideText(DEFAULT_GUIDE)
-        setDraftText(DEFAULT_GUIDE)
+        setGuideText(defaultGuide)
+        setDraftText(defaultGuide)
         setFoodLists(cloneFoodLists(DEFAULT_FOOD_DATA))
         setFoodDraft(cloneFoodLists(DEFAULT_FOOD_DATA))
         setUpdatedAt(null)
+        setIsEditing(false)
+        setIsFoodEditing(false)
         setIsLoading(false)
         return
       }
 
-      const content = data?.content?.trim() ? data.content : DEFAULT_GUIDE
+      const content = data?.content?.trim() ? data.content : defaultGuide
       const parsedFoodLists = parseFoodLists(data?.food_lists)
       setGuideText(content)
       setDraftText(content)
       setFoodLists(parsedFoodLists)
       setFoodDraft(cloneFoodLists(parsedFoodLists))
       setUpdatedAt(data?.updated_at || null)
+      setIsEditing(false)
+      setIsFoodEditing(false)
       setIsLoading(false)
     }
 
     void loadGuide()
 
+    if (!petId) {
+      return () => {
+        isMounted = false
+      }
+    }
+
+    const foodGuideChannel = supabase
+      .channel(`food-guide:${petId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "food_guide", filter: `pet_id=eq.${petId}` },
+        () => {
+          void loadGuide()
+        }
+      )
+      .subscribe()
+
     return () => {
       isMounted = false
+      void supabase.removeChannel(foodGuideChannel)
     }
-  }, [userId])
+  }, [defaultGuide, petId])
 
   const handleSave = async () => {
+    if (!petId) {
+      setError("Valitse lemmikki ennen ruokaoppaan tallentamista.")
+      return
+    }
+
     setIsSaving(true)
     setError(null)
 
-    const payloadText = draftText.trim() ? draftText : DEFAULT_GUIDE
+    const payloadText = draftText.trim() ? draftText : defaultGuide
     const now = new Date().toISOString()
 
     const { error: saveError } = await supabase.from("food_guide").upsert(
       {
+        pet_id: petId,
         user_id: userId,
         content: payloadText,
         food_lists: foodLists,
         updated_at: now
       },
-      { onConflict: "user_id" }
+      { onConflict: "pet_id" }
     )
 
     if (saveError) {
@@ -281,6 +326,11 @@ const FoodGuide = ({ userId }: Props) => {
   }
 
   const handleFoodSave = async () => {
+    if (!petId) {
+      setError("Valitse lemmikki ennen ruokalistojen tallentamista.")
+      return
+    }
+
     setIsFoodSaving(true)
     setError(null)
 
@@ -299,12 +349,13 @@ const FoodGuide = ({ userId }: Props) => {
     const now = new Date().toISOString()
     const { error: saveError } = await supabase.from("food_guide").upsert(
       {
+        pet_id: petId,
         user_id: userId,
-        content: guideText || DEFAULT_GUIDE,
+        content: guideText || defaultGuide,
         food_lists: sanitized,
         updated_at: now
       },
-      { onConflict: "user_id" }
+      { onConflict: "pet_id" }
     )
 
     if (saveError) {
@@ -330,20 +381,31 @@ const FoodGuide = ({ userId }: Props) => {
       })
     : null
 
+  if (!petId) {
+    return (
+      <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
+        <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">Ruokaopas</h3>
+        <p className="mt-2 rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-300">
+          Valitse tai luo lemmikki, jotta voit avata sen omistajien yhteisen ruokaoppaan.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">Ruokaopas</h3>
           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            Muokkaa ruokintaohjetta suoraan sovelluksessa.
+            Muokkaa valitun lemmikin ruokintaohjetta. Kaikki omistajat näkevät muutokset.
           </p>
         </div>
         {!isEditing ? (
           <button
             type="button"
             onClick={() => {
-              setDraftText(guideText || DEFAULT_GUIDE)
+              setDraftText(guideText || defaultGuide)
               setIsEditing(true)
             }}
             className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
@@ -354,7 +416,7 @@ const FoodGuide = ({ userId }: Props) => {
           <button
             type="button"
             onClick={() => {
-              setDraftText(guideText || DEFAULT_GUIDE)
+              setDraftText(guideText || defaultGuide)
               setIsEditing(false)
               setError(null)
             }}
@@ -387,7 +449,7 @@ const FoodGuide = ({ userId }: Props) => {
         </div>
       ) : (
         <div className="rounded-2xl border border-stone-100 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-800">
-          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-stone-700 dark:text-stone-100">{guideText || DEFAULT_GUIDE}</pre>
+          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-stone-700 dark:text-stone-100">{guideText || defaultGuide}</pre>
         </div>
       )}
 
