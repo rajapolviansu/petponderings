@@ -2,11 +2,18 @@ import { useEffect, useState } from "react"
 import { supabase } from "../supabaseClient"
 
 interface FoodGuideRecord {
-  pet_id: string
+  pet_id?: string
   user_id: string
   content: string
   food_lists: unknown
   updated_at: string
+}
+
+type FoodGuideSchemaMode = "pet" | "user"
+
+interface FoodGuideError {
+  code?: string
+  message?: string
 }
 
 interface Props {
@@ -23,6 +30,16 @@ const createDefaultGuide = (petName?: string | null) => `Ruokaopas: ${petName?.t
 - Vitamiinit 1 kerran viikossa
 
 Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
+
+const isMissingPetScopedFoodGuideColumn = (error: FoodGuideError | null | undefined) => {
+  const message = error?.message?.toLowerCase() ?? ""
+  const code = error?.code?.toLowerCase() ?? ""
+
+  return (
+    message.includes("pet_id") &&
+    (message.includes("food_guide") || message.includes("schema cache") || code === "42703" || code === "pgrst204")
+  )
+}
 
 interface FoodItem {
   id: string
@@ -175,12 +192,14 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
   const [isFoodSaving, setIsFoodSaving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isFoodEditing, setIsFoodEditing] = useState(false)
+  const [foodGuideSchemaMode, setFoodGuideSchemaMode] = useState<FoodGuideSchemaMode>("pet")
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let isMounted = true
+    let foodGuideChannel: ReturnType<typeof supabase.channel> | null = null
 
-    const loadGuide = async () => {
+    const loadGuide = async (): Promise<FoodGuideSchemaMode | null> => {
       if (!petId) {
         setGuideText(defaultGuide)
         setDraftText(defaultGuide)
@@ -189,21 +208,37 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
         setUpdatedAt(null)
         setIsEditing(false)
         setIsFoodEditing(false)
+        setFoodGuideSchemaMode("pet")
         setError(null)
         setIsLoading(false)
-        return
+        return null
       }
 
       setIsLoading(true)
       setError(null)
 
-      const { data, error: fetchError } = await supabase
+      let schemaMode: FoodGuideSchemaMode = "pet"
+      let { data, error: fetchError } = await supabase
         .from("food_guide")
         .select("pet_id, user_id, content, food_lists, updated_at")
         .eq("pet_id", petId)
         .maybeSingle<FoodGuideRecord>()
 
-      if (!isMounted) return
+      if (!isMounted) return null
+
+      if (fetchError && isMissingPetScopedFoodGuideColumn(fetchError)) {
+        schemaMode = "user"
+        const legacyResponse = await supabase
+          .from("food_guide")
+          .select("user_id, content, food_lists, updated_at")
+          .eq("user_id", userId)
+          .maybeSingle<FoodGuideRecord>()
+
+        if (!isMounted) return null
+
+        data = legacyResponse.data
+        fetchError = legacyResponse.error
+      }
 
       if (fetchError) {
         setError(fetchError.message || "Ruokaoppaan haku epäonnistui.")
@@ -215,11 +250,12 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
         setIsEditing(false)
         setIsFoodEditing(false)
         setIsLoading(false)
-        return
+        return null
       }
 
       const content = data?.content?.trim() ? data.content : defaultGuide
       const parsedFoodLists = parseFoodLists(data?.food_lists)
+      setFoodGuideSchemaMode(schemaMode)
       setGuideText(content)
       setDraftText(content)
       setFoodLists(parsedFoodLists)
@@ -228,32 +264,70 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
       setIsEditing(false)
       setIsFoodEditing(false)
       setIsLoading(false)
+      return schemaMode
     }
 
-    void loadGuide()
-
     if (!petId) {
+      void loadGuide()
       return () => {
         isMounted = false
       }
     }
 
-    const foodGuideChannel = supabase
-      .channel(`food-guide:${petId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "food_guide", filter: `pet_id=eq.${petId}` },
-        () => {
+    void loadGuide().then((schemaMode) => {
+      if (!isMounted || !schemaMode) return
+
+      const filter = schemaMode === "pet" ? `pet_id=eq.${petId}` : `user_id=eq.${userId}`
+      foodGuideChannel = supabase
+        .channel(`food-guide:${schemaMode}:${schemaMode === "pet" ? petId : userId}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "food_guide", filter }, () => {
           void loadGuide()
-        }
-      )
-      .subscribe()
+        })
+        .subscribe()
+    })
 
     return () => {
       isMounted = false
-      void supabase.removeChannel(foodGuideChannel)
+      if (foodGuideChannel) {
+        void supabase.removeChannel(foodGuideChannel)
+      }
     }
-  }, [defaultGuide, petId])
+  }, [defaultGuide, petId, userId])
+
+  const saveLegacyFoodGuide = (content: string, lists: FoodLists, updatedAtIso: string) =>
+    supabase.from("food_guide").upsert(
+      {
+        user_id: userId,
+        content,
+        food_lists: lists,
+        updated_at: updatedAtIso
+      },
+      { onConflict: "user_id" }
+    )
+
+  const saveFoodGuide = async (activePetId: string, content: string, lists: FoodLists, updatedAtIso: string) => {
+    if (foodGuideSchemaMode === "user") {
+      return saveLegacyFoodGuide(content, lists, updatedAtIso)
+    }
+
+    const response = await supabase.from("food_guide").upsert(
+      {
+        pet_id: activePetId,
+        user_id: userId,
+        content,
+        food_lists: lists,
+        updated_at: updatedAtIso
+      },
+      { onConflict: "pet_id" }
+    )
+
+    if (response.error && isMissingPetScopedFoodGuideColumn(response.error)) {
+      setFoodGuideSchemaMode("user")
+      return saveLegacyFoodGuide(content, lists, updatedAtIso)
+    }
+
+    return response
+  }
 
   const handleSave = async () => {
     if (!petId) {
@@ -267,16 +341,7 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
     const payloadText = draftText.trim() ? draftText : defaultGuide
     const now = new Date().toISOString()
 
-    const { error: saveError } = await supabase.from("food_guide").upsert(
-      {
-        pet_id: petId,
-        user_id: userId,
-        content: payloadText,
-        food_lists: foodLists,
-        updated_at: now
-      },
-      { onConflict: "pet_id" }
-    )
+    const { error: saveError } = await saveFoodGuide(petId, payloadText, foodLists, now)
 
     if (saveError) {
       setError(saveError.message || "Ruokaoppaan tallennus epäonnistui.")
@@ -347,16 +412,7 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
     }
 
     const now = new Date().toISOString()
-    const { error: saveError } = await supabase.from("food_guide").upsert(
-      {
-        pet_id: petId,
-        user_id: userId,
-        content: guideText || defaultGuide,
-        food_lists: sanitized,
-        updated_at: now
-      },
-      { onConflict: "pet_id" }
-    )
+    const { error: saveError } = await saveFoodGuide(petId, guideText || defaultGuide, sanitized, now)
 
     if (saveError) {
       setError(saveError.message || "Ruokalistojen tallennus epäonnistui.")
