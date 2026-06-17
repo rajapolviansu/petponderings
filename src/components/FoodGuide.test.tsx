@@ -79,7 +79,7 @@ describe("FoodGuide", () => {
       }
 
       return createTestQueryBuilder([])
-    }) as typeof supabase.from)
+    }) as unknown as typeof supabase.from)
 
     render(<FoodGuide userId={mockSession.user.id} petId={mockPet.id} petName={mockPet.name} />)
 
