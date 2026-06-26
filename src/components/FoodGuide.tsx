@@ -2,14 +2,12 @@ import { useEffect, useState } from "react"
 import { supabase } from "../supabaseClient"
 
 interface FoodGuideRecord {
-  pet_id?: string
+  pet_id: string
   user_id: string
   content: string
   food_lists: unknown
   updated_at: string
 }
-
-type FoodGuideSchemaMode = "pet" | "user"
 
 interface FoodGuideError {
   code?: string
@@ -30,16 +28,6 @@ const createDefaultGuide = (petName?: string | null) => `Ruokaopas: ${petName?.t
 - Vitamiinit 1 kerran viikossa
 
 Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
-
-const isMissingPetScopedFoodGuideColumn = (error: FoodGuideError | null | undefined) => {
-  const message = error?.message?.toLowerCase() ?? ""
-  const code = error?.code?.toLowerCase() ?? ""
-
-  return (
-    message.includes("pet_id") &&
-    (message.includes("food_guide") || message.includes("schema cache") || code === "42703" || code === "pgrst204")
-  )
-}
 
 interface FoodItem {
   id: string
@@ -94,7 +82,7 @@ const CATEGORY_META: Record<
   },
   danger: {
     title: "Vältä",
-    emoji: "⛔",
+    emoji: "⚠️",
     cardClass: "border-rose-200 bg-rose-50/60",
     badgeClass: "bg-rose-100 text-rose-800",
     darkCardClass: "dark:border-rose-800/70 dark:bg-rose-950/35",
@@ -192,14 +180,13 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
   const [isFoodSaving, setIsFoodSaving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isFoodEditing, setIsFoodEditing] = useState(false)
-  const [foodGuideSchemaMode, setFoodGuideSchemaMode] = useState<FoodGuideSchemaMode>("pet")
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let isMounted = true
     let foodGuideChannel: ReturnType<typeof supabase.channel> | null = null
 
-    const loadGuide = async (): Promise<FoodGuideSchemaMode | null> => {
+    const loadGuide = async () => {
       if (!petId) {
         setGuideText(defaultGuide)
         setDraftText(defaultGuide)
@@ -208,40 +195,42 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
         setUpdatedAt(null)
         setIsEditing(false)
         setIsFoodEditing(false)
-        setFoodGuideSchemaMode("pet")
         setError(null)
         setIsLoading(false)
-        return null
+        return
       }
 
       setIsLoading(true)
       setError(null)
 
-      let schemaMode: FoodGuideSchemaMode = "pet"
-      let { data, error: fetchError } = await supabase
-        .from("food_guide")
-        .select("pet_id, user_id, content, food_lists, updated_at")
-        .eq("pet_id", petId)
-        .maybeSingle<FoodGuideRecord>()
-
-      if (!isMounted) return null
-
-      if (fetchError && isMissingPetScopedFoodGuideColumn(fetchError)) {
-        schemaMode = "user"
-        const legacyResponse = await supabase
+      try {
+        const { data, error: fetchError } = await supabase
           .from("food_guide")
-          .select("user_id, content, food_lists, updated_at")
-          .eq("user_id", userId)
+          .select("pet_id, user_id, content, food_lists, updated_at")
+          .eq("pet_id", petId)
           .maybeSingle<FoodGuideRecord>()
 
-        if (!isMounted) return null
+        if (!isMounted) return
 
-        data = legacyResponse.data
-        fetchError = legacyResponse.error
-      }
+        if (fetchError) {
+          throw fetchError
+        }
 
-      if (fetchError) {
-        setError(fetchError.message || "Ruokaoppaan haku epäonnistui.")
+        const content = data?.content?.trim() ? data.content : defaultGuide
+        const parsedFoodLists = parseFoodLists(data?.food_lists)
+        
+        setGuideText(content)
+        setDraftText(content)
+        setFoodLists(parsedFoodLists)
+        setFoodDraft(cloneFoodLists(parsedFoodLists))
+        setUpdatedAt(data?.updated_at || null)
+        setIsEditing(false)
+        setIsFoodEditing(false)
+        setIsLoading(false)
+      } catch (err: any) {
+        if (!isMounted) return
+        
+        setError(err.message || "Ruokaoppaan haku epäonnistui.")
         setGuideText(defaultGuide)
         setDraftText(defaultGuide)
         setFoodLists(cloneFoodLists(DEFAULT_FOOD_DATA))
@@ -250,21 +239,7 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
         setIsEditing(false)
         setIsFoodEditing(false)
         setIsLoading(false)
-        return null
       }
-
-      const content = data?.content?.trim() ? data.content : defaultGuide
-      const parsedFoodLists = parseFoodLists(data?.food_lists)
-      setFoodGuideSchemaMode(schemaMode)
-      setGuideText(content)
-      setDraftText(content)
-      setFoodLists(parsedFoodLists)
-      setFoodDraft(cloneFoodLists(parsedFoodLists))
-      setUpdatedAt(data?.updated_at || null)
-      setIsEditing(false)
-      setIsFoodEditing(false)
-      setIsLoading(false)
-      return schemaMode
     }
 
     if (!petId) {
@@ -274,17 +249,19 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
       }
     }
 
-    void loadGuide().then((schemaMode) => {
-      if (!isMounted || !schemaMode) return
+    void loadGuide()
 
-      const filter = schemaMode === "pet" ? `pet_id=eq.${petId}` : `user_id=eq.${userId}`
-      foodGuideChannel = supabase
-        .channel(`food-guide:${schemaMode}:${schemaMode === "pet" ? petId : userId}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "food_guide", filter }, () => {
+    // Set up realtime subscription for food guide changes
+    foodGuideChannel = supabase
+      .channel(`food-guide:${petId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "food_guide", filter: `pet_id=eq.${petId}` },
+        () => {
           void loadGuide()
-        })
-        .subscribe()
-    })
+        }
+      )
+      .subscribe()
 
     return () => {
       isMounted = false
@@ -294,23 +271,8 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
     }
   }, [defaultGuide, petId, userId])
 
-  const saveLegacyFoodGuide = (content: string, lists: FoodLists, updatedAtIso: string) =>
-    supabase.from("food_guide").upsert(
-      {
-        user_id: userId,
-        content,
-        food_lists: lists,
-        updated_at: updatedAtIso
-      },
-      { onConflict: "user_id" }
-    )
-
   const saveFoodGuide = async (activePetId: string, content: string, lists: FoodLists, updatedAtIso: string) => {
-    if (foodGuideSchemaMode === "user") {
-      return saveLegacyFoodGuide(content, lists, updatedAtIso)
-    }
-
-    const response = await supabase.from("food_guide").upsert(
+    const { error } = await supabase.from("food_guide").upsert(
       {
         pet_id: activePetId,
         user_id: userId,
@@ -320,13 +282,7 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
       },
       { onConflict: "pet_id" }
     )
-
-    if (response.error && isMissingPetScopedFoodGuideColumn(response.error)) {
-      setFoodGuideSchemaMode("user")
-      return saveLegacyFoodGuide(content, lists, updatedAtIso)
-    }
-
-    return response
+    return error
   }
 
   const handleSave = async () => {
@@ -341,7 +297,7 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
     const payloadText = draftText.trim() ? draftText : defaultGuide
     const now = new Date().toISOString()
 
-    const { error: saveError } = await saveFoodGuide(petId, payloadText, foodLists, now)
+    const saveError = await saveFoodGuide(petId, payloadText, foodLists, now)
 
     if (saveError) {
       setError(saveError.message || "Ruokaoppaan tallennus epäonnistui.")
@@ -412,7 +368,7 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
     }
 
     const now = new Date().toISOString()
-    const { error: saveError } = await saveFoodGuide(petId, guideText || defaultGuide, sanitized, now)
+    const saveError = await saveFoodGuide(petId, guideText || defaultGuide, sanitized, now)
 
     if (saveError) {
       setError(saveError.message || "Ruokalistojen tallennus epäonnistui.")
@@ -454,7 +410,7 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
         <div>
           <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">Ruokaopas</h3>
           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            Muokkaa valitun lemmikin ruokintaohjetta. Kaikki omistajat näkevät muutokset.
+            Muokkaa valitun lemmikin ruokintaohjetta. Kaikki omistajat näkevät muutokset reaaliajassa.
           </p>
         </div>
         {!isEditing ? (
