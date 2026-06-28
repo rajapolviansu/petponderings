@@ -1,6 +1,17 @@
 -- Add species column to pets table
 alter table public.pets add column if not exists species text not null default 'lizard';
 
+update public.pets
+set species = lower(trim(species))
+where species is not null;
+
+alter table public.pets add constraint pets_species_allowed check (
+  species in ('lizard', 'cat', 'dog', 'parrot', 'snake', 'rat', 'hamster', 'other')
+);
+
+-- Drop the old create_pet_with_memberships overload before recreating the new signature.
+drop function if exists public.create_pet_with_memberships(uuid, text, uuid, text, text[], timestamptz);
+
 -- Update create_pet_with_memberships RPC to include species
 create or replace function public.create_pet_with_memberships(
   pet_id uuid,
@@ -18,6 +29,7 @@ set search_path = public
 as $$
 declare
   normalized_owner_email text := nullif(lower(trim(coalesce(create_pet_with_memberships.owner_email, ''))), '');
+  normalized_species text := lower(trim(coalesce(create_pet_with_memberships.species, 'lizard')));
 begin
   if auth.uid() is null or auth.uid() <> create_pet_with_memberships.user_id then
     raise exception 'Cannot create a pet for another user.';
@@ -31,11 +43,15 @@ begin
     raise exception 'Pet name is required.';
   end if;
 
+  if normalized_species not in ('lizard', 'cat', 'dog', 'parrot', 'snake', 'rat', 'hamster', 'other') then
+    raise exception 'Invalid pet species. Allowed values are lizard, cat, dog, parrot, snake, rat, hamster, other.';
+  end if;
+
   insert into public.pets (id, name, species, created_by)
   values (
     create_pet_with_memberships.pet_id,
     trim(create_pet_with_memberships.name),
-    coalesce(create_pet_with_memberships.species, 'lizard'),
+    normalized_species,
     create_pet_with_memberships.user_id
   );
 
