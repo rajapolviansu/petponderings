@@ -158,7 +158,17 @@ Tarvitset Dockerin ja [Supabase CLI:n](https://supabase.com/docs/guides/local-de
 npm install
 ```
 
-#### 2) Käynnistä paikallinen Supabase-pino
+#### 2) Asenna Supabase CLI globaalisti
+
+```bash
+npm install -g supabase
+```
+
+#### 3) Käynnistä Docker Desktop
+
+Varmista, että Docker Desktop on käynnissä ennen kuin jatkat.
+
+#### 4) Käynnistä paikallinen Supabase-pino
 
 ```bash
 supabase start
@@ -168,17 +178,17 @@ API: `http://127.0.0.1:54321` · Studio: `http://127.0.0.1:54323` · DB: portti 
 
 `supabase start` ajaa migraatiot ja `supabase/seed.sql`-tiedoston automaattisesti.
 
-#### 3) Luo `.env` paikallisilla avaimilla
+#### 5) Luo `.env` paikallisilla avaimilla
 
 ```env
 VITE_SUPABASE_URL=http://127.0.0.1:54321
-VITE_SUPABASE_ANON_KEY=YOUR_ANON_KEY
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
 VITE_SUPABASE_IMAGE_BUCKET=entry_images
 ```
 
 Paikalliset avaimet ovat deterministisiä. Tarkista ne tarvittaessa komennolla `supabase status`. Käynnistä `npm run dev` uudelleen `.env`-muutosten jälkeen (Vite lukee ympäristömuuttujat vain käynnistyksessä).
 
-#### 4) Käynnistä kehityspalvelin
+#### 6) Käynnistä kehityspalvelin
 
 ```bash
 npm run dev -- --host 127.0.0.1 --port 5173
@@ -198,6 +208,13 @@ supabase db reset
 ```
 
 > **Huom.** `supabase/seed.sql` on vain paikalliseen kehitykseen. Se myöntää `anon`/`authenticated`-rooleille tarvittavat oikeudet (hosted Supabase tekee tämän automaattisesti), luo `entry_images`-bucketin ja testikäyttäjän.
+
+#### 7) Vianmääritys
+
+- Jos `supabase` komentoa ei tunnisteta, varmista että Supabase CLI on asennettu globaalisti.
+- Jos Docker ei vastaa, käynnistä Docker Desktop ja yritä uudelleen.
+- Jos portti `54321` tai `54323` on varattu, vapauta portti tai käytä eri porttia.
+- Jos migraatiot eivät ajaudu, tarkista että `supabase/migrations/` -kansiossa on kaikki tarvittavat migraatiotiedostot.
 
 ---
 
@@ -448,6 +465,57 @@ docker run --rm -p 8080:80 agama-tracker
 
 ---
 
+## 📞 Tuki ja vianmääritys
+
+### Yleisiä ongelmia ja ratkaisuja
+
+1. **`supabase` komentoa ei tunnisteta**
+   - Ratkaisu: Asenna Supabase CLI globaalisti:
+     ```bash
+     npm install -g supabase
+     ```
+   - Varmista, että Node.js ja npm ovat asennettuna.
+
+2. **Docker ei vastaa**
+   - Ratkaisu: Varmista, että Docker Desktop on käynnissä.
+   - Käynnistä Docker Desktop ja yritä uudelleen.
+
+3. **Portti `54321` tai `54323` on varattu**
+   - Ratkaisu: Vapauta portti tai käytä eri porttia.
+   - Tarkista, että mikään muu sovellus ei käytä näitä portteja.
+
+4. **Migraatiot eivät ajaudu**
+   - Ratkaisu: Tarkista, että `supabase/migrations/` -kansiossa on kaikki tarvittavat migraatiotiedostot.
+   - Aja `supabase db reset` tyhjentääksesi tietokannan ja ajaaksesi migraatiot uudelleen.
+
+5. **Kuvat eivät lataudu**
+   - Ratkaisu: Tarkista, että `VITE_SUPABASE_IMAGE_BUCKET` on asetettu oikein `.env`-tiedostossa.
+   - Varmista, että bucket on olemassa Supabase Studio -käyttöliittymässä.
+
+### Hyödyllisiä komentoja
+
+- **Tarkista Supabase-pinon tila**:
+  ```bash
+  supabase status
+  ```
+
+- **Lopeta Supabase-pino**:
+  ```bash
+  supabase stop
+  ```
+
+- **Poista Supabase-kontit**:
+  ```bash
+  supabase stop --remove-orphans
+  ```
+
+- **Avaa Supabase Studio**:
+  ```bash
+  supabase studio
+  ```
+
+---
+
 ## 💚 Pieni liskomainen muistilista
 
 - Pidä `.env` kunnossa ennen devin käynnistystä.
@@ -455,4 +523,10 @@ docker run --rm -p 8080:80 agama-tracker
 - Paikallisessa kehityksessä käytä `supabase db reset` puhtaaseen tilaan.
 - Varmista Storage-policyt ennen kuvalatauksia.
 - Jos jokin tuntuu kylmältä ja hitaalta, tarkista ensin RLS ja bucketin nimi.
+
+---
+
+## 📜 Lisenssi
+
+Tämä projekti on lisensoitu [MIT-lisenssillä](LICENSE).
 
