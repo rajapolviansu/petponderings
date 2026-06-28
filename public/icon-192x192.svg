@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4ade80;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#16a34a;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="24" fill="url(#grad)"/>
+  <circle cx="96" cy="80" r="28" fill="white" opacity="0.9"/>
+  <path d="M70 80 Q76 72 82 74 Q88 76 94 80 Q100 84 106 82 Q112 80 118 80 Q118 90 110 94 Q102 98 96 98 Q90 98 84 94 Q76 90 70 80 Z" fill="white" opacity="0.9"/>
+  <circle cx="82" cy="78" r="3" fill="#1f2937"/>
+  <circle cx="106" cy="78" r="3" fill="#1f2937"/>
+  <path d="M88 84 Q90 86 94 84" stroke="#1f2937" stroke-width="2" fill="none"/>
+  <text x="96" y="140" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">Aamos</text>
+  <text x="96" y="156" font-family="Arial, sans-serif" font-size="10" fill="white" text-anchor="middle" opacity="0.8">Agama Tracker</text>
+</svg>

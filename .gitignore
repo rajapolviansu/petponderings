@@ -17,3 +17,6 @@ credentials/
 .DS_Store
 Thumbs.db
 *.log
+
+# PWA ikonit (generoitu automaattisesti)
+/public/icon-*.png
