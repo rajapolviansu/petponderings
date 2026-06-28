@@ -1,6 +1,7 @@
 export interface Pet {
   id: string;
   name: string;
+  species: string;
   created_by: string;
   created_at: string;
   updated_at: string;

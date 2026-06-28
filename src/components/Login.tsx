@@ -145,10 +145,10 @@ export default function Login({
           
           <header className="flex flex-col items-center mb-10">
             <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] shadow-xl shadow-orange-200 flex items-center justify-center text-4xl mb-4 transform -rotate-6">
-              🦎
+              🐾
             </div>
-            <h1 className="text-3xl font-black text-stone-900 tracking-tight dark:text-white">Aamos</h1>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-300">Parta-agaman päiväkirja</p>
+            <h1 className="text-3xl font-black text-stone-900 tracking-tight dark:text-white">Pet Ponderings</h1>
+            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-300">Kaikkien lemmikkien päiväkirja</p>
           </header>
 
           {!isSupabaseConfigured && (
@@ -314,7 +314,7 @@ export default function Login({
 
           <footer className="mt-10 text-center">
             <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-300 dark:text-stone-500">
-              Aamos v2.1 • 2026
+              Pet Ponderings • 2026
             </p>
           </footer>
         </div>

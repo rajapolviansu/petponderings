@@ -39,6 +39,17 @@ const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
   )
 }
 
+const SPECIES_OPTIONS = [
+  { value: "lizard", label: "Lisko", icon: "🦎" },
+  { value: "cat", label: "Kissa", icon: "🐱" },
+  { value: "dog", label: "Koira", icon: "🐶" },
+  { value: "parrot", label: "Papukaija", icon: "🦜" },
+  { value: "snake", label: "Käärme", icon: "🐍" },
+  { value: "rat", label: "Rotta", icon: "🐀" },
+  { value: "hamster", label: "Hamsteri", icon: "🐹" },
+  { value: "other", label: "Muu", icon: "🐾" }
+]
+
 function App() {
   const [session, setSession] = useState<any>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
@@ -239,7 +250,7 @@ function App() {
     }
   }
 
-  const createPet = async (name: string, memberEmails: string[]) => {
+  const createPet = async (name: string, species: string, memberEmails: string[]) => {
     const userId = session?.user?.id
     if (!userId) {
       alert("Sessio vanhentui. Kirjaudu uudelleen.")
@@ -259,6 +270,7 @@ function App() {
       const { error: createPetError } = await supabase.rpc("create_pet_with_memberships", {
         pet_id: petId,
         name,
+        species,
         user_id: userId,
         owner_email: currentUserEmail,
         member_emails: invitedEmails,
@@ -294,8 +306,8 @@ function App() {
     setIsPetManagerOpen(false)
   }
 
-  const createPetAndClose = async (name: string, memberEmails: string[]) => {
-    const wasCreated = await createPet(name, memberEmails)
+  const createPetAndClose = async (name: string, species: string, memberEmails: string[]) => {
+    const wasCreated = await createPet(name, species, memberEmails)
     if (wasCreated) setIsPetManagerOpen(false)
     return wasCreated
   }
@@ -537,10 +549,10 @@ function App() {
           </button>
           
           <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
-            🦎
+            {SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon || "🐾"}
           </div>
           <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
-            {activePet?.name || "Aamos"}
+            {activePet?.name || "Pet Ponderings"}
           </h1>
           <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-3 dark:text-stone-300">
             {session.user.email}
@@ -551,7 +563,7 @@ function App() {
           <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             {/* STATS-KORTIT */}
             <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <Stats entries={entries} />
+              <Stats entries={entries} petSpecies={activePet?.species} />
             </section>
 
             {/* FILTTERIT */}
@@ -609,6 +621,7 @@ function App() {
                   onDelete={deleteEntry}
                   onUpdate={updateEntry}
                   imageFolder={activePetId || undefined}
+                  petSpecies={activePet?.species}
                 />
               </div>
             </section>
@@ -665,12 +678,12 @@ function App() {
             </section>
 
             <section className="no-print hidden lg:block">
-              <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} />
+              <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
             </section>
           </div>
 
           <section className={`no-print ${activeView === "food-guide" ? "block" : "hidden"} lg:hidden`}>
-            <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} />
+            <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
           </section>
         </main>
       </div>
@@ -679,8 +692,9 @@ function App() {
           entries={reportEntries}
           dateFrom={reportFrom}
           dateTo={reportTo}
-          petName={activePet?.name || "Aamos Loki"}
+          petName={activePet?.name || "Pet Ponderings"}
           ownerEmail={session.user.email}
+          petSpecies={activePet?.species}
         />
       </section>
       <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95">
@@ -783,7 +797,7 @@ function App() {
                 Sulje
               </button>
             </div>
-            <EntryForm onAdd={addEntry} imageFolder={activePetId} />
+            <EntryForm onAdd={addEntry} imageFolder={activePetId} petSpecies={activePet?.species} />
           </section>
         </div>
       )}
@@ -794,8 +808,9 @@ function App() {
               entries={reportEntries}
               dateFrom={reportFrom}
               dateTo={reportTo}
-              petName={activePet?.name || "Aamos Loki"}
+              petName={activePet?.name || "Pet Ponderings"}
               ownerEmail={session.user.email}
+              petSpecies={activePet?.species}
             />
           </section>,
           reportPreviewContainer

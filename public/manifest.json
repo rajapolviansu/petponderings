@@ -1,7 +1,7 @@
 {
-  "name": "Aamos - Agama Tracker",
-  "short_name": "Aamos",
-  "description": "Liskomaisen sulava päiväkirja parta-agamalle: syöminen, juominen, paino, pituus, lepo ja hoitotapahtumat samassa näkymässä.",
+  "name": "Pet Ponderings - Lemmikkipäiväkirja",
+  "short_name": "PetPonder",
+  "description": "Sulava päiväkirja kaikille lemmikeillesi: syöminen, juominen, paino, pituus, lepo ja hoitotapahtumat samassa näkymässä.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
