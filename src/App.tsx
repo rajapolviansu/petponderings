@@ -114,7 +114,7 @@ function App() {
     void refreshEntries()
 
     const entriesChannel = supabase
-      .channel(`entries:${activePetId}`)
+      .channel(`entries:${activePetId}-${Math.random().toString(36).slice(2, 9)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "entries", filter: `pet_id=eq.${activePetId}` },
@@ -140,7 +140,7 @@ function App() {
     }
 
     const petsChannel = supabase
-      .channel(`pets:${session.user.id}`)
+      .channel(`pets:${session.user.id}-${Math.random().toString(36).slice(2, 9)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "pets" }, refreshPets)
       .on("postgres_changes", { event: "*", schema: "public", table: "pet_members" }, refreshPets)
       .subscribe()

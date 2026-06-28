@@ -12,11 +12,13 @@ dist
 *.key
 secrets/
 credentials/
+*.tsbuildinfo
 
 # IDE ja käyttöjärjestelmä
 .DS_Store
 Thumbs.db
 *.log
+.venv
 
 # PWA ikonit (generoitu automaattisesti)
 /public/icon-*.png

@@ -248,8 +248,10 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
     void loadGuide()
 
     // Set up realtime subscription for food guide changes
+    // Use a unique channel name to avoid "cannot add postgres_changes callbacks after subscribe()"
+    // which can happen if a previous channel with the same name is still being removed.
     foodGuideChannel = supabase
-      .channel(`food-guide:${petId}`)
+      .channel(`food-guide:${petId}-${Math.random().toString(36).slice(2, 9)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "food_guide", filter: `pet_id=eq.${petId}` },
