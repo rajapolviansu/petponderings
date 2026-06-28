@@ -9,10 +9,6 @@ interface FoodGuideRecord {
   updated_at: string
 }
 
-interface FoodGuideError {
-  code?: string
-  message?: string
-}
 
 interface Props {
   userId: string
