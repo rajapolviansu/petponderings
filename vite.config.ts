@@ -7,6 +7,7 @@ export default defineConfig({
   // Salli sekä VITE_* että SUPABASE_* (.env) — oletuksena Vite näyttää vain VITE_-muuttujat.
   envPrefix: ['VITE_', 'SUPABASE_'],
   test: {
+    globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: true,

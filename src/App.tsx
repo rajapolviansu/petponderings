@@ -13,7 +13,7 @@ import "./styles.css"
 
 type Theme = "light" | "dark"
 
-const THEME_STORAGE_KEY = "aamos-theme"
+const THEME_STORAGE_KEY = "pp-theme"
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") return "light"
 
@@ -113,6 +113,11 @@ function App() {
     setActivePetId(null)
     setEntries([])
   }, [session])
+
+  useEffect(() => {
+    setFilter('all')
+    setShowAll(false)
+  }, [activePetId])
 
   useEffect(() => {
     if (!session?.user?.id || !activePetId) {
@@ -573,13 +578,15 @@ function App() {
                   {[
                     { id: 'all', label: 'Kaikki', icon: '✨' },
                     { id: 'poop', label: 'Uloste', icon: '💩' },
-                    { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
+                    { id: 'shed', label: 'Takin vaihto', icon: '🦎', reptileOnly: true },
                     { id: 'calcium', label: 'Kalsium', icon: '🦴' },
                     { id: 'vitamin', label: 'Vitamiini', icon: '💊' },
                     { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️' },
-                    { id: 'brumating', label: 'Lepo', icon: '❄️' },
+                    { id: 'brumating', label: 'Lepo', icon: '❄️', reptileOnly: true },
                     { id: 'water', label: 'Vesi', icon: '💧' }
-                  ].map((f) => (
+                  ]
+                  .filter(f => !f.reptileOnly || activePet?.species === 'lizard' || activePet?.species === 'snake')
+                  .map((f) => (
                     <button
                       key={f.id}
                       onClick={() => setFilter(f.id as any)}
