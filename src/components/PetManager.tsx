@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react"
-import { Pet } from "../types"
+import { Pet, PetSpecies } from "../types"
 
 interface PetManagerProps {
   pets: Pet[]
@@ -9,7 +9,7 @@ interface PetManagerProps {
   error: string | null
   notice: string | null
   onSelectPet: (petId: string) => void
-  onCreatePet: (name: string, species: string, memberEmails: string[]) => Promise<boolean>
+  onCreatePet: (name: string, species: PetSpecies, memberEmails: string[]) => Promise<boolean>
 }
 
 const parseEmails = (value: string) =>

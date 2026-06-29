@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { DiaryEntry, Pet } from "./types"
+import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
@@ -38,17 +38,6 @@ const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
     (email) => email !== ownEmail
   )
 }
-
-const SPECIES_OPTIONS = [
-  { value: "lizard", label: "Lisko", icon: "🦎" },
-  { value: "cat", label: "Kissa", icon: "🐱" },
-  { value: "dog", label: "Koira", icon: "🐶" },
-  { value: "parrot", label: "Papukaija", icon: "🦜" },
-  { value: "snake", label: "Käärme", icon: "🐍" },
-  { value: "rat", label: "Rotta", icon: "🐀" },
-  { value: "hamster", label: "Hamsteri", icon: "🐹" },
-  { value: "other", label: "Muu", icon: "🐾" }
-]
 
 function App() {
   const [session, setSession] = useState<any>(null)
@@ -311,7 +300,7 @@ function App() {
     setIsPetManagerOpen(false)
   }
 
-  const createPetAndClose = async (name: string, species: string, memberEmails: string[]) => {
+  const createPetAndClose = async (name: string, species: PetSpecies, memberEmails: string[]) => {
     const wasCreated = await createPet(name, species, memberEmails)
     if (wasCreated) setIsPetManagerOpen(false)
     return wasCreated
