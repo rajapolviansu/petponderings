@@ -29,7 +29,7 @@ set search_path = public
 as $$
 declare
   normalized_owner_email text := nullif(lower(trim(coalesce(create_pet_with_memberships.owner_email, ''))), '');
-  normalized_species text := lower(trim(coalesce(create_pet_with_memberships.species, 'lizard')));
+  normalized_species text := lower(trim(create_pet_with_memberships.species));
 begin
   if auth.uid() is null or auth.uid() <> create_pet_with_memberships.user_id then
     raise exception 'Cannot create a pet for another user.';
@@ -41,6 +41,10 @@ begin
 
   if length(trim(coalesce(create_pet_with_memberships.name, ''))) = 0 then
     raise exception 'Pet name is required.';
+  end if;
+
+  if create_pet_with_memberships.species is null or length(trim(create_pet_with_memberships.species)) = 0 then
+    raise exception 'Pet species is required.';
   end if;
 
   if normalized_species not in ('lizard', 'cat', 'dog', 'parrot', 'snake', 'rat', 'hamster', 'other') then
