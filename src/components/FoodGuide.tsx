@@ -62,25 +62,9 @@ type FoodCategory = "safe" | "treats" | "danger"
 type FoodLists = Record<FoodCategory, FoodItem[]>
 
 const DEFAULT_FOOD_DATA: FoodLists = {
-  safe: [
-    { id: "safe-1", name: "Rucola & Vuonankaali", info: "Hyvä perusruoka" },
-    { id: "safe-2", name: "Voikukanlehdet", info: "Erinomaista (pese hyvin)" },
-    { id: "safe-3", name: "Kesäkurpitsa", info: "Hyvää vaihtelua" },
-    { id: "safe-4", name: "Porkkana", info: "Vain silloin tällöin (A-vitamiini)" },
-    { id: "safe-5", name: "Paprika", info: "Hyvä vitamiinien lähde" }
-  ],
-  treats: [
-    { id: "treats-1", name: "Mansikka & Mustikka", info: "Sokeria, vain herkkuna" },
-    { id: "treats-2", name: "Banaani", info: "Hyvin harvoin" },
-    { id: "treats-3", name: "Omena", info: "Kuorittuna ja siemenettömänä" }
-  ],
-  danger: [
-    { id: "danger-1", name: "Sipulikasvit", info: "MYRKYLLISTÄ" },
-    { id: "danger-2", name: "Sitrushedelmät", info: "Liian hapanta mahalle" },
-    { id: "danger-3", name: "Avokado", info: "ERITTÄIN MYRKYLLISTÄ" },
-    { id: "danger-4", name: "Jäävuorisalaatti", info: "Vain vettä, ei ravintoa" },
-    { id: "danger-5", name: "Raparperi", info: "MYRKYLLISTÄ" }
-  ]
+  safe: [],
+  treats: [],
+  danger: []
 }
 
 const CATEGORY_META: Record<
@@ -599,6 +583,8 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                         </button>
                       </li>
                     </>
+                  ) : foods.length === 0 ? (
+                    <li className="text-xs text-stone-500 dark:text-stone-400">Ei vielä lisättyjä ruokia.</li>
                   ) : (
                     foods.map((item) => (
                       <li key={item.id}>
