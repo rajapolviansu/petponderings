@@ -35,6 +35,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
   const calciumCount = entries.filter((entry) => entry.calciumGiven).length
   const vitaminCount = entries.filter((entry) => entry.vitaminGiven).length
   const calciumD3Count = entries.filter((entry) => entry.calciumD3Given).length
+  const medicationCount = entries.filter((entry) => entry.medicationGiven).length
 
   const latestWeightEntry = [...entries].reverse().find((entry) => Number(entry.weight) > 0)
   const latestLengthEntry = [...entries].reverse().find((entry) => Number(entry.length) > 0)
@@ -92,9 +93,10 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
             <p>💩 Uloste: {poopCount}</p>
             {isReptile && <p>🦎 Takin vaihto: {sheddingCount}</p>}
             {isReptile && <p>❄️ Lepo: {brumatingCount}</p>}
-            <p>🦴 Kalsium: {calciumCount}</p>
-            <p>💊 Vitamiini: {vitaminCount}</p>
-            <p>☀️ Kalsium D3: {calciumD3Count}</p>
+            {isReptile && <p>🦴 Kalsium: {calciumCount}</p>}
+            {isReptile && <p>💊 Vitamiini: {vitaminCount}</p>}
+            {isReptile && <p>☀️ Kalsium D3: {calciumD3Count}</p>}
+            <p>💉 Lääkkeet: {medicationCount}</p>
           </section>
 
           <section className="mt-6 overflow-x-auto rounded-2xl border border-stone-200">
@@ -115,10 +117,12 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
                   const tags = [
                     entry.hasPooped && "Uloste",
                     isReptile && entry.isShedding && "Takin vaihto",
-                    entry.calciumGiven && "Kalsium",
-                    entry.vitaminGiven && "Vitamiini",
-                    entry.calciumD3Given && "Kalsium D3",
-                    isReptile && entry.is_brumating && "Lepo"
+                    isReptile && entry.calciumGiven && "Kalsium",
+                    isReptile && entry.vitaminGiven && "Vitamiini",
+                    isReptile && entry.calciumD3Given && "Kalsium D3",
+                    isReptile && entry.is_brumating && "Lepo",
+                    entry.medicationGiven &&
+                      `Lääke${entry.medicationName ? `: ${entry.medicationName}` : ""}${entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}`
                   ]
                     .filter(Boolean)
                     .join(", ")

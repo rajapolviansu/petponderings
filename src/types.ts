@@ -55,4 +55,7 @@ export interface DiaryEntry {
   vitaminGiven: boolean;
   calciumD3Given: boolean;
   is_brumating: boolean;
+  medicationGiven: boolean;
+  medicationName?: string;
+  medicationDosage?: string;
 }

@@ -48,7 +48,7 @@ function App() {
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<
-    'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water'
+    'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water' | 'medication'
   >('all')
   const [showAll, setShowAll] = useState(false)
   const [isPetsLoading, setIsPetsLoading] = useState(false)
@@ -397,6 +397,7 @@ function App() {
     if (filter === 'calciumD3') return entry.calciumD3Given
     if (filter === 'brumating') return entry.is_brumating
     if (filter === 'water') return Number(entry.water) > 0
+    if (filter === 'medication') return entry.medicationGiven
     return true
   })
 
@@ -568,11 +569,12 @@ function App() {
                     { id: 'all', label: 'Kaikki', icon: '✨' },
                     { id: 'poop', label: 'Uloste', icon: '💩' },
                     { id: 'shed', label: 'Takin vaihto', icon: '🦎', reptileOnly: true },
-                    { id: 'calcium', label: 'Kalsium', icon: '🦴' },
-                    { id: 'vitamin', label: 'Vitamiini', icon: '💊' },
-                    { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️' },
+                    { id: 'calcium', label: 'Kalsium', icon: '🦴', reptileOnly: true },
+                    { id: 'vitamin', label: 'Vitamiini', icon: '💊', reptileOnly: true },
+                    { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️', reptileOnly: true },
                     { id: 'brumating', label: 'Lepo', icon: '❄️', reptileOnly: true },
-                    { id: 'water', label: 'Vesi', icon: '💧' }
+                    { id: 'water', label: 'Vesi', icon: '💧' },
+                    { id: 'medication', label: 'Lääkkeet', icon: '💉' }
                   ]
                   .filter(f => !f.reptileOnly || activePet?.species === 'lizard' || activePet?.species === 'snake')
                   .map((f) => (

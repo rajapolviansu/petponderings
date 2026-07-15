@@ -67,17 +67,17 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
                     🦎 Takin vaihto
                   </span>
                 )}
-                {entry.calciumGiven && (
+                {isReptile && entry.calciumGiven && (
                   <span className="rounded-full bg-yellow-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
                     🦴 Kalsium
                   </span>
                 )}
-                {entry.vitaminGiven && (
+                {isReptile && entry.vitaminGiven && (
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     💊 Vitamiini
                   </span>
                 )}
-                {entry.calciumD3Given && (
+                {isReptile && entry.calciumD3Given && (
                   <span className="rounded-full bg-amber-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                     ☀️ Kalsium D3
                   </span>
@@ -85,6 +85,11 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
                 {isReptile && entry.is_brumating && (
                   <span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
                     ❄️ Lepo
+                  </span>
+                )}
+                {entry.medicationGiven && (
+                  <span className="rounded-full bg-rose-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
+                    💉 Lääke{entry.medicationName ? `: ${entry.medicationName}` : ""}{entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}
                   </span>
                 )}
                 {Number(entry.water) > 0 && (
