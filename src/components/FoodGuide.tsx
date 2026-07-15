@@ -204,8 +204,8 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
     const loadGuide = async () => {
       if (!petId) {
-        setGuideText(defaultGuide)
-        setDraftText(defaultGuide)
+        setGuideText("")
+        setDraftText("")
         setFoodLists(cloneFoodLists(DEFAULT_FOOD_DATA))
         setFoodDraft(cloneFoodLists(DEFAULT_FOOD_DATA))
         setUpdatedAt(null)
@@ -232,7 +232,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
           throw fetchError
         }
 
-        const content = data?.content?.trim() ? data.content : defaultGuide
+        const content = data?.content?.trim() ? data.content : ""
         const parsedFoodLists = parseFoodLists(data?.food_lists)
         
         setGuideText(content)
@@ -247,8 +247,8 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         if (!isMounted) return
         
         setError(err.message || "Ruokaoppaan haku epäonnistui.")
-        setGuideText(defaultGuide)
-        setDraftText(defaultGuide)
+        setGuideText("")
+        setDraftText("")
         setFoodLists(cloneFoodLists(DEFAULT_FOOD_DATA))
         setFoodDraft(cloneFoodLists(DEFAULT_FOOD_DATA))
         setUpdatedAt(null)
@@ -312,7 +312,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
     setIsSaving(true)
     setError(null)
 
-    const payloadText = draftText.trim() ? draftText : defaultGuide
+    const payloadText = draftText.trim()
     const now = new Date().toISOString()
 
     const saveError = await saveFoodGuide(petId, payloadText, foodLists, now)
@@ -386,7 +386,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
     }
 
     const now = new Date().toISOString()
-    const saveError = await saveFoodGuide(petId, guideText || defaultGuide, sanitized, now)
+    const saveError = await saveFoodGuide(petId, guideText, sanitized, now)
 
     if (saveError) {
       setError(saveError.message || "Ruokalistojen tallennus epäonnistui.")
@@ -435,7 +435,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
           <button
             type="button"
             onClick={() => {
-              setDraftText(guideText || defaultGuide)
+              setDraftText(guideText)
               setIsEditing(true)
             }}
             className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
@@ -446,7 +446,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
           <button
             type="button"
             onClick={() => {
-              setDraftText(guideText || defaultGuide)
+              setDraftText(guideText)
               setIsEditing(false)
               setError(null)
             }}
@@ -464,6 +464,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
           <textarea
             value={draftText}
             onChange={(event) => setDraftText(event.target.value)}
+            placeholder={defaultGuide}
             className="h-56 w-full resize-y rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
           />
           <div className="flex flex-wrap gap-2">
@@ -479,7 +480,11 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         </div>
       ) : (
         <div className="rounded-2xl border border-stone-100 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-800">
-          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-stone-700 dark:text-stone-100">{guideText || defaultGuide}</pre>
+          {guideText.trim() ? (
+            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-stone-700 dark:text-stone-100">{guideText}</pre>
+          ) : (
+            <pre className="whitespace-pre-wrap font-sans text-sm italic leading-relaxed text-stone-400 dark:text-stone-500">{defaultGuide}</pre>
+          )}
         </div>
       )}
 
@@ -584,7 +589,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                       </li>
                     </>
                   ) : foods.length === 0 ? (
-                    <li className="text-xs text-stone-500 dark:text-stone-400">Ei vielä lisättyjä ruokia.</li>
+                    <li className="text-xs italic text-stone-400 dark:text-stone-500">Ei vielä ruokia — lisää muokkaamalla listaa.</li>
                   ) : (
                     foods.map((item) => (
                       <li key={item.id}>
