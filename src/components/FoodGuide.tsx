@@ -14,9 +14,35 @@ interface Props {
   userId: string
   petId: string | null
   petName?: string | null
+  petSpecies?: string | null
 }
 
-const createDefaultGuide = (petName?: string | null) => `Ruokaopas: ${petName?.trim() || "lemmikki"}
+const createDefaultGuide = (petName?: string | null, petSpecies?: string | null) => {
+  const name = petName?.trim() || "lemmikki"
+  
+  if (petSpecies === "dog") {
+    return `Ruokaopas: ${name}
+
+- Laadukasta koiranruokaa 2 kertaa päivässä
+- Raikasta vettä aina saatavilla
+- Herkkuja kohtuudella koulutuksen yhteydessä
+- Vältä suklaata, sipulia ja viinirypäleitä
+
+Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
+  }
+
+  if (petSpecies === "cat") {
+    return `Ruokaopas: ${name}
+
+- Märkäruokaa tai raakaruokaa 2-3 kertaa päivässä
+- Pieni määrä kuivaruokaa tarvittaessa
+- Raikasta vettä aina saatavilla
+- Vältä maitotuotteita ja maustettua ruokaa
+
+Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
+  }
+
+  return `Ruokaopas: ${name}
 
 - Hyönteisiä 3-5 kertaa viikossa
 - Tuoretta salaattia päivittäin
@@ -24,6 +50,7 @@ const createDefaultGuide = (petName?: string | null) => `Ruokaopas: ${petName?.t
 - Vitamiinit 1 kerran viikossa
 
 Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
+}
 
 interface FoodItem {
   id: string
@@ -88,11 +115,20 @@ const CATEGORY_META: Record<
 
 const categoryOrder: FoodCategory[] = ["safe", "treats", "danger"]
 
-const cloneFoodLists = (lists: FoodLists): FoodLists => ({
-  safe: lists.safe.map((item) => ({ ...item })),
-  treats: lists.treats.map((item) => ({ ...item })),
-  danger: lists.danger.map((item) => ({ ...item }))
-})
+const cloneFoodLists = (lists: FoodLists): FoodLists => {
+  if (!lists) {
+    return {
+      safe: [],
+      treats: [],
+      danger: []
+    }
+  }
+  return {
+    safe: (lists.safe || []).map((item) => ({ ...item })),
+    treats: (lists.treats || []).map((item) => ({ ...item })),
+    danger: (lists.danger || []).map((item) => ({ ...item }))
+  }
+}
 
 const createFoodId = (category: FoodCategory) => `${category}-${Date.now()}-${Math.floor(Math.random() * 100000)}`
 
@@ -142,7 +178,7 @@ const parseFoodLists = (value: unknown): FoodLists => {
           })
           .filter((item): item is FoodItem => Boolean(item))
       : cloneFoodLists(DEFAULT_FOOD_DATA).treats,
-    danger: Array.isArray(parsed.danger)
+  danger: Array.isArray(parsed.danger)
       ? parsed.danger
           .map((item, index) => {
             if (!item || typeof item !== "object") return null
@@ -164,8 +200,8 @@ const parseFoodLists = (value: unknown): FoodLists => {
   }
 }
 
-const FoodGuide = ({ userId, petId, petName }: Props) => {
-  const defaultGuide = createDefaultGuide(petName)
+const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
+  const defaultGuide = createDefaultGuide(petName, petSpecies)
   const [guideText, setGuideText] = useState("")
   const [draftText, setDraftText] = useState("")
   const [foodLists, setFoodLists] = useState<FoodLists>(cloneFoodLists(DEFAULT_FOOD_DATA))
@@ -248,8 +284,10 @@ const FoodGuide = ({ userId, petId, petName }: Props) => {
     void loadGuide()
 
     // Set up realtime subscription for food guide changes
+    // Use a unique channel name to avoid "cannot add postgres_changes callbacks after subscribe()"
+    // which can happen if a previous channel with the same name is still being removed.
     foodGuideChannel = supabase
-      .channel(`food-guide:${petId}`)
+      .channel(`food-guide:${petId}-${Math.random().toString(36).slice(2, 9)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "food_guide", filter: `pet_id=eq.${petId}` },

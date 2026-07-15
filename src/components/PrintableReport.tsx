@@ -6,6 +6,7 @@ type PrintableReportProps = {
   dateTo: string
   petName: string
   ownerEmail?: string
+  petSpecies?: string
 }
 
 const formatDate = (value: string) => {
@@ -24,7 +25,8 @@ const formatDate = (value: string) => {
 
 const formatMetric = (value: number, unit: string) => (Number(value) > 0 ? `${value} ${unit}` : "-")
 
-const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail }: PrintableReportProps) => {
+const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSpecies }: PrintableReportProps) => {
+  const isReptile = petSpecies === "lizard" || petSpecies === "snake"
   const totalWater = entries.reduce((sum, entry) => sum + Number(entry.water || 0), 0)
   const averageWater = entries.length > 0 ? (totalWater / entries.length).toFixed(1) : "0.0"
   const poopCount = entries.filter((entry) => entry.hasPooped).length
@@ -88,8 +90,8 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail }: Pri
 
           <section className="mt-4 grid grid-cols-2 gap-2 text-xs text-stone-600 sm:grid-cols-3">
             <p>💩 Uloste: {poopCount}</p>
-            <p>🦎 Takin vaihto: {sheddingCount}</p>
-            <p>❄️ Lepo: {brumatingCount}</p>
+            {isReptile && <p>🦎 Takin vaihto: {sheddingCount}</p>}
+            {isReptile && <p>❄️ Lepo: {brumatingCount}</p>}
             <p>🦴 Kalsium: {calciumCount}</p>
             <p>💊 Vitamiini: {vitaminCount}</p>
             <p>☀️ Kalsium D3: {calciumD3Count}</p>
@@ -112,11 +114,11 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail }: Pri
                 {entries.map((entry) => {
                   const tags = [
                     entry.hasPooped && "Uloste",
-                    entry.isShedding && "Takin vaihto",
+                    isReptile && entry.isShedding && "Takin vaihto",
                     entry.calciumGiven && "Kalsium",
                     entry.vitaminGiven && "Vitamiini",
                     entry.calciumD3Given && "Kalsium D3",
-                    entry.is_brumating && "Lepo"
+                    isReptile && entry.is_brumating && "Lepo"
                   ]
                     .filter(Boolean)
                     .join(", ")
@@ -140,7 +142,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail }: Pri
       )}
 
       <p className="print-only mt-4 text-[11px] text-stone-500">
-        Raportti tuotettu Agama Tracker -sovelluksesta.
+        Raportti tuotettu Pet Ponderings -sovelluksesta.
       </p>
     </article>
   )

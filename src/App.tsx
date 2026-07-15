@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { DiaryEntry, Pet } from "./types"
+import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
@@ -13,7 +13,7 @@ import "./styles.css"
 
 type Theme = "light" | "dark"
 
-const THEME_STORAGE_KEY = "aamos-theme"
+const THEME_STORAGE_KEY = "pp-theme"
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") return "light"
 
@@ -104,6 +104,11 @@ function App() {
   }, [session])
 
   useEffect(() => {
+    setFilter('all')
+    setShowAll(false)
+  }, [activePetId])
+
+  useEffect(() => {
     if (!session?.user?.id || !activePetId) {
       setEntries([])
       return
@@ -114,7 +119,7 @@ function App() {
     void refreshEntries()
 
     const entriesChannel = supabase
-      .channel(`entries:${activePetId}`)
+      .channel(`entries:${activePetId}-${Math.random().toString(36).slice(2, 9)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "entries", filter: `pet_id=eq.${activePetId}` },
@@ -140,7 +145,7 @@ function App() {
     }
 
     const petsChannel = supabase
-      .channel(`pets:${session.user.id}`)
+      .channel(`pets:${session.user.id}-${Math.random().toString(36).slice(2, 9)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "pets" }, refreshPets)
       .on("postgres_changes", { event: "*", schema: "public", table: "pet_members" }, refreshPets)
       .subscribe()
@@ -239,7 +244,7 @@ function App() {
     }
   }
 
-  const createPet = async (name: string, memberEmails: string[]) => {
+  const createPet = async (name: string, species: string, memberEmails: string[]) => {
     const userId = session?.user?.id
     if (!userId) {
       alert("Sessio vanhentui. Kirjaudu uudelleen.")
@@ -259,6 +264,7 @@ function App() {
       const { error: createPetError } = await supabase.rpc("create_pet_with_memberships", {
         pet_id: petId,
         name,
+        species,
         user_id: userId,
         owner_email: currentUserEmail,
         member_emails: invitedEmails,
@@ -294,8 +300,8 @@ function App() {
     setIsPetManagerOpen(false)
   }
 
-  const createPetAndClose = async (name: string, memberEmails: string[]) => {
-    const wasCreated = await createPet(name, memberEmails)
+  const createPetAndClose = async (name: string, species: PetSpecies, memberEmails: string[]) => {
+    const wasCreated = await createPet(name, species, memberEmails)
     if (wasCreated) setIsPetManagerOpen(false)
     return wasCreated
   }
@@ -537,10 +543,10 @@ function App() {
           </button>
           
           <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
-            🦎
+            {SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon || "🐾"}
           </div>
           <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
-            {activePet?.name || "Aamos"}
+            {activePet?.name || "Pet Ponderings"}
           </h1>
           <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-3 dark:text-stone-300">
             {session.user.email}
@@ -551,7 +557,7 @@ function App() {
           <div className={`space-y-8 ${activeView === "diary" ? "block" : "hidden"} lg:block`}>
             {/* STATS-KORTIT */}
             <section className="no-print animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <Stats entries={entries} />
+              <Stats entries={entries} petSpecies={activePet?.species} />
             </section>
 
             {/* FILTTERIT */}
@@ -561,13 +567,15 @@ function App() {
                   {[
                     { id: 'all', label: 'Kaikki', icon: '✨' },
                     { id: 'poop', label: 'Uloste', icon: '💩' },
-                    { id: 'shed', label: 'Takin vaihto', icon: '🦎' },
+                    { id: 'shed', label: 'Takin vaihto', icon: '🦎', reptileOnly: true },
                     { id: 'calcium', label: 'Kalsium', icon: '🦴' },
                     { id: 'vitamin', label: 'Vitamiini', icon: '💊' },
                     { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️' },
-                    { id: 'brumating', label: 'Lepo', icon: '❄️' },
+                    { id: 'brumating', label: 'Lepo', icon: '❄️', reptileOnly: true },
                     { id: 'water', label: 'Vesi', icon: '💧' }
-                  ].map((f) => (
+                  ]
+                  .filter(f => !f.reptileOnly || activePet?.species === 'lizard' || activePet?.species === 'snake')
+                  .map((f) => (
                     <button
                       key={f.id}
                       onClick={() => setFilter(f.id as any)}
@@ -609,6 +617,7 @@ function App() {
                   onDelete={deleteEntry}
                   onUpdate={updateEntry}
                   imageFolder={activePetId || undefined}
+                  petSpecies={activePet?.species}
                 />
               </div>
             </section>
@@ -665,12 +674,12 @@ function App() {
             </section>
 
             <section className="no-print hidden lg:block">
-              <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} />
+              <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
             </section>
           </div>
 
           <section className={`no-print ${activeView === "food-guide" ? "block" : "hidden"} lg:hidden`}>
-            <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} />
+            <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
           </section>
         </main>
       </div>
@@ -679,8 +688,9 @@ function App() {
           entries={reportEntries}
           dateFrom={reportFrom}
           dateTo={reportTo}
-          petName={activePet?.name || "Aamos Loki"}
+          petName={activePet?.name || "Pet Ponderings"}
           ownerEmail={session.user.email}
+          petSpecies={activePet?.species}
         />
       </section>
       <nav className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95">
@@ -783,7 +793,7 @@ function App() {
                 Sulje
               </button>
             </div>
-            <EntryForm onAdd={addEntry} imageFolder={activePetId} />
+            <EntryForm onAdd={addEntry} imageFolder={activePetId} petSpecies={activePet?.species} />
           </section>
         </div>
       )}
@@ -794,8 +804,9 @@ function App() {
               entries={reportEntries}
               dateFrom={reportFrom}
               dateTo={reportTo}
-              petName={activePet?.name || "Aamos Loki"}
+              petName={activePet?.name || "Pet Ponderings"}
               ownerEmail={session.user.email}
+              petSpecies={activePet?.species}
             />
           </section>,
           reportPreviewContainer

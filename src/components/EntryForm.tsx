@@ -11,11 +11,12 @@ interface Props {
   editingEntry?: DiaryEntry | null
   onCancelEdit?: () => void
   imageFolder?: string
+  petSpecies?: string
 }
 
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating"
 
-const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }: Props) => {
+const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, petSpecies }: Props) => {
   const [uploadingCount, setUploadingCount] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
@@ -231,15 +232,17 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder }:
     </button>
   )
 
+  const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         <ToggleBox label="Uloste" icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
-        <ToggleBox label="Takin vaihto" icon="🦎" field="isShedding" color="bg-blue-500 text-white" />
+        {isReptile && <ToggleBox label="Takin vaihto" icon="🦎" field="isShedding" color="bg-blue-500 text-white" />}
         <ToggleBox label="Kalsium" icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />
         <ToggleBox label="Vitamiini" icon="💊" field="vitaminGiven" color="bg-emerald-500 text-white" />
         <ToggleBox label="Kalsium D3" icon="☀️" field="calciumD3Given" color="bg-amber-500 text-white" />
-        <ToggleBox label="Lepo" icon="❄️" field="is_brumating" color="bg-indigo-500 text-white" />
+        {isReptile && <ToggleBox label="Lepo" icon="❄️" field="is_brumating" color="bg-indigo-500 text-white" />}
       </div>
 
       <div className="space-y-4">

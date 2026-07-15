@@ -1,6 +1,20 @@
+export type PetSpecies = "lizard" | "cat" | "dog" | "parrot" | "snake" | "rat" | "hamster" | "other";
+
+export const SPECIES_OPTIONS: { value: PetSpecies; label: string; icon: string }[] = [
+  { value: "lizard", label: "Lisko", icon: "🦎" },
+  { value: "cat", label: "Kissa", icon: "🐱" },
+  { value: "dog", label: "Koira", icon: "🐶" },
+  { value: "parrot", label: "Papukaija", icon: "🦜" },
+  { value: "snake", label: "Käärme", icon: "🐍" },
+  { value: "rat", label: "Rotta", icon: "🐀" },
+  { value: "hamster", label: "Hamsteri", icon: "🐹" },
+  { value: "other", label: "Muu", icon: "🐾" }
+];
+
 export interface Pet {
   id: string;
   name: string;
+  species: PetSpecies;
   created_by: string;
   created_at: string;
   updated_at: string;

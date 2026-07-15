@@ -20,12 +20,12 @@ values ('entry_images', 'entry_images', false)
 on conflict (id) do nothing;
 
 -- Deterministic test user for local end-to-end testing.
---   Email:    tester@aamos.test
---   Password: aamos-test-123
+--   Email:    tester@petponderings.test
+--   Password: test-123
 do $$
 declare
   test_user_id uuid := '90bbc15c-caaa-4de3-9cbc-23e17a55626c';
-  test_email   text := 'tester@aamos.test';
+  test_email   text := 'tester@petponderings.test';
 begin
   if not exists (select 1 from auth.users where email = test_email) then
     insert into auth.users (
@@ -36,7 +36,7 @@ begin
     ) values (
       '00000000-0000-0000-0000-000000000000',
       test_user_id, 'authenticated', 'authenticated', test_email,
-      crypt('aamos-test-123', gen_salt('bf')),
+      crypt('test-123', gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       '{}'::jsonb,

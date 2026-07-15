@@ -1,34 +1,35 @@
-# Aamos 🦎
+# Pet Ponderings 🐾
 
-> Liskomaisen sulava päiväkirja parta-agamalle: syöminen, juominen, paino, pituus, lepo ja hoitotapahtumat samassa näkymässä.
+> Sydämellinen ja monipuolinen päiväkirja kaikille lemmikeillesi: syöminen, paino, terveys ja tärkeät hetket samassa näkymässä.
 
 ---
 
-## 🌵 Mikä tämä on?
+## 🐾 Mikä tämä on?
 
-**Aamos** on React + TypeScript -sovellus, jolla seurataan agaman arkea päiväkohtaisesti.
+**Pet Ponderings** on React + TypeScript -sovellus, jolla seurataan lemmikkien arkea päiväkohtaisesti. Sovellus on suunniteltu tukemaan useita eri eläinlajeja, tarjoten lajikohtaisia ominaisuuksia ja seurantaa.
 
 Sovelluksessa voi:
 
 - kirjautua sisään sähköpostilla ja salasanalla (Supabase Auth)
 - palauttaa unohdetun salasanan sähköpostilinkillä
 - valita tai luoda lemmikin vasemman yläkulman **LEMMIKIT**-napin takaa
+- valita lemmikille lajin (lisko, kissa, koira, papukaija, käärme, rotta, hamsteri tai muu)
 - kutsua saman lemmikin omistajia sähköpostilla yhteisiä merkintöjä varten
 - lisätä, muokata ja poistaa päivämerkintöjä
-- merkitä hoitotilat yhdellä painalluksella:
+- merkitä hoitotapahtumia yhdellä painalluksella:
   - 💩 Uloste
-  - 🦎 Takin vaihto
+  - 🦎 Takin vaihto (vain matelijat)
   - 🦴 Kalsium
   - 💊 Vitamiini
   - ☀️ Kalsium D3
-  - ❄️ Lepo (brumaatio)
+  - ❄️ Lepo / Brumation (vain matelijat)
 - lisätä veden määrän, painon, pituuden, ruuan, muistiinpanot ja kuvia (enintään 3 kpl / merkintä)
 - selata merkintäkuvia lightbox-näkymässä
 - suodattaa listaa tilojen perusteella
-- nähdä painokäyrän ja suoliston/brumaation tilannekatsauksen
-- ylläpitää lemmikkikohtaista ruokaopasta (muokattava teksti + valmis muistilista; jaettu lemmikin jäsenille)
+- nähdä painokäyrän ja lajikohtaiset tilastot (kuten brumaation tila matelijoille)
+- ylläpitää lemmikkikohtaista ruokaopasta (lajikohtaiset pohjat + muokattava teksti; jaettu lemmikin jäsenille)
 - tuottaa tulostettavan eläinlääkäriraportin valitulta aikaväliltä
-- avata raportin esikatselun erilliseen ikkunaan ennen tulostusta/PDF-tallennusta
+- käyttää sovellusta PWA-muodossa (Progressive Web App) mobiililaitteilla
 - vaihtaa vaalean ja tumman teeman
 
 ---
@@ -47,7 +48,7 @@ flowchart LR
   B -->|Kyllä| E
 
   E --> V["🐾 LEMMIKIT-dialogi<br/>valitse tai luo lemmikki"]
-  V --> W["pets + pet_members<br/>jäsenyydet ja kutsut"]
+  V --> W["pets (species) + pet_members<br/>jäsenyydet ja kutsut"]
   W --> F
 
   E --> F["📥 Hae valitun lemmikin merkinnät<br/>public.entries"]
@@ -61,18 +62,18 @@ flowchart LR
   K --> L["Tallenna image_paths merkintään"]
   L --> I
 
-  G --> M["🧪 Suodata merkintöjä<br/>(uloste, takinvaihto, vesi, lepo...)"]
-  G --> N["📈 Tilastot ja trendit"]
+  G --> M["🧪 Suodata merkintöjä<br/>(uloste, lepo, vesi...)"]
+  G --> N["📈 Tilastot ja trendit<br/>(lajikohtainen logiikka)"]
 
   G --> O["📄 Raportti-aikaväli"]
   O --> P["👁️ Esikatselu popup-ikkunassa"]
   P --> Q["🖨️ Tulosta / tallenna PDF"]
 
-  E --> R["🥗 Ruokaopas (lemmikkikohtainen)"]
+  E --> R["🥗 Ruokaopas (lajikohtainen)"]
   R --> S["food_guide-taulu<br/>pet_id + jaettu sisältö"]
 
   E --> T["🎨 Teeman vaihto"]
-  T --> U["localStorage (aamos-theme)"]
+  T --> U["localStorage (pp-theme)"]
 
   %% Värit
   classDef user fill:#FDE68A,stroke:#B45309,color:#7C2D12,stroke-width:2px;
@@ -96,7 +97,7 @@ flowchart LR
 
 
 
-Kaavio kuvaa pääpolun: kirjautuminen → lemmikin valinta tai luonti → datan haku → päiväkirjan käyttö (CRUD + kuvat + suodatus + statsit) → raportointi, sekä erilliset ruokaopas- ja teema-asetusten virrat.
+Kaavio kuvaa pääpolun: kirjautuminen → lemmikin valinta tai luonti (lajin määritys) → datan haku → päiväkirjan käyttö (CRUD + kuvat + suodatus + statsit) → raportointi.
 
 ---
 
@@ -104,7 +105,7 @@ Kaavio kuvaa pääpolun: kirjautuminen → lemmikin valinta tai luonti → datan
 
 - React 18
 - TypeScript 5
-- Vite 5
+- Vite 5 (PWA-tuki)
 - Tailwind CSS 3
 - Supabase (`@supabase/supabase-js`) — Auth, Postgres, Storage, Realtime
 - Vitest + Testing Library (yksikkö- ja integraatiotestit)
@@ -198,23 +199,14 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 Seed-tiedosto luo valmiin käyttäjän (sovelluksessa ei ole rekisteröitymisnäkymää):
 
-- Sähköposti: `tester@aamos.test`
-- Salasana: `aamos-test-123`
+- Sähköposti: `tester@petponderings.test`
+- Salasana: `test-123`
 
 Tyhjennä tietokanta ja aja migraatiot + seed uudelleen:
 
 ```bash
 supabase db reset
 ```
-
-> **Huom.** `supabase/seed.sql` on vain paikalliseen kehitykseen. Se myöntää `anon`/`authenticated`-rooleille tarvittavat oikeudet (hosted Supabase tekee tämän automaattisesti), luo `entry_images`-bucketin ja testikäyttäjän.
-
-#### 7) Vianmääritys
-
-- Jos `supabase` komentoa ei tunnisteta, varmista että Supabase CLI on asennettu globaalisti.
-- Jos Docker ei vastaa, käynnistä Docker Desktop ja yritä uudelleen.
-- Jos portti `54321` tai `54323` on varattu, vapauta portti tai käytä eri porttia.
-- Jos migraatiot eivät ajaudu, tarkista että `supabase/migrations/` -kansiossa on kaikki tarvittavat migraatiotiedostot.
 
 ---
 
@@ -229,63 +221,35 @@ supabase db reset
 | `npm test`           | Vitest-testit (mockattu Supabase, ei vaadi käynnissä olevaa backendia) |
 | `npm run test:watch` | Vitest watch-tilassa                                                   |
 
-
-Repossa ei ole erillistä lint-skriptiä; `npm run build` toimii tyyppitarkistuksen porttina.
-
 ---
 
-## 📱 Responsiivinen käyttöliittymä
+## 📱 Responsiivinen käyttöliittymä ja PWA
 
-- Kirjautuneen käyttäjän näkymässä vasemman yläkulman **LEMMIKIT**-painike avaa lemmikkien hallinnan dialogina.
-- Dialogissa voi vaihtaa aktiivista lemmikkiä tai luoda uuden yhteisen lemmikin ja kutsua muita omistajia sähköpostilla.
-- Ruokaopas on sidottu aktiiviseen lemmikkiin ja jaetaan lemmikin jäsenten kesken.
-- **Mobile + tablet + kapeampi desktop (`< lg`)**:
-  - hieman leveämpi mobiilisisältö (pienemmät sivumarginaalit)
-  - alareunan näkymävaihdin: `Päiväkirja` / `Ruokaopas`
-  - jos aktiivista lemmikkiä ei ole, alareunan `Luo lemmikki` avaa saman lemmikkidialogin
-  - ruokaopas avataan omaksi näkymäksi vaihtimesta
-- **Iso desktop (`>= lg`)**:
-  - päiväkirja näkyy pääsisältönä
-  - ruokaopas näkyy samalla sivulla päiväkirjan alapuolella
-
-## 🖨 Raportin esikatselu ja tulostus
-
-- Valitse raportin aikaväli kohdassa **Tulostettava raportti**.
-- Paina **Avaa esikatselu** avataksesi raportin erilliseen selainikkunaan.
-- Paina **Tulosta / tallenna PDF** avataksesi tulostusdialogin esikatseluikkunasta.
-- Jos esikatselu ei avaudu, tarkista selaimen ponnahdusikkuna-asetukset.
-
----
-
-## 🧩 Supabase-asetukset
-
-### Auth
-
-Sovellus käyttää Supabase Authia (sähköposti + salasana). Rekisteröitymisnäkymää ei ole — käyttäjät luodaan Supabasen kautta tai paikallisessa kehityksessä seed-tiedostolla. Salasanan palautus toimii `resetPasswordForEmail`-kutsulla.
-
-### Storage
-
-Kuvat tallennetaan bucketiin, jonka nimi tulee muuttujasta:
-
-- `VITE_SUPABASE_IMAGE_BUCKET` (oletus `entry_images`)
-
-Varmista, että:
-
-- bucket on olemassa
-- käyttäjillä on tarvittavat upload/read-oikeudet (RLS-policyt kuvien lukemiseen/muokkaamiseen lemmikin jäsenyyden perusteella)
-
-Jos näet virheen **Bucket not found**, bucketin nimi ei täsmää.
+- **PWA-tuki**: Sovellus voidaan asentaa "kotivalikkoon" useimmilla moderneilla selaimilla, tarjoten sovellusmaisen kokemuksen.
+- **Lemmikkien hallinta**: Vasemman yläkulman **LEMMIKIT**-painike avaa hallinnan. Voit luoda uuden lemmikin, valita sen lajin ja kutsua jäseniä.
+- **Lajikohtainen UI**: Käyttöliittymä mukautuu valitun lemmikin lajin mukaan (esim. matelijoille näytetään brumaatio- ja nahanluontikentät).
+- **Mobiilikäyttö**: Alareunan näkymävaihdin helpottaa navigointia pienillä näytöillä.
 
 ---
 
 ## 🗄 Tietokanta
 
-Sovellus lukee ja kirjoittaa päiväkirjamerkintöjä `public.entries`-tauluun valitun lemmikin perusteella. Lemmikit ja yhteisomistajat tallennetaan tauluihin `public.pets` ja `public.pet_members`. Ruokaopas on `public.food_guide`-taulussa lemmikkikohtaisena (`pet_id`).
-
-### Nykyinen entries-skeema (migraatioiden jälkeen)
+### public.pets
 
 ```sql
-create table if not exists public.entries (
+create table public.pets (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  species text not null default 'lizard', -- lizard, cat, dog, parrot, snake, rat, hamster, other
+  created_by uuid references auth.users(id),
+  created_at timestamptz default now()
+);
+```
+
+### public.entries
+
+```sql
+create table public.entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
   pet_id uuid references public.pets(id) on delete cascade,
@@ -299,35 +263,13 @@ create table if not exists public.entries (
   notes text,
   image_paths text[] not null default '{}',
   "hasPooped" boolean default false not null,
-  "isShedding" boolean default false not null,
+  "isShedding" boolean default false not null, -- vain matelijat
   "calciumGiven" boolean default false not null,
   "vitaminGiven" boolean default false not null,
   "calciumD3Given" boolean default false not null,
-  is_brumating boolean default false not null,
+  is_brumating boolean default false not null, -- vain matelijat
   constraint entries_image_paths_max_3 check (coalesce(cardinality(image_paths), 0) <= 3)
 );
-```
-
-> Vanha `image_path`-sarake on korvattu `image_paths`-taulukolla (enintään 3 polkua per merkintä).
-
-### Yhteiset lemmikit
-
-Yhteiskäyttö tarvitsee lisäksi:
-
-- `public.pets` — lemmikin perustiedot ja luoja
-- `public.pet_members` — lemmikin käyttäjä- ja sähköpostipohjaiset jäsenyydet (roolit: `owner`, `editor`, `viewer`)
-- `public.create_pet_with_memberships(...)` — RPC uuden lemmikin ja kutsuttujen omistajien luontiin
-- `public.claim_pet_memberships_for_current_user()` — RPC, joka liittää kirjautuneen käyttäjän häntä vastaaviin sähköpostikutsuihin
-
-Sovellus kuuntelee reaaliaikaisesti `pets`-, `pet_members`- ja `food_guide`-muutoksia, jotta jaetut lemmikit, kutsut ja ruokaopas päivittyvät käyttöliittymään.
-
-### Ruokaopas
-
-```sql
--- food_guide (migraatioiden jälkeen)
--- pet_id: yksi opas per lemmikki, jaettu jäsenille
--- content: vapaa teksti
--- food_lists: jsonb-muistilistat
 ```
 
 ### Migraatiot tässä repossa
@@ -335,198 +277,38 @@ Sovellus kuuntelee reaaliaikaisesti `pets`-, `pet_members`- ja `food_guide`-muut
 `supabase/migrations/` sisältää valmiit migraatiot (ajojärjestyksessä):
 
 
-| Tiedosto                                                             | Kuvaus                                       |
-| -------------------------------------------------------------------- | -------------------------------------------- |
-| `20260403100000_create_entries_base_table.sql`                       | Perus `entries`-taulu tyhjälle tietokannalle |
-| `20260403112000_ensure_entries_image_path.sql`                       | Kuvapolku-sarake (myöhemmin korvattu)        |
-| `20260404100000_ensure_entries_water_column.sql`                     | Veden määrä -sarake                          |
-| `20260404103000_add_entries_vitamin_and_calcium_d3_columns.sql`      | Vitamiini- ja D3-sarakkeet                   |
-| `20260406100000_create_food_guide_table.sql`                         | Ruokaopas-taulu                              |
-| `20260406231000_add_food_guide_food_lists_column.sql`                | Ruokalistat (jsonb)                          |
-| `20260410110000_isolate_entries_per_user.sql`                        | Käyttäjäkohtainen eristys                    |
-| `20260410123000_restore_archived_entries_for_authenticated_user.sql` | Arkistoitujen merkintöjen palautus           |
-| `20260410133000_drop_entries_legacy_artifacts.sql`                   | Vanhojen artefaktien siivous                 |
-| `20260411120000_allow_global_entry_access_for_specific_users.sql`    | Rajattu globaali lukuoikeus                  |
-| `20260602124500_add_shared_pets_and_pet_scoped_entries.sql`          | Jaetut lemmikit ja pet_id                    |
-| `20260602133600_ensure_create_pet_with_memberships_rpc.sql`          | Lemmikin luonti-RPC                          |
-| `20260602140700_enable_shared_pet_realtime.sql`                      | Realtime jaetuille lemmikeille               |
-| `20260603120000_add_entries_created_at.sql`                          | `created_at`-aikaleima                       |
-| `20260603140000_entries_image_paths_array.sql`                       | Useat kuvat (`image_paths`, max 3)           |
-| `20260616185000_scope_food_guide_to_pets.sql`                        | Ruokaopas lemmikkikohtaiseksi                |
-
-
-> Älä poista `20260403100000_create_entries_base_table.sql`-migraatiota — myöhemmät migraatiot olettavat, että perustaabelu on olemassa tai luodaan sillä.
+| Tiedosto                                              | Kuvaus                                       |
+| ----------------------------------------------------- | -------------------------------------------- |
+| `20260403100000_create_entries_base_table.sql`        | Perus `entries`-taulu tyhjälle tietokannalle |
+| ...                                                   | (Aiemmat kenttä- ja taululisäykset)          |
+| `20260602124500_add_shared_pets_and_pet_scoped_entries.sql` | Jaetut lemmikit ja pet_id              |
+| `20260603140000_entries_image_paths_array.sql`        | Useat kuvat (`image_paths`, max 3)           |
+| `20260616185000_scope_food_guide_to_pets.sql`         | Ruokaopas lemmikkikohtaiseksi                |
+| `20260628203500_add_pet_species.sql`                  | Lemmikkilajit ja päivitetty luonti-RPC       |
 
 ---
 
-## 🔐 RLS ja policyt
-
-Ota käyttöön **Row Level Security** ainakin `entries`-, `pets`-, `pet_members`- ja `food_guide`-tauluihin.
-
-`entries`-tauluun tarvitaan policyt, jotka sallivat lemmikin hyväksytylle jäsenelle tarvittavat operaatiot:
-
-- `select` — kaikki jäsenet
-- `insert` / `update` / `delete` — `owner`- ja `editor`-roolit
-
-`pets`- ja `pet_members`-tauluissa jäsenen pitää voida lukea omien lemmikkiensä tiedot, ja omistajan pitää voida hallita lemmikkiä sekä kutsuttuja jäseniä.
-
-`food_guide`-taulussa lemmikin jäsenen pitää voida:
-
-- lukea lemmikin ruokaopas
-- lisätä/päivittää/poistaa ruokaopas (`owner`/`editor`)
-
-Sovellus olettaa, että käyttäjä näkee vain niiden lemmikkien merkinnät ja ruokaoppaat, joiden hyväksytty jäsen hän on.
-
 ## 🧪 Testaus
-
-### Automaattiset testit
 
 ```bash
 npm test
 ```
 
-Testit käyttävät mockattua Supabase-clientia, joten backendin ei tarvitse olla käynnissä.
-
-### Testaajan "puhdas pöytä" -käyttö (hosted)
-
-Jos haluat, että testaaja aloittaa aina ilman muiden dataa:
-
-1. Luo testaajalle oma Supabase-käyttäjä (oma sähköposti + salasana).
-2. Aja kaikki migraatiot vähintään versioon `20260616185000_scope_food_guide_to_pets.sql` asti.
-3. Varmista, että `entries`-, `pets`- ja `pet_members`-taulujen RLS-policyt rajaavat datan lemmikin jäsenyyden mukaan.
-4. Testaa kirjautumalla testaajatilille: näkymässä ei pidä olla lemmikkejä tai merkintöjä, ellei käyttäjä ole luonut lemmikkiä tai saanut kutsua siihen.
-
-Näin jokainen käyttäjä (myös testaaja) näkee vain omat tai hänelle jaetut lemmikit ja niiden merkinnät.
+Testit käyttävät mockattua Supabase-clientia.
 
 ---
 
 ## 🐳 Docker-julkaisu
 
-Buildissä Vite tarvitsee Supabase-ympäristömuuttujat build-arguina.
-`Dockerfile` siirtää ne `ARG` → `ENV` muodossa buildivaiheeseen.
-
-Esimerkki:
-
 ```bash
 docker build \
   --build-arg VITE_SUPABASE_URL=https://xxx.supabase.co \
   --build-arg VITE_SUPABASE_ANON_KEY=your_anon_key \
-  --build-arg VITE_SUPABASE_IMAGE_BUCKET=entry_images \
-  -t agama-tracker .
+  -t pet-ponderings .
 ```
-
-Käynnistys:
-
-```bash
-docker run --rm -p 8080:80 agama-tracker
-```
-
----
-
-## 🦎 Projektirakenne
-
-```text
-.
-├── Dockerfile
-├── nginx.conf
-├── package.json
-├── supabase/
-│   ├── config.toml
-│   ├── seed.sql              # vain paikallinen kehitys
-│   └── migrations/
-├── src/
-│   ├── App.tsx
-│   ├── App.integration.test.tsx
-│   ├── main.tsx
-│   ├── styles.css
-│   ├── supabaseClient.ts
-│   ├── types.ts
-│   ├── components/
-│   │   ├── BrumationStats.tsx
-│   │   ├── EntryForm.tsx
-│   │   ├── EntryImages.tsx
-│   │   ├── EntryList.tsx
-│   │   ├── FoodGuide.tsx
-│   │   ├── FoodGuide.test.tsx
-│   │   ├── ImageLightbox.tsx
-│   │   ├── Login.tsx
-│   │   ├── PetManager.tsx
-│   │   ├── PrintableReport.tsx
-│   │   └── Stats.tsx
-│   ├── test/
-│   │   ├── createSupabaseMock.ts
-│   │   ├── setup.ts
-│   │   └── supabaseClient.mock.ts
-│   └── utils/
-│       ├── entryImages.ts
-│       └── resolveStorageImageUrl.ts
-└── README.md
-```
-
----
-
-## 📞 Tuki ja vianmääritys
-
-### Yleisiä ongelmia ja ratkaisuja
-
-1. **`supabase` komentoa ei tunnisteta**
-   - Ratkaisu: Asenna Supabase CLI globaalisti:
-     ```bash
-     npm install -g supabase
-     ```
-   - Varmista, että Node.js ja npm ovat asennettuna.
-
-2. **Docker ei vastaa**
-   - Ratkaisu: Varmista, että Docker Desktop on käynnissä.
-   - Käynnistä Docker Desktop ja yritä uudelleen.
-
-3. **Portti `54321` tai `54323` on varattu**
-   - Ratkaisu: Vapauta portti tai käytä eri porttia.
-   - Tarkista, että mikään muu sovellus ei käytä näitä portteja.
-
-4. **Migraatiot eivät ajaudu**
-   - Ratkaisu: Tarkista, että `supabase/migrations/` -kansiossa on kaikki tarvittavat migraatiotiedostot.
-   - Aja `supabase db reset` tyhjentääksesi tietokannan ja ajaaksesi migraatiot uudelleen.
-
-5. **Kuvat eivät lataudu**
-   - Ratkaisu: Tarkista, että `VITE_SUPABASE_IMAGE_BUCKET` on asetettu oikein `.env`-tiedostossa.
-   - Varmista, että bucket on olemassa Supabase Studio -käyttöliittymässä.
-
-### Hyödyllisiä komentoja
-
-- **Tarkista Supabase-pinon tila**:
-  ```bash
-  supabase status
-  ```
-
-- **Lopeta Supabase-pino**:
-  ```bash
-  supabase stop
-  ```
-
-- **Poista Supabase-kontit**:
-  ```bash
-  supabase stop --remove-orphans
-  ```
-
-- **Avaa Supabase Studio**:
-  ```bash
-  supabase studio
-  ```
-
----
-
-## 💚 Pieni liskomainen muistilista
-
-- Pidä `.env` kunnossa ennen devin käynnistystä.
-- Aja migraatiot ennen kuin testaat uusia kenttiä.
-- Paikallisessa kehityksessä käytä `supabase db reset` puhtaaseen tilaan.
-- Varmista Storage-policyt ennen kuvalatauksia.
-- Jos jokin tuntuu kylmältä ja hitaalta, tarkista ensin RLS ja bucketin nimi.
 
 ---
 
 ## 📜 Lisenssi
 
 Tämä projekti on lisensoitu [MIT-lisenssillä](LICENSE).
-

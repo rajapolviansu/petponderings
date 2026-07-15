@@ -1,6 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import App from "./App"
 import { supabase } from "./supabaseClient"
 import { mockPet } from "./test/createSupabaseMock"
@@ -25,7 +24,7 @@ function getEntryFormOverlay() {
 
 describe("App entry form modal", () => {
   beforeEach(() => {
-    window.localStorage.setItem("aamos-theme", "light")
+    window.localStorage.setItem("pp-theme", "light")
   })
 
   it("opens from the diary navigation and shows the entry form", async () => {

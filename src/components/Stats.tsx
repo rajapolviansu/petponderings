@@ -1,11 +1,12 @@
 import { useState } from "react"
 import { DiaryEntry } from "../types"
 
-const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
+const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: string }) => {
   const [isWeightChartOpen, setIsWeightChartOpen] = useState(false)
 
   if (entries.length === 0) return null
 
+  const isReptile = petSpecies === "lizard" || petSpecies === "snake"
   const now = new Date()
   const toTimestamp = (dateValue: string) => new Date(dateValue).getTime()
   const sixMonthsAgo = new Date(now)
@@ -25,7 +26,7 @@ const Stats = ({ entries }: { entries: DiaryEntry[] }) => {
   
   const lastPoopEntry = entriesByDateDesc.find((entry) => entry.hasPooped)
   // Brumaatio on aktiivinen vain, jos uusin merkintä on merkitty Lepo-tilaan.
-  const isBrumating = Boolean(entriesByDateDesc[0]?.is_brumating)
+  const isBrumating = isReptile && Boolean(entriesByDateDesc[0]?.is_brumating)
   const MS_PER_DAY = 1000 * 60 * 60 * 24
 
   let brumationDurationDays: number | null = null

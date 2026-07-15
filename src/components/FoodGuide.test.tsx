@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
 import FoodGuide from "./FoodGuide"
 import { supabase } from "../supabaseClient"
 import { mockPet, mockSession } from "../test/createSupabaseMock"
