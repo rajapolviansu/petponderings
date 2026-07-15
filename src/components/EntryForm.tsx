@@ -14,7 +14,7 @@ interface Props {
   petSpecies?: string
 }
 
-type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating"
+type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating" | "medicationGiven"
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, petSpecies }: Props) => {
   const [uploadingCount, setUploadingCount] = useState(0)
@@ -32,6 +32,9 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
       vitaminGiven: false,
       calciumD3Given: false,
       is_brumating: false,
+      medicationGiven: false,
+      medicationName: "",
+      medicationDosage: "",
       weight: 0,
       length: 0,
       notes: "",
@@ -209,6 +212,9 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
         vitaminGiven: false,
         calciumD3Given: false,
         is_brumating: false,
+        medicationGiven: false,
+        medicationName: "",
+        medicationDosage: "",
         image_paths: []
       })
       setUploadError(null)
@@ -239,11 +245,35 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         <ToggleBox label="Uloste" icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
         {isReptile && <ToggleBox label="Takin vaihto" icon="🦎" field="isShedding" color="bg-blue-500 text-white" />}
-        <ToggleBox label="Kalsium" icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />
-        <ToggleBox label="Vitamiini" icon="💊" field="vitaminGiven" color="bg-emerald-500 text-white" />
-        <ToggleBox label="Kalsium D3" icon="☀️" field="calciumD3Given" color="bg-amber-500 text-white" />
+        {isReptile && <ToggleBox label="Kalsium" icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />}
+        {isReptile && <ToggleBox label="Vitamiini" icon="💊" field="vitaminGiven" color="bg-emerald-500 text-white" />}
+        {isReptile && <ToggleBox label="Kalsium D3" icon="☀️" field="calciumD3Given" color="bg-amber-500 text-white" />}
         {isReptile && <ToggleBox label="Lepo" icon="❄️" field="is_brumating" color="bg-indigo-500 text-white" />}
+        <ToggleBox label="Lääkkeet" icon="💉" field="medicationGiven" color="bg-rose-500 text-white" />
       </div>
+
+      {formData.medicationGiven && (
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Lääke</label>
+            <input
+              placeholder="Esim. Metacam"
+              value={formData.medicationName ?? ""}
+              onChange={(e) => setFormData({ ...formData, medicationName: e.target.value })}
+              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Annostus</label>
+            <input
+              placeholder="Esim. 0.5 ml, 2x pv"
+              value={formData.medicationDosage ?? ""}
+              onChange={(e) => setFormData({ ...formData, medicationDosage: e.target.value })}
+              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="space-y-4">
         <div>
