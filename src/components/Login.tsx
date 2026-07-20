@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from '../supabaseClient'
 
 type Theme = "light" | "dark"
-type LoginView = "login" | "forgot" | "reset"
+type LoginView = "login" | "register" | "forgot" | "reset"
 
 interface LoginProps {
   theme: Theme
@@ -22,6 +22,7 @@ export default function Login({
   const [password, setPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [registerConfirmPassword, setRegisterConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -56,6 +57,38 @@ export default function Login({
     resetFeedback()
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
     if (signInError) setError(signInError.message)
+    setLoading(false)
+  }
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!isSupabaseConfigured) return
+
+    if (password.length < 6) {
+      setError("Salasanan on oltava vähintään 6 merkkiä pitkä.")
+      return
+    }
+
+    if (password !== registerConfirmPassword) {
+      setError("Salasanat eivät täsmää.")
+      return
+    }
+
+    setLoading(true)
+    resetFeedback()
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: getAuthRedirectUrl() },
+    })
+    if (signUpError) {
+      setError(signUpError.message)
+    } else if (!data.session) {
+      setNotice("Tili luotu! Vahvista sähköpostiosoitteesi klikkaamalla sähköpostiisi lähetettyä linkkiä.")
+      setPassword('')
+      setRegisterConfirmPassword('')
+      setView("login")
+    }
     setLoading(false)
   }
 
@@ -122,6 +155,13 @@ export default function Login({
   const switchToForgot = () => {
     resetFeedback()
     setView("forgot")
+  }
+
+  const switchToRegister = () => {
+    resetFeedback()
+    setPassword('')
+    setRegisterConfirmPassword('')
+    setView("register")
   }
 
   return (
@@ -217,11 +257,77 @@ export default function Login({
                 />
               </div>
 
-              <button 
+              <button
                 disabled={loading || !isSupabaseConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? 'HETKI...' : 'KIRJAUDU SISÄÄN'}
+              </button>
+
+              <button
+                type="button"
+                onClick={switchToRegister}
+                disabled={!isSupabaseConfigured}
+                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-stone-500 dark:hover:text-stone-300"
+              >
+                Ei vielä tiliä? Rekisteröidy
+              </button>
+            </form>
+          )}
+
+          {view === "register" && (
+            <form onSubmit={handleRegister} className="space-y-6">
+              <div className="space-y-1">
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Sähköposti</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nimi@esimerkki.com"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Salasana</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  minLength={6}
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Vahvista salasana</label>
+                <input
+                  type="password"
+                  value={registerConfirmPassword}
+                  onChange={(e) => setRegisterConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  minLength={6}
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  required
+                />
+              </div>
+
+              <button
+                disabled={loading || !isSupabaseConfigured}
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+              >
+                {loading ? "HETKI..." : "REKISTERÖIDY"}
+              </button>
+
+              <button
+                type="button"
+                onClick={switchToLogin}
+                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+              >
+                Onko sinulla jo tili? Kirjaudu sisään
               </button>
             </form>
           )}
