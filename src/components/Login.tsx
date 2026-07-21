@@ -165,22 +165,25 @@ export default function Login({
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#FDF8F3] p-6 transition-colors dark:bg-stone-950">
-      <button
-        type="button"
-        onClick={onToggleTheme}
-        className="absolute left-4 top-4 z-20 text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-        aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
-      >
-        {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
-      </button>
+    <div className="relative flex min-h-screen flex-col bg-[#FDF8F3] p-6 transition-colors dark:bg-stone-950">
       {/* Koristeelementti taustalla */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-[-10%] left-[-10%] h-64 w-64 rounded-full bg-orange-100 opacity-60 blur-3xl animate-pulse dark:bg-orange-900/30"
       ></div>
-      
-      <div className="w-full max-w-sm relative">
+
+      <div className="z-20 w-full max-w-sm mx-auto mb-6">
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+          aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
+        >
+          {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
+        </button>
+      </div>
+
+      <div className="flex flex-1 w-full max-w-sm mx-auto flex-col justify-center relative">
         <div className="rounded-[3rem] border border-white bg-white/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
           
           <header className="flex flex-col items-center mb-10">
