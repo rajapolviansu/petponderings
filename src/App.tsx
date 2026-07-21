@@ -518,31 +518,35 @@ function App() {
       <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
         
         {/* HEADER */}
-        <header className="no-print mb-10 pt-8 flex flex-col items-center relative text-center">
-          <button
-            type="button"
-            onClick={() => setIsPetManagerOpen(true)}
-            className="absolute left-0 top-0 text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-            aria-haspopup="dialog"
-            aria-expanded={isPetManagerOpen}
-          >
-            LEMMIKIT
-          </button>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="absolute left-0 top-11 text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-            aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
-          >
-            {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
-          </button>
-          <button 
-            onClick={() => supabase.auth.signOut()} 
-            className="absolute right-0 top-0 text-[10px] bg-white/50 backdrop-blur-md text-stone-400 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-          >
-            LOGOUT
-          </button>
-          
+        <header className="no-print mb-10 pt-8 flex flex-col items-center text-center">
+          <div className="mb-6 flex w-full items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPetManagerOpen(true)}
+                className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+                aria-haspopup="dialog"
+                aria-expanded={isPetManagerOpen}
+              >
+                LEMMIKIT
+              </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+                aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
+              >
+                {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
+              </button>
+            </div>
+            <button
+              onClick={() => supabase.auth.signOut()}
+              className="text-[10px] bg-white/50 backdrop-blur-md text-stone-400 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+            >
+              LOGOUT
+            </button>
+          </div>
+
           <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
             {SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon || "🐾"}
           </div>
