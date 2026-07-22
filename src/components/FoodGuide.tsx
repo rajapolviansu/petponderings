@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../supabaseClient"
+import { useOnlineStatus } from "../hooks/useOnlineStatus"
+import { cacheFoodGuide, readCachedFoodGuide } from "../offline/cache"
+import { enqueueMutation } from "../offline/outbox"
 
 interface FoodGuideRecord {
   pet_id: string
@@ -185,6 +188,7 @@ const parseFoodLists = (value: unknown): FoodLists => {
 }
 
 const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
+  const isOnline = useOnlineStatus()
   const defaultGuide = createDefaultGuide(petName, petSpecies)
   const [guideText, setGuideText] = useState("")
   const [draftText, setDraftText] = useState("")
@@ -219,6 +223,27 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
       setIsLoading(true)
       setError(null)
 
+      const applyCachedGuide = async () => {
+        const cached = await readCachedFoodGuide(petId)
+        if (!isMounted) return
+        const content = cached?.content?.trim() ? cached.content : ""
+        const parsedFoodLists = parseFoodLists(cached?.foodLists)
+
+        setGuideText(content)
+        setDraftText(content)
+        setFoodLists(parsedFoodLists)
+        setFoodDraft(cloneFoodLists(parsedFoodLists))
+        setUpdatedAt(cached?.updatedAt || null)
+        setIsEditing(false)
+        setIsFoodEditing(false)
+        setIsLoading(false)
+      }
+
+      if (!isOnline) {
+        await applyCachedGuide()
+        return
+      }
+
       try {
         const { data, error: fetchError } = await supabase
           .from("food_guide")
@@ -234,7 +259,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
         const content = data?.content?.trim() ? data.content : ""
         const parsedFoodLists = parseFoodLists(data?.food_lists)
-        
+
         setGuideText(content)
         setDraftText(content)
         setFoodLists(parsedFoodLists)
@@ -243,18 +268,13 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         setIsEditing(false)
         setIsFoodEditing(false)
         setIsLoading(false)
+
+        await cacheFoodGuide(petId, userId, content, parsedFoodLists, data?.updated_at || null)
       } catch (err: any) {
         if (!isMounted) return
-        
-        setError(err.message || "Ruokaoppaan haku epäonnistui.")
-        setGuideText("")
-        setDraftText("")
-        setFoodLists(cloneFoodLists(DEFAULT_FOOD_DATA))
-        setFoodDraft(cloneFoodLists(DEFAULT_FOOD_DATA))
-        setUpdatedAt(null)
-        setIsEditing(false)
-        setIsFoodEditing(false)
-        setIsLoading(false)
+
+        console.warn("Ruokaoppaan haku epäonnistui, näytetään välimuistista:", err.message)
+        await applyCachedGuide()
       }
     }
 
@@ -287,9 +307,27 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         void supabase.removeChannel(foodGuideChannel)
       }
     }
-  }, [defaultGuide, petId, userId])
+  }, [defaultGuide, petId, userId, isOnline])
+
+  const queueFoodGuideUpsert = async (activePetId: string, content: string, lists: FoodLists, updatedAtIso: string) => {
+    await enqueueMutation({
+      kind: "food-guide-upsert",
+      petId: activePetId,
+      userId,
+      content,
+      foodLists: lists,
+      updatedAt: updatedAtIso
+    })
+  }
 
   const saveFoodGuide = async (activePetId: string, content: string, lists: FoodLists, updatedAtIso: string) => {
+    await cacheFoodGuide(activePetId, userId, content, lists, updatedAtIso)
+
+    if (!isOnline) {
+      await queueFoodGuideUpsert(activePetId, content, lists, updatedAtIso)
+      return null
+    }
+
     const { error } = await supabase.from("food_guide").upsert(
       {
         pet_id: activePetId,
@@ -300,6 +338,12 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
       },
       { onConflict: "pet_id" }
     )
+
+    if (error && !navigator.onLine) {
+      await queueFoodGuideUpsert(activePetId, content, lists, updatedAtIso)
+      return null
+    }
+
     return error
   }
 

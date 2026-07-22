@@ -8,7 +8,12 @@ import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
+import OfflineBanner from "./components/OfflineBanner"
 import { getAuthRedirectUrl, supabase } from "./supabaseClient"
+import { useOnlineStatus } from "./hooks/useOnlineStatus"
+import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./offline/cache"
+import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
+import { flushOutbox } from "./offline/syncOutbox"
 import "./styles.css"
 
 type Theme = "light" | "dark"
@@ -40,6 +45,8 @@ const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
 }
 
 function App() {
+  const isOnline = useOnlineStatus()
+  const [pendingSyncCount, setPendingSyncCount] = useState(0)
   const [session, setSession] = useState<any>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
@@ -89,6 +96,43 @@ function App() {
     })
     return () => subscription.unsubscribe()
   }, [])
+
+  const refreshPendingSyncCount = async () => {
+    const count = await countQueuedMutations()
+    setPendingSyncCount(count)
+  }
+
+  useEffect(() => {
+    void refreshPendingSyncCount()
+    const handleOutboxChange = () => void refreshPendingSyncCount()
+    outboxEvents.addEventListener("change", handleOutboxChange)
+    return () => outboxEvents.removeEventListener("change", handleOutboxChange)
+  }, [])
+
+  // Kun yhteys palautuu (tai on jo pystyssä sovelluksen käynnistyessä), tyhjennetään jonossa
+  // olevat muutokset ja haetaan tuoreet tiedot mahdollisten offline-aikaisten muutosten päälle.
+  useEffect(() => {
+    if (!isOnline) return
+
+    let cancelled = false
+    const sync = async () => {
+      const { remaining } = await flushOutbox()
+      if (cancelled) return
+      setPendingSyncCount(remaining)
+
+      if (session?.user?.id) {
+        await loadPets(activePetId ?? undefined)
+        if (activePetId) {
+          await fetchEntries(activePetId)
+        }
+      }
+    }
+    void sync()
+
+    return () => {
+      cancelled = true
+    }
+  }, [isOnline])
 
   // Haetaan kayttajan lemmikit kun sessio on aktiivinen.
   useEffect(() => {
@@ -162,9 +206,25 @@ function App() {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
+  const applyCachedPets = async (preferredPetId?: string) => {
+    const cachedPets = await readCachedPets()
+    setPets(cachedPets)
+    setActivePetId((currentPetId) => {
+      if (preferredPetId && cachedPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
+      if (currentPetId && cachedPets.some((pet) => pet.id === currentPetId)) return currentPetId
+      return cachedPets[0]?.id ?? null
+    })
+  }
+
   async function loadPets(preferredPetId?: string) {
     setIsPetsLoading(true)
     setPetError(null)
+
+    if (!isOnline) {
+      await applyCachedPets(preferredPetId)
+      setIsPetsLoading(false)
+      return
+    }
 
     try {
       const { error: claimError } = await supabase.rpc("claim_pet_memberships_for_current_user")
@@ -181,23 +241,37 @@ function App() {
 
       const nextPets = (data || []) as Pet[]
       setPets(nextPets)
+      await cachePets(nextPets)
       setActivePetId((currentPetId) => {
         if (preferredPetId && nextPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
         if (currentPetId && nextPets.some((pet) => pet.id === currentPetId)) return currentPetId
         return nextPets[0]?.id ?? null
       })
     } catch (err: any) {
-      console.error("Virhe lemmikkejä haettaessa:", err.message)
-      setPetError(err.message || "Lemmikkien haku epäonnistui.")
-      setPets([])
-      setActivePetId(null)
-      setEntries([])
+      const cachedPets = await readCachedPets()
+      if (cachedPets.length > 0) {
+        console.warn("Lemmikkien haku epäonnistui, näytetään välimuistista:", err.message)
+        setPetError("Ei yhteyttä palvelimeen — näytetään viimeksi tallennetut tiedot.")
+        await applyCachedPets(preferredPetId)
+      } else {
+        console.error("Virhe lemmikkejä haettaessa:", err.message)
+        setPetError(err.message || "Lemmikkien haku epäonnistui.")
+        setPets([])
+        setActivePetId(null)
+        setEntries([])
+      }
     } finally {
       setIsPetsLoading(false)
     }
   }
 
   async function fetchEntries(petId: string, shouldApplyResult: () => boolean = () => true) {
+    if (!isOnline) {
+      const cachedEntries = await readCachedEntries(petId)
+      if (shouldApplyResult()) setEntries(cachedEntries)
+      return
+    }
+
     try {
       const { data, error } = await supabase
         .from('entries')
@@ -208,12 +282,13 @@ function App() {
       if (error) throw error
       if (!shouldApplyResult()) return
 
-      setEntries(data || [])
+      const nextEntries = data || []
+      setEntries(nextEntries)
+      await cacheEntries(petId, nextEntries)
     } catch (err: any) {
-      console.error("Virhe tietoja haettaessa:", err.message)
-      if (shouldApplyResult()) {
-        setEntries([])
-      }
+      console.error("Virhe tietoja haettaessa, näytetään välimuistista:", err.message)
+      const cachedEntries = await readCachedEntries(petId)
+      if (shouldApplyResult()) setEntries(cachedEntries)
     }
   }
 
@@ -318,10 +393,25 @@ function App() {
     }
   }
 
+  const queueEntryInsert = async (entry: DiaryEntry, userId: string, petId: string) => {
+    const optimisticEntry = { ...entry, user_id: userId, pet_id: petId } as DiaryEntry
+    const nextEntries = [optimisticEntry, ...entries]
+    setEntries(nextEntries)
+    await cacheEntries(petId, nextEntries)
+    await enqueueMutation({ kind: "entry-insert", petId, userId, entry })
+    await refreshPendingSyncCount()
+    returnToDiaryHome()
+  }
+
   const addEntry = async (entry: DiaryEntry) => {
     const userId = session?.user?.id
     if (!userId || !activePetId) {
       alert("Valitse lemmikki ennen merkinnän tallentamista.")
+      return
+    }
+
+    if (!isOnline) {
+      await queueEntryInsert(entry, userId, activePetId)
       return
     }
 
@@ -335,12 +425,33 @@ function App() {
         setEntries((prev) => [data[0], ...prev])
         returnToDiaryHome()
       }
-    } catch (err: any) { alert("Tallennus epäonnistui: " + err.message) }
+    } catch (err: any) {
+      if (!navigator.onLine) {
+        await queueEntryInsert(entry, userId, activePetId)
+        return
+      }
+      alert("Tallennus epäonnistui: " + err.message)
+    }
   }
-  
+
+  const queueEntryUpdate = async (updated: DiaryEntry, petId: string) => {
+    const nextEntries = entries.map((e) => (e.id === updated.id ? updated : e))
+    setEntries(nextEntries)
+    await cacheEntries(petId, nextEntries)
+    await enqueueMutation({ kind: "entry-update", petId, entry: updated })
+    await refreshPendingSyncCount()
+    setEditingId(null)
+    returnToDiaryHome(true)
+  }
+
   const updateEntry = async (updated: DiaryEntry) => {
     if (!session?.user?.id || !activePetId) {
       alert("Valitse lemmikki ennen merkinnän päivittämistä.")
+      return
+    }
+
+    if (!isOnline) {
+      await queueEntryUpdate(updated, activePetId)
       return
     }
 
@@ -367,7 +478,21 @@ function App() {
       setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
       setEditingId(null)
       returnToDiaryHome(true)
-    } catch (err: any) { alert("Päivitys epäonnistui: " + err.message) }
+    } catch (err: any) {
+      if (!navigator.onLine) {
+        await queueEntryUpdate(updated, activePetId)
+        return
+      }
+      alert("Päivitys epäonnistui: " + err.message)
+    }
+  }
+
+  const queueEntryDelete = async (id: string, petId: string) => {
+    const nextEntries = entries.filter((entry) => entry.id !== id)
+    setEntries(nextEntries)
+    await cacheEntries(petId, nextEntries)
+    await enqueueMutation({ kind: "entry-delete", petId, entryId: id })
+    await refreshPendingSyncCount()
   }
 
   const deleteEntry = async (id: string) => {
@@ -377,6 +502,12 @@ function App() {
     }
 
     if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
+
+    if (!isOnline) {
+      await queueEntryDelete(id, activePetId)
+      return
+    }
+
     try {
       const { error } = await supabase
         .from('entries')
@@ -385,7 +516,13 @@ function App() {
         .eq('pet_id', activePetId)
       if (error) throw error
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
-    } catch (err: any) { alert("Poisto epäonnistui: " + err.message) }
+    } catch (err: any) {
+      if (!navigator.onLine) {
+        await queueEntryDelete(id, activePetId)
+        return
+      }
+      alert("Poisto epäonnistui: " + err.message)
+    }
   }
 
   // Suodatuslogiikka
@@ -516,7 +653,8 @@ function App() {
   return (
     <div className="min-h-screen bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
       <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
-        
+        <OfflineBanner isOnline={isOnline} pendingSyncCount={pendingSyncCount} />
+
         {/* HEADER */}
         <header className="no-print mb-10 pt-8 flex flex-col items-center text-center">
           <div className="mb-6 flex w-full items-center justify-between gap-2">
