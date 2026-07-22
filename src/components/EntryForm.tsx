@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
 import { IMAGE_BUCKET, removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
+import { useOnlineStatus } from "../hooks/useOnlineStatus"
 
 interface Props {
   onAdd?: (entry: DiaryEntry) => void | Promise<void>
@@ -17,6 +18,7 @@ interface Props {
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating" | "medicationGiven"
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, petSpecies }: Props) => {
+  const isOnline = useOnlineStatus()
   const [uploadingCount, setUploadingCount] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
@@ -362,10 +364,15 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
             accept="image/*"
             multiple
             onChange={handleImageFileChange}
-            disabled={isUploadingImage || !canAddMoreImages}
+            disabled={isUploadingImage || !canAddMoreImages || !isOnline}
             className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200 disabled:opacity-50 dark:text-stone-400 dark:file:bg-orange-900/40 dark:file:text-orange-200 dark:hover:file:bg-orange-900/60"
           />
-          {!canAddMoreImages && (
+          {!isOnline && (
+            <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+              Kuvia ei voi lisätä offline-tilassa. Lisää kuvat, kun yhteys palautuu.
+            </p>
+          )}
+          {isOnline && !canAddMoreImages && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
               Kuvakiintiö täynnä ({MAX_ENTRY_IMAGES} kuvaa).
             </p>

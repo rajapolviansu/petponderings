@@ -1,8 +1,21 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
 import { supabase } from "./supabaseClient"
 import { mockPet } from "./test/createSupabaseMock"
+import { resetOfflineDbForTests } from "./offline/db"
+
+function setNavigatorOnline(value: boolean) {
+  Object.defineProperty(window.navigator, "onLine", { configurable: true, value })
+  window.dispatchEvent(new Event(value ? "online" : "offline"))
+}
+
+function entriesInsertMocksSince(fromMock: typeof supabase.from) {
+  return vi
+    .mocked(fromMock)
+    .mock.results.filter((_, index) => vi.mocked(fromMock).mock.calls[index][0] === "entries")
+    .map((result) => result.value as { insert: ReturnType<typeof vi.fn> })
+}
 
 async function renderAuthenticatedApp() {
   const user = userEvent.setup()
@@ -84,5 +97,51 @@ describe("App entry form modal", () => {
     foodGuideBuilders.forEach((builder) => {
       expect(builder.eq).toHaveBeenCalledWith("pet_id", mockPet.id)
     })
+  })
+})
+
+describe("App offline sync", () => {
+  beforeEach(async () => {
+    window.localStorage.setItem("pp-theme", "light")
+    indexedDB.deleteDatabase("pet-ponderings-offline")
+    await resetOfflineDbForTests()
+  })
+
+  afterEach(() => {
+    setNavigatorOnline(true)
+  })
+
+  it("queues a new entry while offline instead of calling Supabase, then syncs it once back online", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    vi.mocked(supabase.from).mockClear()
+    act(() => setNavigatorOnline(false))
+
+    await waitFor(() => {
+      expect(screen.getByText(/offline-tila/i)).toBeInTheDocument()
+    })
+
+    const nav = screen.getByRole("navigation")
+    await user.click(within(nav).getByRole("button", { name: /tee merkintä/i }))
+    await user.click(screen.getByRole("button", { name: /tallenna päivä/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/odottaa synkronointia/i)).toBeInTheDocument()
+    })
+
+    entriesInsertMocksSince(supabase.from).forEach((builder) => {
+      expect(builder.insert).not.toHaveBeenCalled()
+    })
+
+    act(() => setNavigatorOnline(true))
+
+    await waitFor(() => {
+      expect(screen.queryByText(/odottaa synkronointia/i)).not.toBeInTheDocument()
+    })
+
+    const insertedAfterSync = entriesInsertMocksSince(supabase.from).some(
+      (builder) => builder.insert.mock.calls.length > 0
+    )
+    expect(insertedAfterSync).toBe(true)
   })
 })
