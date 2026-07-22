@@ -4,6 +4,7 @@ import App from "./App"
 import { supabase } from "./supabaseClient"
 import { mockPet } from "./test/createSupabaseMock"
 import { resetOfflineDbForTests } from "./offline/db"
+import { cachePets } from "./offline/cache"
 
 function setNavigatorOnline(value: boolean) {
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value })
@@ -143,5 +144,29 @@ describe("App offline sync", () => {
       (builder) => builder.insert.mock.calls.length > 0
     )
     expect(insertedAfterSync).toBe(true)
+  })
+
+  it("does not leak another account's offline-cached pets on a shared browser", async () => {
+    // Simulates: user "user-999" used this browser, cached their pet offline, then logged out.
+    // The signed-in user in this test is mockSession's "user-1" — a different account.
+    await cachePets("user-999", [
+      {
+        id: "pet-999",
+        name: "Salainen lemmikki",
+        species: "cat",
+        created_by: "user-999",
+        created_at: "2026-01-01T00:00:00.000Z",
+        updated_at: "2026-01-01T00:00:00.000Z"
+      }
+    ])
+
+    setNavigatorOnline(false)
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pet Ponderings")
+    })
+
+    expect(screen.queryByText(/Salainen lemmikki/i)).not.toBeInTheDocument()
   })
 })

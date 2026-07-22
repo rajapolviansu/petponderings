@@ -224,7 +224,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
       setError(null)
 
       const applyCachedGuide = async () => {
-        const cached = await readCachedFoodGuide(petId)
+        const cached = await readCachedFoodGuide(userId, petId)
         if (!isMounted) return
         const content = cached?.content?.trim() ? cached.content : ""
         const parsedFoodLists = parseFoodLists(cached?.foodLists)
@@ -269,7 +269,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         setIsFoodEditing(false)
         setIsLoading(false)
 
-        await cacheFoodGuide(petId, userId, content, parsedFoodLists, data?.updated_at || null)
+        await cacheFoodGuide(userId, petId, content, parsedFoodLists, data?.updated_at || null)
       } catch (err: any) {
         if (!isMounted) return
 
@@ -321,7 +321,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
   }
 
   const saveFoodGuide = async (activePetId: string, content: string, lists: FoodLists, updatedAtIso: string) => {
-    await cacheFoodGuide(activePetId, userId, content, lists, updatedAtIso)
+    await cacheFoodGuide(userId, activePetId, content, lists, updatedAtIso)
 
     if (!isOnline) {
       await queueFoodGuideUpsert(activePetId, content, lists, updatedAtIso)

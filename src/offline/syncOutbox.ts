@@ -57,8 +57,11 @@ async function applyMutation(mutation: QueuedMutation): Promise<void> {
   }
 }
 
-export async function flushOutbox(): Promise<{ synced: number; remaining: number }> {
-  const mutations = await listQueuedMutations()
+/** Only replays mutations queued by this userId — a stuck/failing mutation from one account
+ * never blocks another account's queue, and no other account's writes can be replayed under
+ * the current session. */
+export async function flushOutbox(userId: string): Promise<{ synced: number; remaining: number }> {
+  const mutations = await listQueuedMutations(userId)
   let synced = 0
 
   for (const mutation of mutations) {
@@ -72,6 +75,6 @@ export async function flushOutbox(): Promise<{ synced: number; remaining: number
     }
   }
 
-  const remaining = await listQueuedMutations()
+  const remaining = await listQueuedMutations(userId)
   return { synced, remaining: remaining.length }
 }

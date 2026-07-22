@@ -97,34 +97,43 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  const refreshPendingSyncCount = async () => {
-    const count = await countQueuedMutations()
+  const refreshPendingSyncCount = async (userId: string) => {
+    const count = await countQueuedMutations(userId)
     setPendingSyncCount(count)
   }
 
+  // Pending-sync-laskuri on aina käyttäjäkohtainen — kirjautumaton/vaihtunut käyttäjä ei näe
+  // toisen tilin jonossa olevaa määrää.
   useEffect(() => {
-    void refreshPendingSyncCount()
-    const handleOutboxChange = () => void refreshPendingSyncCount()
+    const userId = session?.user?.id
+    if (!userId) {
+      setPendingSyncCount(0)
+      return
+    }
+
+    void refreshPendingSyncCount(userId)
+    const handleOutboxChange = () => void refreshPendingSyncCount(userId)
     outboxEvents.addEventListener("change", handleOutboxChange)
     return () => outboxEvents.removeEventListener("change", handleOutboxChange)
-  }, [])
+  }, [session?.user?.id])
 
-  // Kun yhteys palautuu (tai on jo pystyssä sovelluksen käynnistyessä), tyhjennetään jonossa
-  // olevat muutokset ja haetaan tuoreet tiedot mahdollisten offline-aikaisten muutosten päälle.
+  // Kun yhteys palautuu TAI kun auth-sessio valmistuu (kumpi tahansa voi tapahtua ensin
+  // käynnistyksessä), tyhjennetään jonossa olevat muutokset ja haetaan tuoreet tiedot
+  // mahdollisten offline-aikaisten muutosten päälle. flushOutbox on aina rajattu nykyiseen
+  // käyttäjään, joten toisen tilin jonossa olevia kirjoituksia ei koskaan replayata tässä.
   useEffect(() => {
-    if (!isOnline) return
+    const userId = session?.user?.id
+    if (!isOnline || !userId) return
 
     let cancelled = false
     const sync = async () => {
-      const { remaining } = await flushOutbox()
+      const { remaining } = await flushOutbox(userId)
       if (cancelled) return
       setPendingSyncCount(remaining)
 
-      if (session?.user?.id) {
-        await loadPets(activePetId ?? undefined)
-        if (activePetId) {
-          await fetchEntries(activePetId)
-        }
+      await loadPets(activePetId ?? undefined)
+      if (activePetId) {
+        await fetchEntries(activePetId)
       }
     }
     void sync()
@@ -132,7 +141,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [isOnline])
+  }, [isOnline, session?.user?.id])
 
   // Haetaan kayttajan lemmikit kun sessio on aktiivinen.
   useEffect(() => {
@@ -206,8 +215,8 @@ function App() {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
-  const applyCachedPets = async (preferredPetId?: string) => {
-    const cachedPets = await readCachedPets()
+  const applyCachedPets = async (userId: string, preferredPetId?: string) => {
+    const cachedPets = await readCachedPets(userId)
     setPets(cachedPets)
     setActivePetId((currentPetId) => {
       if (preferredPetId && cachedPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
@@ -217,11 +226,14 @@ function App() {
   }
 
   async function loadPets(preferredPetId?: string) {
+    const userId = session?.user?.id
+    if (!userId) return
+
     setIsPetsLoading(true)
     setPetError(null)
 
     if (!isOnline) {
-      await applyCachedPets(preferredPetId)
+      await applyCachedPets(userId, preferredPetId)
       setIsPetsLoading(false)
       return
     }
@@ -241,18 +253,18 @@ function App() {
 
       const nextPets = (data || []) as Pet[]
       setPets(nextPets)
-      await cachePets(nextPets)
+      await cachePets(userId, nextPets)
       setActivePetId((currentPetId) => {
         if (preferredPetId && nextPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
         if (currentPetId && nextPets.some((pet) => pet.id === currentPetId)) return currentPetId
         return nextPets[0]?.id ?? null
       })
     } catch (err: any) {
-      const cachedPets = await readCachedPets()
+      const cachedPets = await readCachedPets(userId)
       if (cachedPets.length > 0) {
         console.warn("Lemmikkien haku epäonnistui, näytetään välimuistista:", err.message)
         setPetError("Ei yhteyttä palvelimeen — näytetään viimeksi tallennetut tiedot.")
-        await applyCachedPets(preferredPetId)
+        await applyCachedPets(userId, preferredPetId)
       } else {
         console.error("Virhe lemmikkejä haettaessa:", err.message)
         setPetError(err.message || "Lemmikkien haku epäonnistui.")
@@ -266,8 +278,11 @@ function App() {
   }
 
   async function fetchEntries(petId: string, shouldApplyResult: () => boolean = () => true) {
+    const userId = session?.user?.id
+    if (!userId) return
+
     if (!isOnline) {
-      const cachedEntries = await readCachedEntries(petId)
+      const cachedEntries = await readCachedEntries(userId, petId)
       if (shouldApplyResult()) setEntries(cachedEntries)
       return
     }
@@ -284,10 +299,10 @@ function App() {
 
       const nextEntries = data || []
       setEntries(nextEntries)
-      await cacheEntries(petId, nextEntries)
+      await cacheEntries(userId, petId, nextEntries)
     } catch (err: any) {
       console.error("Virhe tietoja haettaessa, näytetään välimuistista:", err.message)
-      const cachedEntries = await readCachedEntries(petId)
+      const cachedEntries = await readCachedEntries(userId, petId)
       if (shouldApplyResult()) setEntries(cachedEntries)
     }
   }
@@ -397,9 +412,9 @@ function App() {
     const optimisticEntry = { ...entry, user_id: userId, pet_id: petId } as DiaryEntry
     const nextEntries = [optimisticEntry, ...entries]
     setEntries(nextEntries)
-    await cacheEntries(petId, nextEntries)
-    await enqueueMutation({ kind: "entry-insert", petId, userId, entry })
-    await refreshPendingSyncCount()
+    await cacheEntries(userId, petId, nextEntries)
+    await enqueueMutation({ kind: "entry-insert", userId, petId, entry })
+    await refreshPendingSyncCount(userId)
     returnToDiaryHome()
   }
 
@@ -434,24 +449,25 @@ function App() {
     }
   }
 
-  const queueEntryUpdate = async (updated: DiaryEntry, petId: string) => {
+  const queueEntryUpdate = async (updated: DiaryEntry, userId: string, petId: string) => {
     const nextEntries = entries.map((e) => (e.id === updated.id ? updated : e))
     setEntries(nextEntries)
-    await cacheEntries(petId, nextEntries)
-    await enqueueMutation({ kind: "entry-update", petId, entry: updated })
-    await refreshPendingSyncCount()
+    await cacheEntries(userId, petId, nextEntries)
+    await enqueueMutation({ kind: "entry-update", userId, petId, entry: updated })
+    await refreshPendingSyncCount(userId)
     setEditingId(null)
     returnToDiaryHome(true)
   }
 
   const updateEntry = async (updated: DiaryEntry) => {
-    if (!session?.user?.id || !activePetId) {
+    const userId = session?.user?.id
+    if (!userId || !activePetId) {
       alert("Valitse lemmikki ennen merkinnän päivittämistä.")
       return
     }
 
     if (!isOnline) {
-      await queueEntryUpdate(updated, activePetId)
+      await queueEntryUpdate(updated, userId, activePetId)
       return
     }
 
@@ -480,23 +496,24 @@ function App() {
       returnToDiaryHome(true)
     } catch (err: any) {
       if (!navigator.onLine) {
-        await queueEntryUpdate(updated, activePetId)
+        await queueEntryUpdate(updated, userId, activePetId)
         return
       }
       alert("Päivitys epäonnistui: " + err.message)
     }
   }
 
-  const queueEntryDelete = async (id: string, petId: string) => {
+  const queueEntryDelete = async (id: string, userId: string, petId: string) => {
     const nextEntries = entries.filter((entry) => entry.id !== id)
     setEntries(nextEntries)
-    await cacheEntries(petId, nextEntries)
-    await enqueueMutation({ kind: "entry-delete", petId, entryId: id })
-    await refreshPendingSyncCount()
+    await cacheEntries(userId, petId, nextEntries)
+    await enqueueMutation({ kind: "entry-delete", userId, petId, entryId: id })
+    await refreshPendingSyncCount(userId)
   }
 
   const deleteEntry = async (id: string) => {
-    if (!session?.user?.id || !activePetId) {
+    const userId = session?.user?.id
+    if (!userId || !activePetId) {
       alert("Valitse lemmikki ennen merkinnän poistamista.")
       return
     }
@@ -504,7 +521,7 @@ function App() {
     if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
 
     if (!isOnline) {
-      await queueEntryDelete(id, activePetId)
+      await queueEntryDelete(id, userId, activePetId)
       return
     }
 
@@ -518,7 +535,7 @@ function App() {
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
     } catch (err: any) {
       if (!navigator.onLine) {
-        await queueEntryDelete(id, activePetId)
+        await queueEntryDelete(id, userId, activePetId)
         return
       }
       alert("Poisto epäonnistui: " + err.message)

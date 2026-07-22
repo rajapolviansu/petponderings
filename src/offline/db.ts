@@ -2,8 +2,9 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb"
 import { DiaryEntry, Pet } from "../types"
 
 export interface FoodGuideCacheRecord {
-  petId: string
+  cacheKey: string
   userId: string
+  petId: string
   content: string
   foodLists: unknown
   updatedAt: string | null
@@ -11,28 +12,34 @@ export interface FoodGuideCacheRecord {
 }
 
 export type QueuedMutation =
-  | { id: string; kind: "entry-insert"; petId: string; userId: string; entry: DiaryEntry; createdAt: string }
-  | { id: string; kind: "entry-update"; petId: string; entry: DiaryEntry; createdAt: string }
-  | { id: string; kind: "entry-delete"; petId: string; entryId: string; createdAt: string }
+  | { id: string; kind: "entry-insert"; userId: string; petId: string; entry: DiaryEntry; createdAt: string }
+  | { id: string; kind: "entry-update"; userId: string; petId: string; entry: DiaryEntry; createdAt: string }
+  | { id: string; kind: "entry-delete"; userId: string; petId: string; entryId: string; createdAt: string }
   | {
       id: string
       kind: "food-guide-upsert"
-      petId: string
       userId: string
+      petId: string
       content: string
       foodLists: unknown
       updatedAt: string
       createdAt: string
     }
 
+/** Every cache/outbox record is namespaced by userId so one account on a shared browser
+ * can never see another account's offline data or have its queued writes replayed. */
+export function cacheKeyFor(userId: string, petId: string): string {
+  return `${userId}:${petId}`
+}
+
 interface OfflineDBSchema extends DBSchema {
   pets: {
     key: string
-    value: { key: "all"; pets: Pet[]; cachedAt: string }
+    value: { userId: string; pets: Pet[]; cachedAt: string }
   }
   entries: {
     key: string
-    value: { petId: string; entries: DiaryEntry[]; cachedAt: string }
+    value: { cacheKey: string; userId: string; petId: string; entries: DiaryEntry[]; cachedAt: string }
   }
   foodGuides: {
     key: string
@@ -41,12 +48,12 @@ interface OfflineDBSchema extends DBSchema {
   outbox: {
     key: string
     value: QueuedMutation
-    indexes: { createdAt: string }
+    indexes: { createdAt: string; userId: string }
   }
 }
 
 const DB_NAME = "pet-ponderings-offline"
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 let dbPromise: Promise<IDBPDatabase<OfflineDBSchema>> | null = null
 
@@ -54,19 +61,19 @@ export function getOfflineDb(): Promise<IDBPDatabase<OfflineDBSchema>> {
   if (!dbPromise) {
     dbPromise = openDB<OfflineDBSchema>(DB_NAME, DB_VERSION, {
       upgrade(db) {
-        if (!db.objectStoreNames.contains("pets")) {
-          db.createObjectStore("pets", { keyPath: "key" })
+        // v1 stores were not namespaced by userId (a real cross-account data-leak risk on
+        // shared browsers) — drop and recreate rather than migrate, since v1 never shipped
+        // to production.
+        for (const name of Array.from(db.objectStoreNames)) {
+          db.deleteObjectStore(name)
         }
-        if (!db.objectStoreNames.contains("entries")) {
-          db.createObjectStore("entries", { keyPath: "petId" })
-        }
-        if (!db.objectStoreNames.contains("foodGuides")) {
-          db.createObjectStore("foodGuides", { keyPath: "petId" })
-        }
-        if (!db.objectStoreNames.contains("outbox")) {
-          const outbox = db.createObjectStore("outbox", { keyPath: "id" })
-          outbox.createIndex("createdAt", "createdAt")
-        }
+
+        db.createObjectStore("pets", { keyPath: "userId" })
+        db.createObjectStore("entries", { keyPath: "cacheKey" })
+        db.createObjectStore("foodGuides", { keyPath: "cacheKey" })
+        const outbox = db.createObjectStore("outbox", { keyPath: "id" })
+        outbox.createIndex("createdAt", "createdAt")
+        outbox.createIndex("userId", "userId")
       }
     })
   }
