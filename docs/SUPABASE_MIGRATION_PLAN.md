@@ -1,0 +1,118 @@
+# Supabasesta luopuminen — migraatiosuunnitelma
+
+Tavoite: korvata Supabase (Auth, Database, Storage, Realtime) omalla
+Node.js-backendilla siten, että nykyinen React/Vite-SPA-frontend ja
+offline-first-arkkitehtuuri (`src/offline/`, ks. `docs/OFFLINE_SUPPORT.md`)
+säilyvät pääosin ennallaan — vain datakerros vaihtuu.
+
+## Nykytila (lähtökohta)
+
+- **Frontend**: React 18 + TypeScript + Vite SPA, PWA, offline-tuki IndexedDB:llä.
+- **Backend**: ei ole — kaikki kutsuu suoraan Supabasea selaimesta.
+- **Supabase-käyttö**:
+  - Auth: sähköposti/salasana, salasanan resetointi, magic link -kutsut
+    (`src/components/Login.tsx`, `src/App.tsx`)
+  - Database: taulut `entries`, `pets`, `food_guide`, `pet_members` +
+    RPC-funktiot `claim_pet_memberships_for_current_user` ja
+    `create_pet_with_memberships`
+  - RLS: per-user/per-pet-oikeudet 20 migraatiotiedostossa
+    (`supabase/migrations/`)
+  - Storage: kuvat entrylle (`EntryForm.tsx`, `resolveStorageImageUrl.ts`)
+  - Realtime: `postgres_changes`-kanavat `entries`, `pets`, `pet_members`,
+    `food_guide`-tauluille
+- **Deploy**: Docker multi-stage build, Vite-buildiin bakataan
+  `VITE_SUPABASE_*`-env-muuttujat build-aikana, nginx tarjoilee staattisen
+  buildin.
+
+## Kohdearkkitehtuuri
+
+| Osa-alue | Ratkaisu |
+|---|---|
+| API-runko | Node.js + TypeScript + Fastify, uusi `server/`-hakemisto samaan repoon |
+| Tietokanta | Sama Postgres-skeema, itse hostattuna (Docker-kontti), Drizzle ORM |
+| Auth | JWT (httpOnly-cookie) + bcrypt, oma `users`-taulu korvaa Supabasen `auth.users`-taulun |
+| Oikeudet (RLS:n tilalle) | Middleware/query-tason tarkistukset per pet/entry-omistajuudelle, samalla logiikalla kuin nykyiset RLS-migraatiot |
+| Storage | Kuvat Docker-volumeen levylle tai MinIO (S3-yhteensopiva), oma upload/signed-URL-endpoint |
+| Realtime | WebSocket (`@fastify/websocket`), broadcast pet-kohtaisiin "huoneisiin" |
+| RPC-funktiot | Tavalliset API-endpointit, jotka ajavat saman transaktiologiikan |
+| Deploy | `docker-compose.yml`: postgres + backend + nginx/frontend |
+
+## Vaiheistus
+
+Jokainen vaihe tehdään ja tarkistetaan erikseen ennen seuraavaan siirtymistä.
+Frontend pysyy Supabasea käyttävänä kunnes vaihe 5 on valmis, joten sovellus
+on koko ajan toimiva.
+
+### Vaihe 1 — Backend-skeleton, DB-yhteys, Auth
+- Uusi `server/` (Fastify + TypeScript), oma `package.json`/`tsconfig.json`
+- Postgres-yhteys (Drizzle ORM), skeema johdettu nykyisistä
+  `supabase/migrations/*.sql`-tiedostoista (taulut `users`, `entries`,
+  `pets`, `pet_members`, `food_guide`)
+- Migraatiotyökalu (Drizzle Kit) uusille migraatioille
+- Auth-endpointit: `POST /auth/register`, `POST /auth/login`,
+  `POST /auth/logout`, `POST /auth/reset-password`, `GET /auth/session`
+- JWT httpOnly-cookie, bcrypt-salasanahash
+- Perus-terveystarkistus (`GET /health`)
+- **Ei vielä** kytketä frontendiin — vain backend pystyyn ja testattavissa
+  esim. curlilla/Postmanilla
+
+### Vaihe 2 — Entries/Pets/Food guide -CRUD + oikeustarkistukset
+- REST-endpointit: `pets`, `pet_members`, `entries`, `food_guide`
+  (CRUD + listaus, suodatus pet_id:n mukaan)
+- Middleware, joka tarkistaa käyttäjän pet-jäsenyyden per pyyntö
+  (korvaa RLS-käytännöt sovellustasolla)
+- `claim_pet_memberships_for_current_user` ja
+  `create_pet_with_memberships` -logiikka omina endpointteina
+  (transaktiona, sama käyttäytyminen kuin nykyisissä RPC-funktioissa)
+- Kutsut testattavissa suoraan API:a vasten, frontend ei vielä muutu
+
+### Vaihe 3 — Kuvien tallennus (Storage-korvaaja)
+- Upload-endpoint (`POST /entries/:id/images`), tallennus Docker-volumeen
+  tai MinIO-bucketiin
+- Kuvien haku: julkinen/signeerattu URL-endpoint vastaamaan nykyistä
+  `resolveStorageImageUrl.ts`-logiikkaa
+- Poisto-endpoint
+- Tiedostokoon/tyypin validointi (nykyinen Supabase-raja 50MiB
+  lähtökohtana)
+
+### Vaihe 4 — Realtime (WebSocket)
+- `@fastify/websocket`, kirjautuneen käyttäjän liittyminen
+  pet-kohtaisiin huoneisiin (`pet:<id>`)
+- Broadcast entries/pets/pet_members/food_guide-muutoksista huoneen
+  jäsenille (CRUD-endpointtien yhteydessä)
+- Frontendin reconnect/backoff-logiikka suunniteltava samaan tapaan kuin
+  nykyinen Supabase-realtime-kuuntelu
+
+### Vaihe 5 — Frontendin siirto omaan APIin
+- Uusi `src/apiClient.ts` korvaa `src/supabaseClient.ts`
+- Kaikki `.from(...)`-kutsut, auth-kutsut, storage-kutsut ja
+  realtime-kanavat muutetaan käyttämään uutta API-clientia/WebSocketia
+- `@supabase/supabase-js` poistetaan `package.json`:sta
+- Offline-sync (`src/offline/syncOutbox.ts`) päivitetään uuden API:n
+  mukaiseksi
+- Testit (`*.test.tsx`, mock-tiedostot `src/test/`) päivitetään
+  Supabase-mockien sijaan uuden API:n mockeiksi
+
+### Vaihe 6 — Deploy ja migraatioiden ajo
+- `docker-compose.yml`: `postgres` + `backend` (uusi Fastify-palvelu) +
+  `nginx` (frontend, kuten nyt)
+- Migraatioiden ajo käynnistyksessä/CI:ssä (Drizzle Kit migrate)
+- `Dockerfile`/`nginx.conf` päivitys tarpeen mukaan (esim. reverse proxy
+  `/api`-poluille backendiin)
+- `.env.example` päivitys uusilla muuttujilla (`DATABASE_URL`,
+  `JWT_SECRET`, storage-polku/S3-tunnukset), vanhat `VITE_SUPABASE_*`
+  poistetaan
+- Vanhan Supabase-projektin alasajo vasta kun kaikki on varmistettu
+  toimivaksi tuotannossa
+
+## Riskit / huomioita
+
+- RLS:n korvaaminen sovelluslogiikalla vaatii huolellisen läpikäynnin,
+  ettei mikään pet/entry-oikeustarkistus unohdu (erityisesti jaetut
+  lemmikit, `pet_members`-mallilla).
+- Realtime + offline-outbox-yhdistelmä on herkin osa — WebSocket-katkojen
+  ja offline-synkin yhteispeli testattava kattavasti.
+- Kuvien migraatio: olemassa olevat Supabase Storagessa olevat kuvat
+  pitää siirtää uuteen tallennuspaikkaan ennen vanhan projektin sulkemista.
+- Suositellaan rinnakkaiskäyttöä (feature-flagilla tai erillisellä
+  ympäristöllä) ennen täyttä siirtoa tuotantoon.
