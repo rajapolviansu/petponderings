@@ -1,4 +1,4 @@
-import { DiaryEntry } from "../types"
+import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import EntryForm from "./EntryForm"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths } from "../utils/entryImages"
@@ -30,6 +30,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
         const entryTime = formatEntryTime(entry.created_at)
         const imagePaths = getEntryImagePaths(entry)
         const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+        const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
 
         return (
         <div key={entry.id} className="group transition-all">
@@ -92,6 +93,16 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
                     💉 Lääke{entry.medicationName ? `: ${entry.medicationName}` : ""}{entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}
                   </span>
                 )}
+                {speciesCareCategories
+                  .filter((category) => entry.care_flags?.[category.key])
+                  .map((category) => (
+                    <span
+                      key={category.key}
+                      className="rounded-full bg-stone-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+                    >
+                      {category.icon} {category.label}
+                    </span>
+                  ))}
                 {Number(entry.water) > 0 && (
                   <span className="rounded-full bg-cyan-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300">
                     💧 Vesi {entry.water} ml

@@ -1,4 +1,4 @@
-import { DiaryEntry } from "../types"
+import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 
 type PrintableReportProps = {
   entries: DiaryEntry[]
@@ -36,6 +36,11 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
   const vitaminCount = entries.filter((entry) => entry.vitaminGiven).length
   const calciumD3Count = entries.filter((entry) => entry.calciumD3Given).length
   const medicationCount = entries.filter((entry) => entry.medicationGiven).length
+  const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
+  const careCategoryCounts = speciesCareCategories.map((category) => ({
+    category,
+    count: entries.filter((entry) => entry.care_flags?.[category.key]).length
+  }))
 
   const latestWeightEntry = [...entries].reverse().find((entry) => Number(entry.weight) > 0)
   const latestLengthEntry = [...entries].reverse().find((entry) => Number(entry.length) > 0)
@@ -97,6 +102,9 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
             {isReptile && <p>💊 Vitamiini: {vitaminCount}</p>}
             {isReptile && <p>☀️ Kalsium D3: {calciumD3Count}</p>}
             <p>💉 Lääkkeet: {medicationCount}</p>
+            {careCategoryCounts.map(({ category, count }) => (
+              <p key={category.key}>{category.icon} {category.label}: {count}</p>
+            ))}
           </section>
 
           <section className="mt-6 overflow-x-auto rounded-2xl border border-stone-200">
@@ -122,7 +130,10 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
                     isReptile && entry.calciumD3Given && "Kalsium D3",
                     isReptile && entry.is_brumating && "Lepo",
                     entry.medicationGiven &&
-                      `Lääke${entry.medicationName ? `: ${entry.medicationName}` : ""}${entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}`
+                      `Lääke${entry.medicationName ? `: ${entry.medicationName}` : ""}${entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}`,
+                    ...speciesCareCategories
+                      .filter((category) => entry.care_flags?.[category.key])
+                      .map((category) => category.label)
                   ]
                     .filter(Boolean)
                     .join(", ")

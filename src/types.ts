@@ -11,6 +11,63 @@ export const SPECIES_OPTIONS: { value: PetSpecies; label: string; icon: string }
   { value: "other", label: "Muu", icon: "🐾" }
 ];
 
+export interface SpeciesCareCategory {
+  key: string;
+  label: string;
+  icon: string;
+  color: string;
+}
+
+/**
+ * Lajikohtaiset hoitomerkinnät, jotka eivät ole yleisiä kaikille lemmikeille
+ * (esim. uloste ja lääkkeet, joilla on omat sarakkeensa). Tallennetaan
+ * DiaryEntry.care_flags -kenttään avaimen mukaan, jotta uusia lajikohtaisia
+ * merkintöjä voi lisätä ilman tietokantamigraatiota per kenttä.
+ * Liskolla ja käärmeellä on omat, jo olemassa olevat sarakkeensa (isShedding,
+ * calciumGiven jne.), joten niitä ei toisteta tässä.
+ */
+export const SPECIES_CARE_CATEGORIES: Partial<Record<PetSpecies, SpeciesCareCategory[]>> = {
+  dog: [
+    { key: "vaccinated", label: "Rokote", icon: "💉", color: "bg-sky-500 text-white" },
+    { key: "tickTreatment", label: "Punkkilääke", icon: "🕷️", color: "bg-lime-600 text-white" },
+    { key: "dewormed", label: "Madotus", icon: "🪱", color: "bg-teal-600 text-white" },
+    { key: "teethBrushed", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
+    { key: "nailsTrimmed", label: "Kynnet", icon: "💅", color: "bg-pink-400 text-white" },
+    { key: "pawWaxed", label: "Tassuvaha", icon: "🐾", color: "bg-amber-600 text-white" },
+    { key: "groomed", label: "Turkinhoito", icon: "🪮", color: "bg-purple-500 text-white" },
+    { key: "walked", label: "Ulkoilu", icon: "🚶", color: "bg-green-500 text-white" },
+  ],
+  cat: [
+    { key: "litterBoxCleaned", label: "Hiekkalaatikko", icon: "🧹", color: "bg-stone-500 text-white" },
+    { key: "nailsTrimmed", label: "Kynnet", icon: "💅", color: "bg-pink-400 text-white" },
+    { key: "hairballPrevention", label: "Karvapallo", icon: "🧴", color: "bg-lime-500 text-white" },
+    { key: "vaccinated", label: "Rokote", icon: "💉", color: "bg-sky-500 text-white" },
+    { key: "dewormed", label: "Madotus", icon: "🪱", color: "bg-teal-600 text-white" },
+    { key: "teethChecked", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
+  ],
+  parrot: [
+    { key: "molting", label: "Sulkasato", icon: "🪶", color: "bg-indigo-500 text-white" },
+    { key: "beakNailCheck", label: "Nokka & kynnet", icon: "✂️", color: "bg-amber-500 text-white" },
+    { key: "freshFood", label: "Tuoreruoka", icon: "🥦", color: "bg-green-500 text-white" },
+    { key: "cuttlebone", label: "Kalkkikivi", icon: "🦴", color: "bg-yellow-400 text-stone-800" },
+    { key: "uvLight", label: "UV-valo", icon: "☀️", color: "bg-orange-400 text-white" },
+    { key: "flightTime", label: "Lentoaika", icon: "🕊️", color: "bg-sky-400 text-white" },
+    { key: "bathing", label: "Kylpy", icon: "🛁", color: "bg-cyan-400 text-white" },
+  ],
+  rat: [
+    { key: "cageCleaned", label: "Häkin siivous", icon: "🧹", color: "bg-stone-500 text-white" },
+    { key: "enrichmentAdded", label: "Virikkeet", icon: "🧩", color: "bg-purple-500 text-white" },
+    { key: "teethChecked", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
+    { key: "tumorCheck", label: "Kasvaintarkistus", icon: "🔍", color: "bg-rose-500 text-white" },
+    { key: "breathingCheck", label: "Hengitys", icon: "🫁", color: "bg-sky-500 text-white" },
+  ],
+  hamster: [
+    { key: "cageCleaned", label: "Häkin siivous", icon: "🧹", color: "bg-stone-500 text-white" },
+    { key: "enrichmentAdded", label: "Virikkeet", icon: "🧩", color: "bg-purple-500 text-white" },
+    { key: "teethChecked", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
+  ],
+};
+
 export interface Pet {
   id: string;
   name: string;
@@ -58,4 +115,6 @@ export interface DiaryEntry {
   medicationGiven: boolean;
   medicationName?: string;
   medicationDosage?: string;
+  /** Lajikohtaiset hoitomerkinnät avaimittain, ks. SPECIES_CARE_CATEGORIES. */
+  care_flags?: Record<string, boolean> | null;
 }
