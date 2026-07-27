@@ -43,5 +43,4 @@ trigger_label: surmado-code-review
 standards_path: .github/STANDARDS.md
 
 # Language for review comments (en, es, fr, pt, ja, it, de)
-# Default: en
-language: fi
+language: en
