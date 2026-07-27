@@ -721,7 +721,10 @@ function App() {
             </section>
 
             {/* FILTTERIT */}
-            <section className="no-print">
+            <section className="no-print space-y-2">
+              <h3 className="flex items-center gap-1.5 px-2 text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
+                <span>🔍</span> Suodata merkintöjä
+              </h3>
               <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
