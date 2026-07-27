@@ -10,7 +10,7 @@
 
 Sovelluksessa voi:
 
-- kirjautua sisään sähköpostilla ja salasanalla (Supabase Auth)
+- luoda tilin itse sähköpostilla ja salasanalla (rekisteröityminen sähköpostivahvistuksella) tai kirjautua sisään olemassa olevalla tilillä
 - palauttaa unohdetun salasanan sähköpostilinkillä
 - valita tai luoda lemmikin vasemman yläkulman **LEMMIKIT**-napin takaa
 - valita lemmikille lajin (lisko, kissa, koira, papukaija, käärme, rotta, hamsteri tai muu)
@@ -23,13 +23,20 @@ Sovelluksessa voi:
   - 💊 Vitamiini
   - ☀️ Kalsium D3
   - ❄️ Lepo / Brumation (vain matelijat)
+  - 💉 Lääkkeet (lääkkeen nimi ja annostus muistiin)
+- seurata lajikohtaisia hoitotapahtumia (`care_flags`), esim.
+  - 🐶 Koira: rokote, punkkilääke, madotus, hampaat, kynnet, tassuvaha, turkinhoito, ulkoilu
+  - 🐱 Kissa: hiekkalaatikko, kynnet, karvapallon esto, rokote, madotus, hampaat
+  - 🦜 Papukaija: sulkasato, nokka & kynnet, tuoreruoka, kalkkikivi, UV-valo, lentoaika, kylpy
+  - 🐀🐹 Rotta / hamsteri: häkin siivous, virikkeet, hampaat (rotalla lisäksi kasvain- ja hengitystarkistus)
 - lisätä veden määrän, painon, pituuden, ruuan, muistiinpanot ja kuvia (enintään 3 kpl / merkintä)
 - selata merkintäkuvia lightbox-näkymässä
-- suodattaa listaa tilojen perusteella
+- suodattaa listaa tilojen perusteella (omalla otsikolla varustettu suodatinvalikko)
 - nähdä painokäyrän ja lajikohtaiset tilastot (kuten brumaation tila matelijoille)
-- ylläpitää lemmikkikohtaista ruokaopasta (lajikohtaiset pohjat + muokattava teksti; jaettu lemmikin jäsenille)
-- tuottaa tulostettavan eläinlääkäriraportin valitulta aikaväliltä
-- käyttää sovellusta PWA-muodossa (Progressive Web App) mobiililaitteilla
+- ylläpitää lemmikkikohtaista ruokaopasta (lajikohtaiset pohjat oletusarvoisena vihjetekstinä + muokattava, jaettu teksti; tyhjä kunnes joku lisää sisältöä)
+- tuottaa tulostettavan eläinlääkäriraportin valitulta aikaväliltä (mukana lajikohtaisten hoitotapahtumien yhteenveto)
+- käyttää sovellusta offline-tilassa: viimeksi ladatut lemmikit ja merkinnät luetaan välimuistista ilman verkkoyhteyttä, ja yhteyden puuttuessa tehdyt muutokset jonotetaan ja synkronoidaan automaattisesti kun yhteys palautuu (tilasta kertova bannerivahvistus näytöllä)
+- käyttää sovellusta PWA-muodossa (Progressive Web App) mobiililaitteilla, myös offline-käynnistyksen tukemana
 - vaihtaa vaalean ja tumman teeman
 
 ---
@@ -108,6 +115,8 @@ Kaavio kuvaa pääpolun: kirjautuminen → lemmikin valinta tai luonti (lajin m�
 - Vite 5 (PWA-tuki)
 - Tailwind CSS 3
 - Supabase (`@supabase/supabase-js`) — Auth, Postgres, Storage, Realtime
+- vite-plugin-pwa (Workbox) — PWA-shell ja offline-tuki
+- idb (IndexedDB) — paikallinen välimuisti ja offline-outbox
 - Vitest + Testing Library (yksikkö- ja integraatiotestit)
 - Docker + Nginx (tuotantoajo)
 
@@ -197,7 +206,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 #### Paikallinen testikäyttäjä
 
-Seed-tiedosto luo valmiin käyttäjän (sovelluksessa ei ole rekisteröitymisnäkymää):
+Kirjautumisnäytöllä voi rekisteröityä itse ("Ei vielä tiliä? Rekisteröidy"), mutta seed-tiedosto luo lisäksi valmiin testikäyttäjän nopeaa aloitusta varten:
 
 - Sähköposti: `tester@petponderings.test`
 - Salasana: `test-123`
@@ -268,6 +277,10 @@ create table public.entries (
   "vitaminGiven" boolean default false not null,
   "calciumD3Given" boolean default false not null,
   is_brumating boolean default false not null, -- vain matelijat
+  "medicationGiven" boolean default false not null,
+  "medicationName" text,
+  "medicationDosage" text,
+  care_flags jsonb not null default '{}', -- lajikohtaiset hoitomerkinnät, ks. SPECIES_CARE_CATEGORIES
   constraint entries_image_paths_max_3 check (coalesce(cardinality(image_paths), 0) <= 3)
 );
 ```
@@ -285,6 +298,8 @@ create table public.entries (
 | `20260603140000_entries_image_paths_array.sql`        | Useat kuvat (`image_paths`, max 3)           |
 | `20260616185000_scope_food_guide_to_pets.sql`         | Ruokaopas lemmikkikohtaiseksi                |
 | `20260628203500_add_pet_species.sql`                  | Lemmikkilajit ja päivitetty luonti-RPC       |
+| `20260715170000_add_entries_medication_columns.sql`   | Lääkityksen seuranta (`medicationGiven` jne.)|
+| `20260727120000_add_entries_care_flags.sql`           | Lajikohtaiset hoitomerkinnät (`care_flags`)  |
 
 ---
 
