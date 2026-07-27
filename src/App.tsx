@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies } from "./types"
+import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies, SPECIES_CARE_CATEGORIES } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
 import Stats from "./components/Stats"
@@ -55,7 +55,7 @@ function App() {
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<
-    'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water' | 'medication'
+    'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water' | 'medication' | `care:${string}`
   >('all')
   const [showAll, setShowAll] = useState(false)
   const [isPetsLoading, setIsPetsLoading] = useState(false)
@@ -552,6 +552,7 @@ function App() {
     if (filter === 'brumating') return entry.is_brumating
     if (filter === 'water') return Number(entry.water) > 0
     if (filter === 'medication') return entry.medicationGiven
+    if (filter.startsWith('care:')) return Boolean(entry.care_flags?.[filter.slice('care:'.length)])
     return true
   })
 
@@ -565,6 +566,9 @@ function App() {
     })
     .sort((a, b) => a.date.localeCompare(b.date))
   const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
+  const speciesCareFilterOptions = (SPECIES_CARE_CATEGORIES[activePet?.species as PetSpecies] ?? []).map(
+    (category) => ({ id: `care:${category.key}` as const, label: category.label, icon: category.icon })
+  )
 
   const resetReportPreviewState = () => {
     setReportPreviewWindow(null)
@@ -736,9 +740,10 @@ function App() {
                     { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️', reptileOnly: true },
                     { id: 'brumating', label: 'Lepo', icon: '❄️', reptileOnly: true },
                     { id: 'water', label: 'Vesi', icon: '💧' },
-                    { id: 'medication', label: 'Lääkkeet', icon: '💉' }
+                    { id: 'medication', label: 'Lääkkeet', icon: '💉' },
+                    ...speciesCareFilterOptions
                   ]
-                  .filter(f => !f.reptileOnly || activePet?.species === 'lizard' || activePet?.species === 'snake')
+                  .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard' || activePet?.species === 'snake')
                   .map((f) => (
                     <button
                       key={f.id}

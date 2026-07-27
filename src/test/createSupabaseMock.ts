@@ -19,7 +19,7 @@ export const mockPet: Pet = {
 
 type QueryResponse<T> = { data: T; error: null }
 
-function createQueryBuilder<T>(data: T) {
+export function createQueryBuilder<T>(data: T) {
   const response: QueryResponse<T> = { data, error: null }
   const builder = {
     select: vi.fn(),

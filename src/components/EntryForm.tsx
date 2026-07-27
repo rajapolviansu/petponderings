@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { DiaryEntry } from "../types"
+import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import { supabase } from "../supabaseClient"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
@@ -23,7 +23,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
     editingEntry
-      ? { ...editingEntry, image_paths: getEntryImagePaths(editingEntry) }
+      ? { ...editingEntry, image_paths: getEntryImagePaths(editingEntry), care_flags: { ...(editingEntry.care_flags ?? {}) } }
       : {
       date: new Date().toISOString().split('T')[0],
       food: "",
@@ -42,6 +42,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
       notes: "",
       mood: "Aktiivinen",
       image_paths: [],
+      care_flags: {},
     }
   )
 
@@ -217,7 +218,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
         medicationGiven: false,
         medicationName: "",
         medicationDosage: "",
-        image_paths: []
+        image_paths: [],
+        care_flags: {},
       })
       setUploadError(null)
     }
@@ -228,8 +230,32 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
       type="button"
       onClick={() => setFormData({ ...formData, [field]: !formData[field] })}
       className={`flex flex-col items-center justify-center p-3 rounded-[2rem] border-2 transition-all duration-300 min-h-[90px] ${
-        formData[field] 
-        ? `${color} border-transparent shadow-lg scale-105` 
+        formData[field]
+        ? `${color} border-transparent shadow-lg scale-105`
+        : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
+      }`}
+    >
+      <span className="text-2xl mb-1">{icon}</span>
+      <span className="text-[9px] font-black uppercase tracking-tighter text-center leading-none">
+        {label}
+      </span>
+    </button>
+  )
+
+  const toggleCareFlag = (key: string) => {
+    setFormData((current) => ({
+      ...current,
+      care_flags: { ...(current.care_flags ?? {}), [key]: !(current.care_flags ?? {})[key] }
+    }))
+  }
+
+  const CareFlagToggle = ({ label, icon, flagKey, color }: { label: string, icon: string, flagKey: string, color: string }) => (
+    <button
+      type="button"
+      onClick={() => toggleCareFlag(flagKey)}
+      className={`flex flex-col items-center justify-center p-3 rounded-[2rem] border-2 transition-all duration-300 min-h-[90px] ${
+        formData.care_flags?.[flagKey]
+        ? `${color} border-transparent shadow-lg scale-105`
         : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
@@ -241,6 +267,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
   )
 
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+  const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -252,6 +279,15 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
         {isReptile && <ToggleBox label="Kalsium D3" icon="☀️" field="calciumD3Given" color="bg-amber-500 text-white" />}
         {isReptile && <ToggleBox label="Lepo" icon="❄️" field="is_brumating" color="bg-indigo-500 text-white" />}
         <ToggleBox label="Lääkkeet" icon="💉" field="medicationGiven" color="bg-rose-500 text-white" />
+        {speciesCareCategories.map((category) => (
+          <CareFlagToggle
+            key={category.key}
+            label={category.label}
+            icon={category.icon}
+            flagKey={category.key}
+            color={category.color}
+          />
+        ))}
       </div>
 
       {formData.medicationGiven && (

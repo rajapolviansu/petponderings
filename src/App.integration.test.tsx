@@ -2,9 +2,15 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
 import { supabase } from "./supabaseClient"
-import { mockPet } from "./test/createSupabaseMock"
+import { createQueryBuilder, mockPet } from "./test/createSupabaseMock"
 import { resetOfflineDbForTests } from "./offline/db"
 import { cachePets } from "./offline/cache"
+import type { DiaryEntry } from "./types"
+
+// `mockClear()` in the global afterEach wipes call history but not custom
+// `mockImplementation` overrides, so capture the default table routing here
+// (before any test replaces it) and restore it after tests that override it.
+const defaultSupabaseFromImpl = vi.mocked(supabase.from).getMockImplementation()
 
 function setNavigatorOnline(value: boolean) {
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value })
@@ -168,5 +174,69 @@ describe("App offline sync", () => {
     })
 
     expect(screen.queryByText(/Salainen lemmikki/i)).not.toBeInTheDocument()
+  })
+})
+
+describe("App species care flag filter", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  afterEach(() => {
+    if (defaultSupabaseFromImpl) {
+      vi.mocked(supabase.from).mockImplementation(defaultSupabaseFromImpl)
+    }
+  })
+
+  it("filters entries down to the ones with a given species-specific care flag set", async () => {
+    const dogPet = { ...mockPet, id: "pet-dog", name: "Rekku", species: "dog" as const }
+    const vaccinatedEntry: DiaryEntry = {
+      id: "entry-a",
+      pet_id: dogPet.id,
+      date: "2026-01-02",
+      food: "Poroa",
+      water: 0,
+      weight: 0,
+      length: 0,
+      mood: "Aktiivinen",
+      notes: "",
+      isShedding: false,
+      hasPooped: false,
+      calciumGiven: false,
+      vitaminGiven: false,
+      calciumD3Given: false,
+      is_brumating: false,
+      medicationGiven: false,
+      care_flags: { vaccinated: true }
+    }
+    const unflaggedEntry: DiaryEntry = {
+      ...vaccinatedEntry,
+      id: "entry-b",
+      date: "2026-01-01",
+      food: "Kanaa",
+      care_flags: {}
+    }
+
+    vi.mocked(supabase.from).mockImplementation(((table: string) => {
+      if (table === "pets") return createQueryBuilder([dogPet])
+      if (table === "entries") return createQueryBuilder([vaccinatedEntry, unflaggedEntry])
+      if (table === "food_guide") return createQueryBuilder(null)
+      return createQueryBuilder([])
+    }) as unknown as typeof supabase.from)
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1, name: dogPet.name })).toBeInTheDocument()
+    })
+
+    expect(await screen.findByText("Poroa")).toBeInTheDocument()
+    expect(screen.getByText("Kanaa")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: /rokote/i }))
+
+    expect(screen.getByText("Poroa")).toBeInTheDocument()
+    expect(screen.queryByText("Kanaa")).not.toBeInTheDocument()
   })
 })
