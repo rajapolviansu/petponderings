@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies } from "./types"
 import EntryForm from "./components/EntryForm"
@@ -48,6 +48,8 @@ function App() {
   const isOnline = useOnlineStatus()
   const [pendingSyncCount, setPendingSyncCount] = useState(0)
   const [session, setSession] = useState<any>(null)
+  const sessionUserIdRef = useRef<string | undefined>(undefined)
+  sessionUserIdRef.current = session?.user?.id
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [pets, setPets] = useState<Pet[]>([])
@@ -115,13 +117,15 @@ function App() {
     if (!isOnline) return
 
     let cancelled = false
+    const userId = sessionUserIdRef.current
     const sync = async () => {
       const { remaining } = await flushOutbox()
       if (cancelled) return
       setPendingSyncCount(remaining)
 
-      if (session?.user?.id) {
+      if (userId && sessionUserIdRef.current === userId) {
         await loadPets(activePetId ?? undefined)
+        if (cancelled || sessionUserIdRef.current !== userId) return
         if (activePetId) {
           await fetchEntries(activePetId)
         }
