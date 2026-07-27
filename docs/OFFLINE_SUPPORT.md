@@ -47,46 +47,65 @@ generated service worker.
 
 ### 2. Local persistence layer (`src/offline/`, using `idb`)
 
-- **`db.ts`** — opens the `pet-ponderings-offline` IndexedDB database with
-  four object stores: `pets` (single record), `entries` (keyed by `petId`),
-  `foodGuides` (keyed by `petId`), and `outbox` (keyed by mutation `id`,
-  indexed by `createdAt` for FIFO ordering). Also exports
-  `resetOfflineDbForTests()` used by the test suite.
+Every cache/outbox record is namespaced by `userId` — this matters because
+the app is used from shared/family devices and pets can be shared between
+multiple accounts, so nothing here can be keyed by pet or browser alone
+without leaking data across accounts.
+
+- **`db.ts`** — opens the `pet-ponderings-offline` IndexedDB database (v2)
+  with four object stores: `pets` (keyed by `userId`), `entries` and
+  `foodGuides` (both keyed by a composite `` `${userId}:${petId}` `` string,
+  via `cacheKeyFor()`), and `outbox` (keyed by mutation `id`, indexed by
+  both `createdAt` and `userId`). Also exports `resetOfflineDbForTests()`
+  used by the test suite.
 - **`cache.ts`** — `cachePets`/`readCachedPets`, `cacheEntries`/
-  `readCachedEntries`, `cacheFoodGuide`/`readCachedFoodGuide`.
+  `readCachedEntries`, `cacheFoodGuide`/`readCachedFoodGuide` — all take
+  `userId` as their first argument.
 - **`outbox.ts`** — `QueuedMutation` union (`entry-insert`, `entry-update`,
-  `entry-delete`, `food-guide-upsert`) plus `enqueueMutation`,
-  `listQueuedMutations`, `removeMutation`, `countQueuedMutations`.
-  `food-guide-upsert` enqueue replaces any existing queued mutation for the
-  same pet (only the latest edit needs to sync). Also exports `outboxEvents`
-  (a plain `EventTarget`) that fires a `"change"` event on every
-  enqueue/remove, so any component can refresh a pending-sync count without
-  prop drilling — `App.tsx` listens to it to keep the offline banner's count
-  live even when `FoodGuide.tsx` enqueues independently.
-- **`syncOutbox.ts`** — `flushOutbox()` replays queued mutations in order
-  against the real Supabase calls, removing each on success and stopping
-  (leaving the rest queued) on the first failure.
+  `entry-delete`, `food-guide-upsert`), every variant carrying `userId`,
+  plus `enqueueMutation`, `listQueuedMutations(userId)`,
+  `countQueuedMutations(userId)`, `removeMutation`. `food-guide-upsert`
+  enqueue replaces any existing queued mutation for the same `userId` +
+  `petId` (only the latest edit from *that* user needs to sync — a shared
+  pet's other editor's queued edit is left alone). Also exports
+  `outboxEvents` (a plain `EventTarget`) that fires a `"change"` event on
+  every enqueue/remove, so any component can refresh a pending-sync count
+  without prop drilling — `App.tsx` listens to it to keep the offline
+  banner's count live even when `FoodGuide.tsx` enqueues independently.
+- **`syncOutbox.ts`** — `flushOutbox(userId)` replays only that user's
+  queued mutations, in order, against the real Supabase calls, removing
+  each on success and stopping (leaving the rest queued) on the first
+  failure. Scoping by `userId` means one account's failing/stuck mutation
+  can never block another account's queue, and no account's queued writes
+  can be replayed under a different session.
 - **`src/hooks/useOnlineStatus.ts`** — hook wrapping `navigator.onLine` +
   `window` `online`/`offline` listeners.
 
 ### 3. `App.tsx`
 
 - `useOnlineStatus()` drives an `isOnline` flag; `pendingSyncCount` tracks
-  `countQueuedMutations()`, refreshed on mount and on every `outboxEvents`
-  `"change"`.
-- `loadPets()`/`fetchEntries()`: skip the network call entirely when
-  offline and read from cache; on a network failure while nominally online,
-  fall back to cache too instead of clearing the UI to an error. On
-  success, write through to the cache.
+  `countQueuedMutations(userId)` for the signed-in user, refreshed whenever
+  `session?.user?.id` changes (reset to 0 when signed out) and on every
+  `outboxEvents` `"change"`.
+- `loadPets()`/`fetchEntries()`: bail out if there's no signed-in `userId`;
+  otherwise skip the network call entirely when offline and read from
+  cache (scoped to that `userId`); on a network failure while nominally
+  online, fall back to cache too instead of clearing the UI to an error.
+  On success, write through to the cache.
 - `addEntry`/`updateEntry`/`deleteEntry`: when offline (or when the
   Supabase call throws while `navigator.onLine` is false), apply the
   optimistic update to `entries` state + cache and `enqueueMutation(...)`
-  instead of touching Supabase. Entries already get a client-generated
-  UUID in `EntryForm.tsx` before `onAdd` is called, so offline-created rows
-  have a stable id to reconcile against once synced.
-- A dedicated effect calls `flushOutbox()` whenever `isOnline` becomes true
-  (including on initial mount if already online), then reloads pets/entries
-  to reconcile with anything missed while disconnected.
+  (tagged with the current `userId`) instead of touching Supabase. Entries
+  already get a client-generated UUID in `EntryForm.tsx` before `onAdd` is
+  called, so offline-created rows have a stable id to reconcile against
+  once synced.
+- A dedicated effect calls `flushOutbox(userId)` whenever **either**
+  `isOnline` becomes true **or** `session?.user?.id` becomes available
+  while already online — this covers the cold-start race where the app
+  mounts online but Supabase's async session restore finishes after the
+  first render, which previously could leave a queue stuck until the next
+  online/offline transition. It then reloads pets/entries to reconcile
+  with anything missed while disconnected.
 - `OfflineBanner` (new `src/components/OfflineBanner.tsx`) renders near the
   top of the shell: an amber banner while offline (with a pending-count
   message if there's queued work), and a brief emerald "syncing" banner
@@ -110,16 +129,24 @@ online.
 ## Tests
 
 - `src/offline/db.test.ts` — cache round-trips, outbox FIFO ordering,
-  `food-guide-upsert` "latest wins" replace behavior. Uses `fake-indexeddb`
-  (via `src/test/setup.ts`'s `import "fake-indexeddb/auto"`) so IndexedDB
-  works under Vitest/jsdom.
+  `food-guide-upsert` "latest wins" replace behavior, and dedicated
+  per-user isolation cases: caching two different `userId`s never leaks
+  into each other's `readCached*` results, a shared pet's queued
+  `food-guide-upsert` from one user doesn't get replaced by another user's
+  edit, and `listQueuedMutations`/`countQueuedMutations` only ever return
+  the requested user's own mutations. Uses `fake-indexeddb` (via
+  `src/test/setup.ts`'s `import "fake-indexeddb/auto"`) so IndexedDB works
+  under Vitest/jsdom.
 - `src/hooks/useOnlineStatus.test.ts` — reflects `navigator.onLine` on
   mount and toggles on `online`/`offline` window events.
 - `src/App.integration.test.tsx` ("App offline sync" describe block) —
   goes offline, submits a new entry, asserts `supabase.from('entries')
   .insert` was **not** called and the offline banner shows a pending count;
   then goes back online and asserts the outbox flushes (the insert lands,
-  the banner clears).
+  the banner clears). Also covers the shared-browser scenario directly:
+  pre-seeds the cache under a different `userId`, renders the app signed in
+  as the mocked user while offline, and asserts the other account's cached
+  pet name never appears.
 
 Run with `npm run test`.
 
@@ -130,11 +157,18 @@ Run with `npm run test`.
   optimistic-concurrency check before this either).
 - Photos picked while offline are not queued; the user must reattach them
   after reconnecting.
-- Sync triggers on the browser's `online` event plus initial mount; there's
-  no periodic background retry if that event is missed (acceptable for a
-  single-page session — the offline banner makes the state visible).
+- Sync triggers on the browser's `online` event, on sign-in, and on initial
+  mount when already online/signed-in; there's no periodic background
+  retry beyond that (acceptable for a single-page session — the offline
+  banner makes the state visible).
 - First-ever app load still requires connectivity once to populate the
   cache.
+- Cache/outbox entries for a signed-out account are never proactively
+  purged from IndexedDB — they simply become unreachable once no session
+  uses that `userId` again. This is a storage-hygiene nit, not a
+  data-leak: reads and outbox processing are always scoped to the
+  currently signed-in `userId`, so a different account can never see or
+  trigger another account's stale records.
 
 ## Manual verification
 
