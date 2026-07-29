@@ -4,6 +4,8 @@ import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
 import { users } from "../db/schema.js"
+import { env } from "../env.js"
+import { isUniqueViolation } from "../lib/dbErrors.js"
 import { hashPassword, verifyPassword } from "../lib/password.js"
 import { clearAuthCookie, readUserIdFromRequest, requireAuth, setAuthCookie, signAuthToken } from "../plugins/auth.js"
 
@@ -36,7 +38,19 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
     }
 
     const passwordHash = await hashPassword(password)
-    const [user] = await db.insert(users).values({ email, passwordHash }).returning()
+
+    let user: typeof users.$inferSelect
+    try {
+      ;[user] = await db.insert(users).values({ email, passwordHash }).returning()
+    } catch (error) {
+      // A concurrent request may have inserted the same email between the
+      // check above and this insert - the unique constraint is the real
+      // source of truth, so normalize that race to the same 409 response.
+      if (isUniqueViolation(error)) {
+        return reply.code(409).send({ error: "An account with this email already exists" })
+      }
+      throw error
+    }
 
     const token = signAuthToken(user.id)
     setAuthCookie(reply, token)
@@ -77,6 +91,8 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
     if ("email" in body.data) {
       const user = await db.query.users.findFirst({ where: eq(users.email, body.data.email) })
       // Always return ok to avoid leaking which emails are registered.
+      let resetTokenForDevResponse: string | undefined
+
       if (user) {
         const resetToken = randomBytes(32).toString("hex")
         const passwordResetTokenHash = await hashPassword(resetToken)
@@ -85,11 +101,16 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
           .set({ passwordResetTokenHash, passwordResetExpiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) })
           .where(eq(users.id, user.id))
 
-        // TODO(vaihe 3+): send this via an actual email provider instead of logging it.
-        request.log.info({ email: user.email, resetToken }, "Password reset requested")
+        // TODO(vaihe 3+): deliver resetToken via an actual email provider.
+        // Until then it is never logged or persisted in plaintext anywhere;
+        // EXPOSE_PASSWORD_RESET_TOKEN only echoes it back to the caller of
+        // this request, and must stay off outside local dev/tests.
+        if (env.EXPOSE_PASSWORD_RESET_TOKEN) {
+          resetTokenForDevResponse = resetToken
+        }
       }
 
-      return reply.send({ ok: true })
+      return reply.send({ ok: true, ...(resetTokenForDevResponse ? { resetToken: resetTokenForDevResponse } : {}) })
     }
 
     const { token, password } = body.data

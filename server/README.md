@@ -20,13 +20,30 @@ npm run dev             # käynnistää palvelimen osoitteeseen http://localhost
 - `POST /auth/register` — `{ email, password }`
 - `POST /auth/login` — `{ email, password }`
 - `POST /auth/logout`
-- `POST /auth/reset-password` — `{ email }` aloittaa resetin (token lokitetaan
-  toistaiseksi, kunnes sähköpostilähetys toteutetaan), `{ token, password }`
+- `POST /auth/reset-password` — `{ email }` aloittaa resetin, `{ token, password }`
   vaihtaa salasanan
 - `GET /auth/session` — palauttaa kirjautuneen käyttäjän evästeen perusteella
   (`{ user: null }` jos ei kirjautunut)
+- `GET /auth/me` — kuten `/auth/session`, mutta vaatii kirjautumisen (401 jos ei)
 
 Kirjautuminen tallennetaan JWT:nä httpOnly-evästeeseen (`pp_session`).
+
+Reset-tokenia ei lokiteta eikä tallenneta selkokielisenä minnekään — vain sen
+bcrypt-hash päätyy tietokantaan. Sähköpostilähetys puuttuu vielä (vaihe 3+);
+paikallista kehitystä/testejä varten `EXPOSE_PASSWORD_RESET_TOKEN=true` saa
+`/auth/reset-password`-vastauksen kaikumaan tokenin takaisin pyynnön
+tekijälle. Pidä tämä pois päältä tuotannossa.
+
+## Testit
+
+```bash
+npm test
+```
+
+Testit ajavat Drizzle-migraatiot erilliseen `pet_ponderings_test`-tietokantaan
+(oletusarvo, ylikirjoitettavissa `TEST_DATABASE_URL`-muuttujalla) ja tyhjentävät
+taulut jokaisen testin jälkeen. Vaatii saman paikallisen Postgresin kuin
+`db:migrate`.
 
 ## Skeema
 

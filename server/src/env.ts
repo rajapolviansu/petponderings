@@ -10,6 +10,14 @@ const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  // Dev/test-only escape hatch: returns the raw password-reset token in the
+  // /auth/reset-password response body instead of delivering it by email.
+  // Never enable this in production - it lets anyone who can call the
+  // endpoint complete a reset for any registered email.
+  EXPOSE_PASSWORD_RESET_TOKEN: z
+    .string()
+    .default("false")
+    .transform((value) => value === "true"),
 })
 
 export const env = envSchema.parse(process.env)
