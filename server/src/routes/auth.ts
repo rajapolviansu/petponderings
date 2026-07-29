@@ -1,0 +1,151 @@
+import { randomBytes } from "node:crypto"
+import { eq, isNotNull } from "drizzle-orm"
+import type { FastifyInstance } from "fastify"
+import { z } from "zod"
+import { db } from "../db/client.js"
+import { users } from "../db/schema.js"
+import { env } from "../env.js"
+import { isUniqueViolation } from "../lib/dbErrors.js"
+import { hashPassword, verifyPassword } from "../lib/password.js"
+import { clearAuthCookie, readUserIdFromRequest, requireAuth, setAuthCookie, signAuthToken } from "../plugins/auth.js"
+
+const credentialsSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+})
+
+const resetPasswordSchema = z.union([
+  z.object({ email: z.string().trim().toLowerCase().email() }),
+  z.object({ token: z.string().min(1), password: z.string().min(8) }),
+])
+
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000 // 1 hour
+
+const toPublicUser = (user: { id: string; email: string }) => ({ id: user.id, email: user.email })
+
+export const registerAuthRoutes = async (app: FastifyInstance) => {
+  app.post("/auth/register", async (request, reply) => {
+    const body = credentialsSchema.safeParse(request.body)
+    if (!body.success) {
+      return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
+    }
+
+    const { email, password } = body.data
+
+    const existing = await db.query.users.findFirst({ where: eq(users.email, email) })
+    if (existing) {
+      return reply.code(409).send({ error: "An account with this email already exists" })
+    }
+
+    const passwordHash = await hashPassword(password)
+
+    let user: typeof users.$inferSelect
+    try {
+      ;[user] = await db.insert(users).values({ email, passwordHash }).returning()
+    } catch (error) {
+      // A concurrent request may have inserted the same email between the
+      // check above and this insert - the unique constraint is the real
+      // source of truth, so normalize that race to the same 409 response.
+      if (isUniqueViolation(error)) {
+        return reply.code(409).send({ error: "An account with this email already exists" })
+      }
+      throw error
+    }
+
+    const token = signAuthToken(user.id)
+    setAuthCookie(reply, token)
+
+    return reply.code(201).send({ user: toPublicUser(user) })
+  })
+
+  app.post("/auth/login", async (request, reply) => {
+    const body = credentialsSchema.safeParse(request.body)
+    if (!body.success) {
+      return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
+    }
+
+    const { email, password } = body.data
+
+    const user = await db.query.users.findFirst({ where: eq(users.email, email) })
+    if (!user || !(await verifyPassword(password, user.passwordHash))) {
+      return reply.code(401).send({ error: "Invalid email or password" })
+    }
+
+    const token = signAuthToken(user.id)
+    setAuthCookie(reply, token)
+
+    return reply.send({ user: toPublicUser(user) })
+  })
+
+  app.post("/auth/logout", async (_request, reply) => {
+    clearAuthCookie(reply)
+    return reply.send({ ok: true })
+  })
+
+  app.post("/auth/reset-password", async (request, reply) => {
+    const body = resetPasswordSchema.safeParse(request.body)
+    if (!body.success) {
+      return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
+    }
+
+    if ("email" in body.data) {
+      const user = await db.query.users.findFirst({ where: eq(users.email, body.data.email) })
+      // Always return ok to avoid leaking which emails are registered.
+      let resetTokenForDevResponse: string | undefined
+
+      if (user) {
+        const resetToken = randomBytes(32).toString("hex")
+        const passwordResetTokenHash = await hashPassword(resetToken)
+        await db
+          .update(users)
+          .set({ passwordResetTokenHash, passwordResetExpiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) })
+          .where(eq(users.id, user.id))
+
+        // TODO(vaihe 3+): deliver resetToken via an actual email provider.
+        // Until then it is never logged or persisted in plaintext anywhere;
+        // EXPOSE_PASSWORD_RESET_TOKEN only echoes it back to the caller of
+        // this request, and must stay off outside local dev/tests.
+        if (env.EXPOSE_PASSWORD_RESET_TOKEN) {
+          resetTokenForDevResponse = resetToken
+        }
+      }
+
+      return reply.send({ ok: true, ...(resetTokenForDevResponse ? { resetToken: resetTokenForDevResponse } : {}) })
+    }
+
+    const { token, password } = body.data
+    const candidates = await db.query.users.findMany({ where: isNotNull(users.passwordResetTokenHash) })
+    const matches = await Promise.all(
+      candidates.map(async (candidate) => ({
+        candidate,
+        matches: await verifyPassword(token, candidate.passwordResetTokenHash!),
+      }))
+    )
+    const user = matches.find((result) => result.matches)?.candidate
+
+    if (!user || !user.passwordResetExpiresAt || user.passwordResetExpiresAt.getTime() < Date.now()) {
+      return reply.code(400).send({ error: "Invalid or expired reset token" })
+    }
+
+    const passwordHash = await hashPassword(password)
+    await db
+      .update(users)
+      .set({ passwordHash, passwordResetTokenHash: null, passwordResetExpiresAt: null })
+      .where(eq(users.id, user.id))
+
+    return reply.send({ ok: true })
+  })
+
+  app.get("/auth/session", async (request) => {
+    const userId = readUserIdFromRequest(request)
+    if (!userId) return { user: null }
+
+    const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
+    return { user: user ? toPublicUser(user) : null }
+  })
+
+  app.get("/auth/me", { preHandler: requireAuth }, async (request) => {
+    const user = await db.query.users.findFirst({ where: eq(users.id, request.userId!) })
+    return { user: user ? toPublicUser(user) : null }
+  })
+}
