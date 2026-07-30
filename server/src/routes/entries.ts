@@ -6,10 +6,20 @@ import { entries } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetEditor, requirePetMember } from "../plugins/petAuth.js"
 
-const numericInput = z.union([z.string(), z.number()]).transform((value) => String(value))
+const numericInput = z
+  .union([z.string(), z.number()])
+  .refine((value) => Number.isFinite(typeof value === "number" ? value : Number(value)), {
+    message: "Must be a valid number",
+  })
+  .transform((value) => String(value))
+
+const dateInput = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format")
+  .refine((value) => !Number.isNaN(new Date(value).getTime()), { message: "Invalid date" })
 
 const entryFieldsSchema = z.object({
-  date: z.string().min(1, "Date is required"),
+  date: dateInput,
   food: z.string().trim().optional(),
   weight: numericInput.optional(),
   length: numericInput.optional(),

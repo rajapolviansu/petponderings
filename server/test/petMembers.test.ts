@@ -115,6 +115,41 @@ describe("PATCH /pets/:petId/members/:memberId", () => {
     expect(response.statusCode).toBe(200)
     expect(response.json().member).toMatchObject({ role: "editor" })
   })
+
+  it("never lets two concurrent demotions both pass, leaving zero accepted owners", async () => {
+    // A pet with exactly two accepted owners, each demoting the other at the
+    // same time. Whichever mutation lands first can also flip the *other*
+    // request's own requirePetOwner check (403) rather than the invariant
+    // check (409) - both are valid rejections of the same race, so the
+    // property under test is "never both 200", not a specific status code.
+    const { cookie: owner, response: ownerRegistered } = await registerUser(app, "members-race-owner@example.com")
+    const { cookie: coOwner, response: coOwnerRegistered } = await registerUser(app, "members-race-coowner@example.com")
+    const ownerEmail = ownerRegistered.json().user.email as string
+    const coOwnerEmail = coOwnerRegistered.json().user.email as string
+    const petId = await createPet(owner)
+
+    await authedInject(app, owner, { method: "POST", url: `/pets/${petId}/members`, payload: { email: coOwnerEmail, role: "owner" } })
+    await authedInject(app, coOwner, { method: "POST", url: "/pet-memberships/claim" })
+
+    const members = await authedInject(app, owner, { method: "GET", url: `/pets/${petId}/members` })
+    const ownerMemberId = members.json().members.find((m: any) => m.email === ownerEmail).id
+    const coOwnerMemberId = members.json().members.find((m: any) => m.email === coOwnerEmail).id
+
+    const [first, second] = await Promise.all([
+      authedInject(app, owner, { method: "PATCH", url: `/pets/${petId}/members/${coOwnerMemberId}`, payload: { role: "editor" } }),
+      authedInject(app, coOwner, { method: "PATCH", url: `/pets/${petId}/members/${ownerMemberId}`, payload: { role: "editor" } }),
+    ])
+
+    const successes = [first.statusCode, second.statusCode].filter((code) => code === 200)
+    expect(successes).toHaveLength(1)
+    for (const code of [first.statusCode, second.statusCode]) {
+      if (code !== 200) expect([403, 409]).toContain(code)
+    }
+
+    const remainingOwners = (await authedInject(app, owner, { method: "GET", url: `/pets/${petId}/members` })).json()
+      .members.filter((m: any) => m.role === "owner" && m.acceptedAt)
+    expect(remainingOwners.length).toBeGreaterThanOrEqual(1)
+  })
 })
 
 describe("DELETE /pets/:petId/members/:memberId", () => {

@@ -20,6 +20,32 @@ const inviteAndClaim = async (ownerCookie: string, petId: string, memberCookie: 
   await authedInject(app, memberCookie, { method: "POST", url: "/pet-memberships/claim" })
 }
 
+describe("POST /pets/:petId/entries validation", () => {
+  it("rejects a malformed date with 400 instead of a DB error", async () => {
+    const { cookie: owner } = await registerUser(app, "entries-validate-date@example.com")
+    const petId = await createPet(owner)
+
+    const response = await authedInject(app, owner, {
+      method: "POST",
+      url: `/pets/${petId}/entries`,
+      payload: { date: "not-a-date" },
+    })
+    expect(response.statusCode).toBe(400)
+  })
+
+  it("rejects a non-numeric weight with 400 instead of a DB error", async () => {
+    const { cookie: owner } = await registerUser(app, "entries-validate-weight@example.com")
+    const petId = await createPet(owner)
+
+    const response = await authedInject(app, owner, {
+      method: "POST",
+      url: `/pets/${petId}/entries`,
+      payload: { date: "2026-07-30", weight: "heavy" },
+    })
+    expect(response.statusCode).toBe(400)
+  })
+})
+
 describe("POST /pets/:petId/entries", () => {
   it("rejects a non-member with 404", async () => {
     const { cookie: owner } = await registerUser(app, "entries-create-owner@example.com")

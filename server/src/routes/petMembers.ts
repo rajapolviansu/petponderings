@@ -19,8 +19,24 @@ const updateMemberSchema = z.object({
   role: z.enum(PET_MEMBER_ROLES),
 })
 
-const findMemberInPet = async (petId: string, memberId: string) =>
-  db.query.petMembers.findFirst({ where: and(eq(petMembers.id, memberId), eq(petMembers.petId, petId)) })
+type DbOrTx = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+const findMemberInPet = async (executor: DbOrTx, petId: string, memberId: string) =>
+  executor.query.petMembers.findFirst({ where: and(eq(petMembers.id, memberId), eq(petMembers.petId, petId)) })
+
+class NotFoundError extends Error {}
+class OwnerInvariantError extends Error {}
+
+/**
+ * Locks every pet_members row for this pet for the lifetime of the
+ * transaction, so a concurrent demote/delete on the same pet blocks until
+ * this one commits - otherwise two requests could each read "another
+ * accepted owner exists" before either mutation lands, and both pass the
+ * invariant check while leaving zero accepted owners.
+ */
+const lockPetMemberRows = async (tx: DbOrTx, petId: string) => {
+  await tx.select({ id: petMembers.id }).from(petMembers).where(eq(petMembers.petId, petId)).for("update")
+}
 
 export const registerPetMemberRoutes = async (app: FastifyInstance) => {
   app.get("/pets/:petId/members", { preHandler: [requireAuth, requirePetMember] }, async (request) => {
@@ -57,30 +73,57 @@ export const registerPetMemberRoutes = async (app: FastifyInstance) => {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
     }
 
-    const member = await findMemberInPet(petId, memberId)
-    if (!member) return reply.code(404).send({ error: "Member not found" })
+    try {
+      const updated = await db.transaction(async (tx) => {
+        await lockPetMemberRows(tx, petId)
 
-    const staysValid = await petHasAcceptedOwnerAfterMemberChange(db, petId, memberId, body.data.role, member.acceptedAt)
-    if (!staysValid) {
-      return reply.code(409).send({ error: "A pet must always keep at least one accepted owner" })
+        const member = await findMemberInPet(tx, petId, memberId)
+        if (!member) throw new NotFoundError()
+
+        const staysValid = await petHasAcceptedOwnerAfterMemberChange(tx, petId, memberId, body.data.role, member.acceptedAt)
+        if (!staysValid) throw new OwnerInvariantError()
+
+        const [updatedMember] = await tx
+          .update(petMembers)
+          .set({ role: body.data.role })
+          .where(eq(petMembers.id, memberId))
+          .returning()
+        return updatedMember
+      })
+
+      return { member: updated }
+    } catch (error) {
+      if (error instanceof NotFoundError) return reply.code(404).send({ error: "Member not found" })
+      if (error instanceof OwnerInvariantError) {
+        return reply.code(409).send({ error: "A pet must always keep at least one accepted owner" })
+      }
+      throw error
     }
-
-    const [updated] = await db.update(petMembers).set({ role: body.data.role }).where(eq(petMembers.id, memberId)).returning()
-    return { member: updated }
   })
 
   app.delete("/pets/:petId/members/:memberId", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
     const { petId, memberId } = request.params as { petId: string; memberId: string }
 
-    const member = await findMemberInPet(petId, memberId)
-    if (!member) return reply.code(404).send({ error: "Member not found" })
+    try {
+      await db.transaction(async (tx) => {
+        await lockPetMemberRows(tx, petId)
 
-    const staysValid = await petHasAcceptedOwnerAfterMemberChange(db, petId, memberId, null, null)
-    if (!staysValid) {
-      return reply.code(409).send({ error: "A pet must always keep at least one accepted owner" })
+        const member = await findMemberInPet(tx, petId, memberId)
+        if (!member) throw new NotFoundError()
+
+        const staysValid = await petHasAcceptedOwnerAfterMemberChange(tx, petId, memberId, null, null)
+        if (!staysValid) throw new OwnerInvariantError()
+
+        await tx.delete(petMembers).where(eq(petMembers.id, memberId))
+      })
+
+      return { ok: true }
+    } catch (error) {
+      if (error instanceof NotFoundError) return reply.code(404).send({ error: "Member not found" })
+      if (error instanceof OwnerInvariantError) {
+        return reply.code(409).send({ error: "A pet must always keep at least one accepted owner" })
+      }
+      throw error
     }
-
-    await db.delete(petMembers).where(eq(petMembers.id, memberId))
-    return { ok: true }
   })
 }
