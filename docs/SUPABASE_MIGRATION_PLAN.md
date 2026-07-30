@@ -37,72 +37,90 @@ säilyvät pääosin ennallaan — vain datakerros vaihtuu.
 | RPC-funktiot | Tavalliset API-endpointit, jotka ajavat saman transaktiologiikan |
 | Deploy | `docker-compose.yml`: postgres + backend + nginx/frontend |
 
+## Tilannekatsaus
+
+| Vaihe | Kuvaus | Tila |
+|---|---|---|
+| 1 | Backend-skeleton, DB-yhteys, Auth | ✅ Toteutettu |
+| 2 | Entries/Pets/Food guide -CRUD + oikeustarkistukset | ✅ Toteutettu |
+| 3 | Kuvien tallennus (Storage-korvaaja) | ⏳ Ei aloitettu |
+| 4 | Realtime (WebSocket) | ⏳ Ei aloitettu |
+| 5 | Frontendin siirto omaan APIin | ⏳ Ei aloitettu |
+| 6 | Deploy ja migraatioiden ajo | ⏳ Ei aloitettu |
+
+Frontend käyttää siis toistaiseksi edelleen Supabasea normaalisti — `server/`
+on rakennettu ja testattu rinnalla, mutta ei vielä kytketty siihen.
+
 ## Vaiheistus
 
 Jokainen vaihe tehdään ja tarkistetaan erikseen ennen seuraavaan siirtymistä.
 Frontend pysyy Supabasea käyttävänä kunnes vaihe 5 on valmis, joten sovellus
 on koko ajan toimiva.
 
-### Vaihe 1 — Backend-skeleton, DB-yhteys, Auth
-- Uusi `server/` (Fastify + TypeScript), oma `package.json`/`tsconfig.json`
-- Postgres-yhteys (Drizzle ORM), skeema johdettu nykyisistä
+### Vaihe 1 — Backend-skeleton, DB-yhteys, Auth ✅ Toteutettu
+- [x] Uusi `server/` (Fastify + TypeScript), oma `package.json`/`tsconfig.json`
+- [x] Postgres-yhteys (Drizzle ORM), skeema johdettu nykyisistä
   `supabase/migrations/*.sql`-tiedostoista (taulut `users`, `entries`,
   `pets`, `pet_members`, `food_guide`)
-- Migraatiotyökalu (Drizzle Kit) uusille migraatioille
-- Auth-endpointit: `POST /auth/register`, `POST /auth/login`,
+- [x] Migraatiotyökalu (Drizzle Kit) uusille migraatioille
+- [x] Auth-endpointit: `POST /auth/register`, `POST /auth/login`,
   `POST /auth/logout`, `POST /auth/reset-password`, `GET /auth/session`
-- JWT httpOnly-cookie, bcrypt-salasanahash
-- Perus-terveystarkistus (`GET /health`)
-- **Ei vielä** kytketä frontendiin — vain backend pystyyn ja testattavissa
-  esim. curlilla/Postmanilla
+- [x] JWT httpOnly-cookie, bcrypt-salasanahash
+- [x] Perus-terveystarkistus (`GET /health`)
+- [x] **Ei vielä** kytketty frontendiin — vain backend pystyssä ja
+  testattavissa esim. curlilla/Postmanilla
 
-### Vaihe 2 — Entries/Pets/Food guide -CRUD + oikeustarkistukset
-- REST-endpointit: `pets`, `pet_members`, `entries`, `food_guide`
+Katso [`server/README.md`](../server/README.md) käyttöohjeille.
+
+### Vaihe 2 — Entries/Pets/Food guide -CRUD + oikeustarkistukset ✅ Toteutettu
+- [x] REST-endpointit: `pets`, `pet_members`, `entries`, `food_guide`
   (CRUD + listaus, suodatus pet_id:n mukaan)
-- Middleware, joka tarkistaa käyttäjän pet-jäsenyyden per pyyntö
-  (korvaa RLS-käytännöt sovellustasolla)
-- `claim_pet_memberships_for_current_user` ja
+- [x] Middleware, joka tarkistaa käyttäjän pet-jäsenyyden per pyyntö
+  (korvaa RLS-käytännöt sovellustasolla, ks. `server/src/plugins/petAuth.ts`
+  ja `server/src/lib/petAccess.ts`)
+- [x] `claim_pet_memberships_for_current_user` ja
   `create_pet_with_memberships` -logiikka omina endpointteina
-  (transaktiona, sama käyttäytyminen kuin nykyisissä RPC-funktioissa)
-- Kutsut testattavissa suoraan API:a vasten, frontend ei vielä muutu
+  (transaktiona, sama käyttäytyminen kuin nykyisissä RPC-funktioissa,
+  ks. `server/src/routes/petMemberships.ts`)
+- [x] Kutsut testattavissa suoraan API:a vasten, frontend ei vielä muutu
 
-### Vaihe 3 — Kuvien tallennus (Storage-korvaaja)
-- Upload-endpoint (`POST /entries/:id/images`), tallennus Docker-volumeen
+### Vaihe 3 — Kuvien tallennus (Storage-korvaaja) ⏳ Ei aloitettu
+- [ ] Upload-endpoint (`POST /entries/:id/images`), tallennus Docker-volumeen
   tai MinIO-bucketiin
-- Kuvien haku: julkinen/signeerattu URL-endpoint vastaamaan nykyistä
+- [ ] Kuvien haku: julkinen/signeerattu URL-endpoint vastaamaan nykyistä
   `resolveStorageImageUrl.ts`-logiikkaa
-- Poisto-endpoint
-- Tiedostokoon/tyypin validointi (nykyinen Supabase-raja 50MiB
+- [ ] Poisto-endpoint
+- [ ] Tiedostokoon/tyypin validointi (nykyinen Supabase-raja 50MiB
   lähtökohtana)
 
-### Vaihe 4 — Realtime (WebSocket)
-- `@fastify/websocket`, kirjautuneen käyttäjän liittyminen
+### Vaihe 4 — Realtime (WebSocket) ⏳ Ei aloitettu
+- [ ] `@fastify/websocket`, kirjautuneen käyttäjän liittyminen
   pet-kohtaisiin huoneisiin (`pet:<id>`)
-- Broadcast entries/pets/pet_members/food_guide-muutoksista huoneen
+- [ ] Broadcast entries/pets/pet_members/food_guide-muutoksista huoneen
   jäsenille (CRUD-endpointtien yhteydessä)
-- Frontendin reconnect/backoff-logiikka suunniteltava samaan tapaan kuin
+- [ ] Frontendin reconnect/backoff-logiikka suunniteltava samaan tapaan kuin
   nykyinen Supabase-realtime-kuuntelu
 
-### Vaihe 5 — Frontendin siirto omaan APIin
-- Uusi `src/apiClient.ts` korvaa `src/supabaseClient.ts`
-- Kaikki `.from(...)`-kutsut, auth-kutsut, storage-kutsut ja
+### Vaihe 5 — Frontendin siirto omaan APIin ⏳ Ei aloitettu
+- [ ] Uusi `src/apiClient.ts` korvaa `src/supabaseClient.ts`
+- [ ] Kaikki `.from(...)`-kutsut, auth-kutsut, storage-kutsut ja
   realtime-kanavat muutetaan käyttämään uutta API-clientia/WebSocketia
-- `@supabase/supabase-js` poistetaan `package.json`:sta
-- Offline-sync (`src/offline/syncOutbox.ts`) päivitetään uuden API:n
+- [ ] `@supabase/supabase-js` poistetaan `package.json`:sta
+- [ ] Offline-sync (`src/offline/syncOutbox.ts`) päivitetään uuden API:n
   mukaiseksi
-- Testit (`*.test.tsx`, mock-tiedostot `src/test/`) päivitetään
+- [ ] Testit (`*.test.tsx`, mock-tiedostot `src/test/`) päivitetään
   Supabase-mockien sijaan uuden API:n mockeiksi
 
-### Vaihe 6 — Deploy ja migraatioiden ajo
-- `docker-compose.yml`: `postgres` + `backend` (uusi Fastify-palvelu) +
+### Vaihe 6 — Deploy ja migraatioiden ajo ⏳ Ei aloitettu
+- [ ] `docker-compose.yml`: `postgres` + `backend` (uusi Fastify-palvelu) +
   `nginx` (frontend, kuten nyt)
-- Migraatioiden ajo käynnistyksessä/CI:ssä (Drizzle Kit migrate)
-- `Dockerfile`/`nginx.conf` päivitys tarpeen mukaan (esim. reverse proxy
+- [ ] Migraatioiden ajo käynnistyksessä/CI:ssä (Drizzle Kit migrate)
+- [ ] `Dockerfile`/`nginx.conf` päivitys tarpeen mukaan (esim. reverse proxy
   `/api`-poluille backendiin)
-- `.env.example` päivitys uusilla muuttujilla (`DATABASE_URL`,
+- [ ] `.env.example` päivitys uusilla muuttujilla (`DATABASE_URL`,
   `JWT_SECRET`, storage-polku/S3-tunnukset), vanhat `VITE_SUPABASE_*`
   poistetaan
-- Vanhan Supabase-projektin alasajo vasta kun kaikki on varmistettu
+- [ ] Vanhan Supabase-projektin alasajo vasta kun kaikki on varmistettu
   toimivaksi tuotannossa
 
 ## Riskit / huomioita
