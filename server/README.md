@@ -1,8 +1,8 @@
-# pet-ponderings backend (Vaihe 1)
+# pet-ponderings backend (Vaihe 1-2)
 
 Fastify + TypeScript + Drizzle ORM -backend, joka tulee korvaamaan Supabasen.
-Ks. `docs/SUPABASE_MIGRATION_PLAN.md`. Tässä vaiheessa backend ei ole vielä
-kytketty frontendiin — se on testattavissa suoraan HTTP-kutsuilla.
+Ks. `docs/SUPABASE_MIGRATION_PLAN.md`. Backend ei ole vielä kytketty
+frontendiin (vaihe 5) — se on testattavissa suoraan HTTP-kutsuilla.
 
 ## Kehitys
 
@@ -27,6 +27,40 @@ npm run dev             # käynnistää palvelimen osoitteeseen http://localhost
 - `GET /auth/me` — kuten `/auth/session`, mutta vaatii kirjautumisen (401 jos ei)
 
 Kirjautuminen tallennetaan JWT:nä httpOnly-evästeeseen (`pp_session`).
+
+### Lemmikit, jäsenyydet, merkinnät ja ruokaopas (vaihe 2)
+
+Kaikki alla olevat reitit vaativat kirjautumisen. Lemmikkikohtaiset reitit
+tarkistavat lisäksi kutsujan jäsenyyden/roolin per pyyntö (`src/plugins/petAuth.ts`,
+`src/lib/petAccess.ts`) — tämä korvaa Supabasen RLS-käytännöt sovellustasolla.
+Roolit ovat `owner`, `editor` ja `viewer`; `owner`/`editor` saavat muokata,
+kaikki jäsenet saavat lukea, ja vain `owner` hallitsee jäsenyyksiä.
+
+- `GET /pets` — kutsujan hyväksytyt lemmikit
+- `POST /pets` — `{ name, species, memberEmails? }`, luo lemmikin, tekee
+  kutsujasta hyväksytyn omistajan ja lisää `memberEmails`-osoitteet odottavina
+  (`owner`-roolin) kutsuina — vastaa nykyistä `create_pet_with_memberships`-RPC:tä
+- `GET /pets/:petId` — 404 jos kutsuja ei ole jäsen
+- `PATCH /pets/:petId` — `{ name?, species? }`, vain `owner`
+- `DELETE /pets/:petId` — vain `owner`
+- `POST /pet-memberships/claim` — liittää odottavat sähköposti-kutsut kutsujan
+  tiliin, jos kutsujan oma sähköposti täsmää — vastaa
+  `claim_pet_memberships_for_current_user`-RPC:tä; frontendin kannattaa
+  kutsua tätä kirjautumisen/lemmikkien haun yhteydessä
+- `GET /pets/:petId/members` — jäsenlista
+- `POST /pets/:petId/members` — `{ email, role? }` (oletus `viewer`), vain
+  `owner`; 409 jos kyseinen sähköposti on jo jäsen
+- `PATCH /pets/:petId/members/:memberId` — `{ role }`, vain `owner`; 409 jos
+  muutos jättäisi lemmikin ilman yhtään hyväksyttyä omistajaa
+- `DELETE /pets/:petId/members/:memberId` — vain `owner`, sama 409-suoja
+- `GET /pets/:petId/entries` — merkinnät päivämäärän mukaan (uusin ensin)
+- `POST /pets/:petId/entries` — vaatii `owner`/`editor`-roolin
+- `GET /pets/:petId/entries/:entryId`
+- `PATCH /pets/:petId/entries/:entryId` — vaatii `owner`/`editor`-roolin
+- `DELETE /pets/:petId/entries/:entryId` — vaatii `owner`/`editor`-roolin
+- `GET /pets/:petId/food-guide` — `{ foodGuide: null }` jos ei vielä tallennettu
+- `PUT /pets/:petId/food-guide` — `{ content, foodLists }` (upsert), vaatii
+  `owner`/`editor`-roolin
 
 Reset-tokenia ei lokiteta eikä tallenneta selkokielisenä minnekään — vain sen
 bcrypt-hash päätyy tietokantaan. Sähköpostilähetys puuttuu vielä (vaihe 3+);

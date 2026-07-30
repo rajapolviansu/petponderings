@@ -1,0 +1,3 @@
+ALTER TABLE "food_guide" ADD COLUMN "food_lists" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "pet_members_pet_user_unique" ON "pet_members" USING btree ("pet_id","user_id") WHERE "pet_members"."user_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "pet_members_pet_email_unique" ON "pet_members" USING btree ("pet_id",lower("email")) WHERE "pet_members"."email" is not null;

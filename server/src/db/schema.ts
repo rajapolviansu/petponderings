@@ -1,4 +1,5 @@
-import { boolean, date, index, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+import { boolean, date, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -33,7 +34,16 @@ export const petMembers = pgTable(
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("pet_members_pet_id_idx").on(table.petId), index("pet_members_user_id_idx").on(table.userId)]
+  (table) => [
+    index("pet_members_pet_id_idx").on(table.petId),
+    index("pet_members_user_id_idx").on(table.userId),
+    uniqueIndex("pet_members_pet_user_unique")
+      .on(table.petId, table.userId)
+      .where(sql`${table.userId} is not null`),
+    uniqueIndex("pet_members_pet_email_unique")
+      .on(table.petId, sql`lower(${table.email})`)
+      .where(sql`${table.email} is not null`),
+  ]
 )
 
 export const entries = pgTable(
@@ -75,5 +85,6 @@ export const foodGuide = pgTable("food_guide", {
     .references(() => pets.id, { onDelete: "cascade" }),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
   content: text("content").notNull().default(""),
+  foodLists: jsonb("food_lists").notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
