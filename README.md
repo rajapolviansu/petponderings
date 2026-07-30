@@ -313,6 +313,19 @@ Testit käyttävät mockattua Supabase-clientia.
 
 ---
 
+## 🔄 Supabasesta luopuminen (käynnissä)
+
+Projektissa on käynnissä siirtymä Supabasesta omaan Node.js-backendiin. Katso
+koko suunnitelma tiedostosta [`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md).
+
+Nykytila: **vaihe 1 (backend-skeleton, DB-yhteys, auth) on toteutettu**
+`server/`-hakemistoon (Fastify + TypeScript + Drizzle ORM + Postgres, JWT
+httpOnly-eväste, bcrypt). Backend ei ole vielä kytketty frontendiin — sovellus
+käyttää edelleen Supabasea normaalisti. Katso käyttöohjeet
+[`server/README.md`](server/README.md)-tiedostosta.
+
+---
+
 ## 🐳 Docker-julkaisu
 
 ```bash
