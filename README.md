@@ -318,10 +318,15 @@ Testit käyttävät mockattua Supabase-clientia.
 Projektissa on käynnissä siirtymä Supabasesta omaan Node.js-backendiin. Katso
 koko suunnitelma tiedostosta [`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md).
 
-Nykytila: **vaihe 1 (backend-skeleton, DB-yhteys, auth) on toteutettu**
-`server/`-hakemistoon (Fastify + TypeScript + Drizzle ORM + Postgres, JWT
-httpOnly-eväste, bcrypt). Backend ei ole vielä kytketty frontendiin — sovellus
-käyttää edelleen Supabasea normaalisti. Katso käyttöohjeet
+Nykytila: **vaiheet 1–2 on toteutettu** `server/`-hakemistoon (Fastify +
+TypeScript + Drizzle ORM + Postgres, JWT httpOnly-eväste, bcrypt) —
+backend-skeleton, DB-yhteys ja auth (vaihe 1) sekä entries/pets/food_guide
+-CRUD ja pet-jäsenyyteen perustuvat oikeustarkistukset (vaihe 2). Backend ei
+ole vielä kytketty frontendiin — sovellus käyttää edelleen Supabasea
+normaalisti. Vaiheet 3–6 (kuvien tallennus, realtime, frontendin siirto,
+deploy) ovat vielä tekemättä. Katso tarkka vaihekohtainen tilanne
+[`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md)
+-tiedoston tilannekatsauksesta, ja käyttöohjeet
 [`server/README.md`](server/README.md)-tiedostosta.
 
 ---
