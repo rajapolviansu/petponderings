@@ -14,5 +14,5 @@ export const registerUser = async (app: FastifyInstance, email: string, password
 export const authedInject = (
   app: FastifyInstance,
   cookie: string,
-  opts: { method: string; url: string; payload?: unknown }
+  opts: { method: string; url: string; payload?: unknown; headers?: Record<string, string> }
 ) => app.inject({ ...opts, cookies: { pp_session: cookie } })

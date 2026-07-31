@@ -1,4 +1,4 @@
-# pet-ponderings backend (Vaihe 1-2)
+# pet-ponderings backend (Vaihe 1-3)
 
 Fastify + TypeScript + Drizzle ORM -backend, joka tulee korvaamaan Supabasen.
 Ks. `docs/SUPABASE_MIGRATION_PLAN.md`. Backend ei ole vielä kytketty
@@ -61,6 +61,28 @@ kaikki jäsenet saavat lukea, ja vain `owner` hallitsee jäsenyyksiä.
 - `GET /pets/:petId/food-guide` — `{ foodGuide: null }` jos ei vielä tallennettu
 - `PUT /pets/:petId/food-guide` — `{ content, foodLists }` (upsert), vaatii
   `owner`/`editor`-roolin
+
+### Merkinnän kuvat (vaihe 3)
+
+Korvaa Supabase Storagen. Kuvat tallennetaan levylle `STORAGE_DIR`-hakemistoon
+(oletus `uploads/`, tuotannossa Docker-volume) poluilla
+`<petId>/<entryId>/<uuid>.<pääte>`. Sallitut tyypit ovat `image/jpeg`,
+`image/png`, `image/webp` ja `image/gif`, koko enintään 50MiB (sama raja kuin
+nykyisessä Supabase-oletuksessa) ja enintään 3 kuvaa per merkintä.
+
+- `POST /pets/:petId/entries/:entryId/images` — `multipart/form-data`,
+  kenttä `file`; vaatii `owner`/`editor`-roolin. Palauttaa
+  `{ entry, path, url }`, jossa `url` on heti käytettävä signeerattu linkki.
+- `GET /pets/:petId/entries/:entryId/images/signed-url?path=...` — palauttaa
+  uuden `{ url }`:n olemassa olevalle, kyseiseen merkintään kuuluvalle
+  polulle (tunnin voimassaoloaika, ks. `src/lib/imageSigning.ts`); vastaa
+  frontendin `resolveStorageImageUrl.ts`:n `createSignedUrl`-kutsua
+- `DELETE /pets/:petId/entries/:entryId/images` — `{ path }`, vaatii
+  `owner`/`editor`-roolin; poistaa tiedoston levyltä ja polun
+  `imagePaths`-listalta
+- `GET /storage/image?path=&expires=&signature=` — julkinen (ei
+  kirjautumista) allekirjoitettujen linkkien tarjoilureitti; HMAC lasketaan
+  `JWT_SECRET`:llä, linkki vanhenee automaattisesti
 
 Reset-tokenia ei lokiteta eikä tallenneta selkokielisenä minnekään — vain sen
 bcrypt-hash päätyy tietokantaan. Sähköpostilähetys puuttuu vielä (vaihe 3+);
