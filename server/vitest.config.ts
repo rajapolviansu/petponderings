@@ -1,3 +1,5 @@
+import os from "node:os"
+import path from "node:path"
 import { defineConfig } from "vitest/config"
 
 const TEST_DATABASE_URL =
@@ -19,6 +21,7 @@ export default defineConfig({
       // Lets tests read the raw password-reset token back from the response
       // instead of an email inbox. Never set this outside dev/test.
       EXPOSE_PASSWORD_RESET_TOKEN: "true",
+      STORAGE_DIR: path.join(os.tmpdir(), "pet-ponderings-test-storage"),
     },
   },
 })

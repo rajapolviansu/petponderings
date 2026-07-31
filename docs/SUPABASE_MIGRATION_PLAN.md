@@ -43,7 +43,7 @@ säilyvät pääosin ennallaan — vain datakerros vaihtuu.
 |---|---|---|
 | 1 | Backend-skeleton, DB-yhteys, Auth | ✅ Toteutettu |
 | 2 | Entries/Pets/Food guide -CRUD + oikeustarkistukset | ✅ Toteutettu |
-| 3 | Kuvien tallennus (Storage-korvaaja) | ⏳ Ei aloitettu |
+| 3 | Kuvien tallennus (Storage-korvaaja) | ✅ Toteutettu |
 | 4 | Realtime (WebSocket) | ⏳ Ei aloitettu |
 | 5 | Frontendin siirto omaan APIin | ⏳ Ei aloitettu |
 | 6 | Deploy ja migraatioiden ajo | ⏳ Ei aloitettu |
@@ -84,14 +84,22 @@ Katso [`server/README.md`](../server/README.md) käyttöohjeille.
   ks. `server/src/routes/petMemberships.ts`)
 - [x] Kutsut testattavissa suoraan API:a vasten, frontend ei vielä muutu
 
-### Vaihe 3 — Kuvien tallennus (Storage-korvaaja) ⏳ Ei aloitettu
-- [ ] Upload-endpoint (`POST /entries/:id/images`), tallennus Docker-volumeen
-  tai MinIO-bucketiin
-- [ ] Kuvien haku: julkinen/signeerattu URL-endpoint vastaamaan nykyistä
-  `resolveStorageImageUrl.ts`-logiikkaa
-- [ ] Poisto-endpoint
-- [ ] Tiedostokoon/tyypin validointi (nykyinen Supabase-raja 50MiB
-  lähtökohtana)
+### Vaihe 3 — Kuvien tallennus (Storage-korvaaja) ✅ Toteutettu
+- [x] Upload-endpoint (`POST /pets/:petId/entries/:entryId/images`,
+  multipart/form-data), tallennus levylle `STORAGE_DIR`-hakemistoon
+  (Docker-volume tuotannossa), ks. `server/src/lib/imageStorage.ts` ja
+  `server/src/routes/entryImages.ts`
+- [x] Kuvien haku: signeerattu URL-endpoint (`GET
+  /pets/:petId/entries/:entryId/images/signed-url` palauttaa lyhytikäisen
+  `/storage/image`-linkin) vastaamaan nykyistä `resolveStorageImageUrl.ts`
+  -logiikkaa (`createSignedUrl`), ks. `server/src/lib/imageSigning.ts` ja
+  `server/src/routes/storage.ts`
+- [x] Poisto-endpoint (`DELETE /pets/:petId/entries/:entryId/images`)
+- [x] Tiedostokoon/tyypin validointi: 50MiB-raja (sama kuin nykyinen
+  Supabase-oletus) ja sallitut tyypit `image/jpeg|png|webp|gif`
+- [x] Enintään 3 kuvaa per merkintä palvelinpuolella, sama raja kuin
+  frontendin `MAX_ENTRY_IMAGES`
+- [x] Testit: `server/test/entryImages.test.ts`
 
 ### Vaihe 4 — Realtime (WebSocket) ⏳ Ei aloitettu
 - [ ] `@fastify/websocket`, kirjautuneen käyttäjän liittyminen
