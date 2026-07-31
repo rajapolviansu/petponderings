@@ -68,7 +68,10 @@ Korvaa Supabase Storagen. Kuvat tallennetaan levylle `STORAGE_DIR`-hakemistoon
 (oletus `uploads/`, tuotannossa Docker-volume) poluilla
 `<petId>/<entryId>/<uuid>.<pääte>`. Sallitut tyypit ovat `image/jpeg`,
 `image/png`, `image/webp` ja `image/gif`, koko enintään 50MiB (sama raja kuin
-nykyisessä Supabase-oletuksessa) ja enintään 3 kuvaa per merkintä.
+nykyisessä Supabase-oletuksessa) ja enintään 3 kuvaa per merkintä. Tyyppi
+päätellään ladatun tiedoston oikeista tavuista (magic bytes,
+`src/lib/imageStorage.ts#sniffImageMimeType`), ei asiakkaan ilmoittamasta
+Content-Typesta, joka on aina väärennettävissä.
 
 - `POST /pets/:petId/entries/:entryId/images` — `multipart/form-data`,
   kenttä `file`; vaatii `owner`/`editor`-roolin. Palauttaa

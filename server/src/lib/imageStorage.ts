@@ -24,6 +24,32 @@ const storageRoot = path.resolve(env.STORAGE_DIR)
 
 const extensionForMimeType = (mimeType: string): string | null => EXTENSION_BY_MIME_TYPE[mimeType] ?? null
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+const RIFF_SIGNATURE = Buffer.from("RIFF", "ascii")
+const WEBP_SIGNATURE = Buffer.from("WEBP", "ascii")
+
+/**
+ * Determines the real image type from file content (magic bytes) rather
+ * than the client-supplied multipart Content-Type, which is attacker
+ * controlled and must never be trusted for storage/serving decisions.
+ */
+export const sniffImageMimeType = (data: Buffer): string | null => {
+  if (data.length >= 8 && data.subarray(0, 8).equals(PNG_SIGNATURE)) return "image/png"
+  if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return "image/jpeg"
+  if (data.length >= 6 && data.subarray(0, 3).toString("ascii") === "GIF") {
+    const version = data.subarray(3, 6).toString("ascii")
+    if (version === "87a" || version === "89a") return "image/gif"
+  }
+  if (
+    data.length >= 12 &&
+    data.subarray(0, 4).equals(RIFF_SIGNATURE) &&
+    data.subarray(8, 12).equals(WEBP_SIGNATURE)
+  ) {
+    return "image/webp"
+  }
+  return null
+}
+
 export const buildImageStoragePath = (petId: string, entryId: string, mimeType: string): string | null => {
   const extension = extensionForMimeType(mimeType)
   if (!extension) return null
