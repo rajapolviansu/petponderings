@@ -5,6 +5,7 @@ import { db } from "../db/client.js"
 import { petMembers, pets, users } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetMember, requirePetOwner } from "../plugins/petAuth.js"
+import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 export const PET_SPECIES = ["lizard", "cat", "dog", "parrot", "snake", "rat", "hamster", "other"] as const
 
@@ -89,12 +90,14 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
       .where(eq(pets.id, petId))
       .returning()
 
+    broadcastToPetRoom(petId, "pets")
     return { pet }
   })
 
   app.delete("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
     await db.delete(pets).where(eq(pets.id, petId))
+    broadcastToPetRoom(petId, "pets")
     return { ok: true }
   })
 }
