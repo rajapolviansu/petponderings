@@ -10,6 +10,7 @@ import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
 import OfflineBanner from "./components/OfflineBanner"
 import { getAuthRedirectUrl, supabase } from "./supabaseClient"
+import { authApi } from "./apiClient"
 import { useOnlineStatus } from "./hooks/useOnlineStatus"
 import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./offline/cache"
 import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
@@ -44,11 +45,19 @@ const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
   )
 }
 
+type AuthUser = { id: string; email: string }
+type Session = { user: AuthUser } | null
+
+const getInitialResetToken = (): string | null => {
+  if (typeof window === "undefined") return null
+  return new URLSearchParams(window.location.search).get("reset_token")
+}
+
 function App() {
   const isOnline = useOnlineStatus()
   const [pendingSyncCount, setPendingSyncCount] = useState(0)
-  const [session, setSession] = useState<any>(null)
-  const [passwordRecovery, setPasswordRecovery] = useState(false)
+  const [session, setSession] = useState<Session>(null)
+  const [resetToken, setResetToken] = useState<string | null>(() => getInitialResetToken())
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [pets, setPets] = useState<Pet[]>([])
   const [activePetId, setActivePetId] = useState<string | null>(null)
@@ -83,19 +92,36 @@ function App() {
   })
   const [reportTo, setReportTo] = useState<string>(() => toDateInputValue(new Date()))
 
-  // Autentikaation hallinta
+  // Autentikaation hallinta: istunto luetaan httpOnly-evästeestä backendin kautta.
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
-    })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setSession(session)
-      if (event === "PASSWORD_RECOVERY") {
-        setPasswordRecovery(true)
-      }
-    })
-    return () => subscription.unsubscribe()
+    let cancelled = false
+    authApi
+      .getSession()
+      .then(({ user }) => {
+        if (!cancelled) setSession(user ? { user } : null)
+      })
+      .catch(() => {
+        if (!cancelled) setSession(null)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
+
+  const clearResetToken = () => {
+    setResetToken(null)
+    const url = new URL(window.location.href)
+    url.searchParams.delete("reset_token")
+    window.history.replaceState({}, "", url.toString())
+  }
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout()
+    } finally {
+      setSession(null)
+    }
+  }
 
   const refreshPendingSyncCount = async (userId: string) => {
     const count = await countQueuedMutations(userId)
@@ -660,13 +686,14 @@ function App() {
     }
   }, [editingId])
 
-  if (!session || passwordRecovery) {
+  if (!session || resetToken) {
     return (
       <Login
         theme={theme}
         onToggleTheme={toggleTheme}
-        passwordRecovery={passwordRecovery}
-        onPasswordRecoveryComplete={() => setPasswordRecovery(false)}
+        resetToken={resetToken}
+        onPasswordResetComplete={clearResetToken}
+        onAuthenticated={(user) => setSession({ user })}
       />
     )
   }
@@ -699,7 +726,7 @@ function App() {
               </button>
             </div>
             <button
-              onClick={() => supabase.auth.signOut()}
+              onClick={() => void handleLogout()}
               className="text-[10px] bg-white/50 backdrop-blur-md text-stone-400 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
             >
               LOGOUT

@@ -56,22 +56,15 @@ export function createSupabaseMockModule() {
     isSupabaseConfigured: true,
     supabase: {
       auth: {
-        getSession: vi.fn().mockResolvedValue({
-          data: { session: mockSession },
-          error: null,
-        }),
+        // Kirjautuminen/rekisteröinti/uloskirjautuminen/salasanan palautus kulkevat
+        // apiClient.ts:n kautta (ks. apiClient.mock.ts) — nämä kaksi ovat vielä
+        // Supabasen varassa: kuvien lataus (getUser) ja lemmikkikutsujen sähköposti
+        // (signInWithOtp), kunnes ne migroidaan omissa issue:issaan.
         getUser: vi.fn().mockResolvedValue({
           data: { user: mockSession.user },
           error: null,
         }),
-        onAuthStateChange: vi.fn().mockReturnValue({
-          data: { subscription: { unsubscribe: vi.fn() } },
-        }),
         signInWithOtp: vi.fn().mockResolvedValue({ data: {}, error: null }),
-        signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: null }),
-        resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
-        updateUser: vi.fn().mockResolvedValue({ data: {}, error: null }),
-        signOut: vi.fn().mockResolvedValue({ error: null }),
       },
       from: vi.fn((table: string) => {
         if (table === "pets") return createQueryBuilder([mockPet])

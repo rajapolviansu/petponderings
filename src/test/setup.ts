@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto"
 import "./supabaseClient.mock"
+import "./apiClient.mock"
 import * as matchers from "@testing-library/jest-dom/matchers"
 import { cleanup } from "@testing-library/react"
 
