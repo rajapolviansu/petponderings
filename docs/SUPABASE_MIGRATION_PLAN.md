@@ -45,7 +45,7 @@ säilyvät pääosin ennallaan — vain datakerros vaihtuu.
 | 2 | Entries/Pets/Food guide -CRUD + oikeustarkistukset | ✅ Toteutettu |
 | 3 | Kuvien tallennus (Storage-korvaaja) | ✅ Toteutettu |
 | 4 | Realtime (WebSocket) | 🔄 Backend valmis, frontendin reconnect-suunnitelma tekemättä |
-| 5 | Frontendin siirto omaan APIin | ⏳ Ei aloitettu |
+| 5 | Frontendin siirto omaan APIin | ⏳ Jaettu issueihin [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100)–[#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) |
 | 6 | Deploy ja migraatioiden ajo | ⏳ Ei aloitettu |
 
 Frontend käyttää siis toistaiseksi edelleen Supabasea normaalisti — `server/`
@@ -111,15 +111,27 @@ Katso [`server/README.md`](../server/README.md) käyttöohjeille.
   nykyinen Supabase-realtime-kuuntelu (tehdään vaiheen 5 yhteydessä, kun
   frontend siirtyy käyttämään tätä WebSocket-endpointtia)
 
-### Vaihe 5 — Frontendin siirto omaan APIin ⏳ Ei aloitettu
-- [ ] Uusi `src/apiClient.ts` korvaa `src/supabaseClient.ts`
-- [ ] Kaikki `.from(...)`-kutsut, auth-kutsut, storage-kutsut ja
-  realtime-kanavat muutetaan käyttämään uutta API-clientia/WebSocketia
-- [ ] `@supabase/supabase-js` poistetaan `package.json`:sta
-- [ ] Offline-sync (`src/offline/syncOutbox.ts`) päivitetään uuden API:n
-  mukaiseksi
-- [ ] Testit (`*.test.tsx`, mock-tiedostot `src/test/`) päivitetään
-  Supabase-mockien sijaan uuden API:n mockeiksi
+### Vaihe 5 — Frontendin siirto omaan APIin ⏳ Jaettu issueihin
+
+Vaihe on pilkottu erillisiksi GitHub-issueiksi, jotka tehdään pääosin
+alla olevassa järjestyksessä (5.2–5.5 riippuvat issuesta 5.1):
+
+- [ ] [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100) —
+  Vaihe 5.1: Uusi `src/apiClient.ts` korvaa `src/supabaseClient.ts`,
+  auth-kutsujen siirto
+- [ ] [#101](https://github.com/Rosakai-Labs/pet-ponderings/issues/101) —
+  Vaihe 5.2: Entries/Pets/Food guide -datakutsujen (`.from(...)`,
+  RPC-korvaajat) siirto apiClientiin
+- [ ] [#102](https://github.com/Rosakai-Labs/pet-ponderings/issues/102) —
+  Vaihe 5.3: Kuvien lataus/haku siirto Storage-korvaajaan
+- [ ] [#103](https://github.com/Rosakai-Labs/pet-ponderings/issues/103) —
+  Vaihe 5.4: Realtime-kanavien siirto WebSocketiin + reconnect/backoff
+- [ ] [#104](https://github.com/Rosakai-Labs/pet-ponderings/issues/104) —
+  Vaihe 5.5: Offline-sync (`src/offline/syncOutbox.ts`) siirto uuden
+  API:n mukaiseksi
+- [ ] [#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) —
+  Vaihe 5.6: Testien/mockien päivitys ja `@supabase/supabase-js`:n
+  poisto `package.json`:sta
 
 ### Vaihe 6 — Deploy ja migraatioiden ajo ⏳ Ei aloitettu
 - [ ] `docker-compose.yml`: `postgres` + `backend` (uusi Fastify-palvelu) +
