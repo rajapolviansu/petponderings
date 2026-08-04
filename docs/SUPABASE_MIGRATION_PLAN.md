@@ -44,7 +44,7 @@ säilyvät pääosin ennallaan — vain datakerros vaihtuu.
 | 1 | Backend-skeleton, DB-yhteys, Auth | ✅ Toteutettu |
 | 2 | Entries/Pets/Food guide -CRUD + oikeustarkistukset | ✅ Toteutettu |
 | 3 | Kuvien tallennus (Storage-korvaaja) | ✅ Toteutettu |
-| 4 | Realtime (WebSocket) | ⏳ Ei aloitettu |
+| 4 | Realtime (WebSocket) | 🔄 Backend valmis, frontendin reconnect-suunnitelma tekemättä |
 | 5 | Frontendin siirto omaan APIin | ⏳ Ei aloitettu |
 | 6 | Deploy ja migraatioiden ajo | ⏳ Ei aloitettu |
 
@@ -101,13 +101,15 @@ Katso [`server/README.md`](../server/README.md) käyttöohjeille.
   frontendin `MAX_ENTRY_IMAGES`
 - [x] Testit: `server/test/entryImages.test.ts`
 
-### Vaihe 4 — Realtime (WebSocket) ⏳ Ei aloitettu
-- [ ] `@fastify/websocket`, kirjautuneen käyttäjän liittyminen
-  pet-kohtaisiin huoneisiin (`pet:<id>`)
-- [ ] Broadcast entries/pets/pet_members/food_guide-muutoksista huoneen
-  jäsenille (CRUD-endpointtien yhteydessä)
+### Vaihe 4 — Realtime (WebSocket) 🔄 Backend valmis
+- [x] `@fastify/websocket`, kirjautuneen käyttäjän liittyminen
+  pet-kohtaisiin huoneisiin (`pet:<id>`), ks. `server/src/realtime/`
+- [x] Broadcast entries/pets/pet_members/food_guide-muutoksista huoneen
+  jäsenille (CRUD-endpointtien yhteydessä, ks. `broadcastToPetRoom`-kutsut
+  reiteissä `entries.ts`, `pets.ts`, `petMembers.ts`, `foodGuide.ts`)
 - [ ] Frontendin reconnect/backoff-logiikka suunniteltava samaan tapaan kuin
-  nykyinen Supabase-realtime-kuuntelu
+  nykyinen Supabase-realtime-kuuntelu (tehdään vaiheen 5 yhteydessä, kun
+  frontend siirtyy käyttämään tätä WebSocket-endpointtia)
 
 ### Vaihe 5 — Frontendin siirto omaan APIin ⏳ Ei aloitettu
 - [ ] Uusi `src/apiClient.ts` korvaa `src/supabaseClient.ts`

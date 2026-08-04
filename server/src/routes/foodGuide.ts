@@ -5,6 +5,7 @@ import { db } from "../db/client.js"
 import { foodGuide } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetEditor, requirePetMember } from "../plugins/petAuth.js"
+import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 const upsertFoodGuideSchema = z.object({
   content: z.string().default(""),
@@ -34,6 +35,7 @@ export const registerFoodGuideRoutes = async (app: FastifyInstance) => {
       })
       .returning()
 
+    broadcastToPetRoom(petId, "food_guide")
     return { foodGuide: guide }
   })
 }

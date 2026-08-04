@@ -7,6 +7,7 @@ import { requireAuth } from "../plugins/auth.js"
 import { isUniqueViolation } from "../lib/dbErrors.js"
 import { petHasAcceptedOwnerAfterMemberChange } from "../lib/petAccess.js"
 import { requirePetMember, requirePetOwner } from "../plugins/petAuth.js"
+import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 const PET_MEMBER_ROLES = ["owner", "editor", "viewer"] as const
 
@@ -57,6 +58,7 @@ export const registerPetMemberRoutes = async (app: FastifyInstance) => {
         .insert(petMembers)
         .values({ petId, email: body.data.email, role: body.data.role })
         .returning()
+      broadcastToPetRoom(petId, "pet_members")
       return reply.code(201).send({ member })
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -91,6 +93,7 @@ export const registerPetMemberRoutes = async (app: FastifyInstance) => {
         return updatedMember
       })
 
+      broadcastToPetRoom(petId, "pet_members")
       return { member: updated }
     } catch (error) {
       if (error instanceof NotFoundError) return reply.code(404).send({ error: "Member not found" })
@@ -117,6 +120,7 @@ export const registerPetMemberRoutes = async (app: FastifyInstance) => {
         await tx.delete(petMembers).where(eq(petMembers.id, memberId))
       })
 
+      broadcastToPetRoom(petId, "pet_members")
       return { ok: true }
     } catch (error) {
       if (error instanceof NotFoundError) return reply.code(404).send({ error: "Member not found" })

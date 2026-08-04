@@ -1,4 +1,4 @@
-# pet-ponderings backend (Vaihe 1-3)
+# pet-ponderings backend (Vaihe 1-4)
 
 Fastify + TypeScript + Drizzle ORM -backend, joka tulee korvaamaan Supabasen.
 Ks. `docs/SUPABASE_MIGRATION_PLAN.md`. Backend ei ole vielä kytketty
@@ -92,6 +92,32 @@ bcrypt-hash päätyy tietokantaan. Sähköpostilähetys puuttuu vielä (vaihe 3+
 paikallista kehitystä/testejä varten `EXPOSE_PASSWORD_RESET_TOKEN=true` saa
 `/auth/reset-password`-vastauksen kaikumaan tokenin takaisin pyynnön
 tekijälle. Pidä tämä pois päältä tuotannossa.
+
+### Realtime (vaihe 4)
+
+Korvaa Supabasen `postgres_changes`-kanavat. `GET /realtime` on
+WebSocket-endpoint (vaatii kirjautumisen samalla `pp_session`-evästeellä
+kuin muut reitit — kirjautumaton yhteys hylätään 401:llä jo
+handshake-vaiheessa). Yhteyden avauduttua asiakas liittyy/poistuu
+lemmikkikohtaisista huoneista viesteillä:
+
+```json
+{ "type": "join", "petId": "<uuid>" }
+{ "type": "leave", "petId": "<uuid>" }
+```
+
+`join` vastataan `{ "type": "joined", "petId": ... }`:lla jos kutsuja on
+kyseisen lemmikin jäsen, muuten `{ "type": "error", "message": ..., "petId": ... }`.
+Huoneen jäsenille lähetetään `{ "type": "change", "table": ..., "petId": ... }`
+aina kun kyseisen lemmikin `entries`, `pets`, `pet_members` tai `food_guide`
+-rivit muuttuvat (ei sisällä itse dataa, samaan tapaan kuin nykyiset
+Supabase-realtime-kuuntelijat — asiakas hakee tuoreen datan tavallisella
+REST-kutsulla saatuaan viestin). Toteutus: `server/src/realtime/rooms.ts`
+(huonerekisteri ja broadcast) ja `server/src/realtime/websocket.ts`
+(yhteyden autentikointi ja liittymisprotokolla).
+
+Frontendin kytkeminen tähän (reconnect/backoff mukaan lukien) tehdään
+vaiheessa 5 nykyisten Supabase-kanavien tilalle.
 
 ## Testit
 

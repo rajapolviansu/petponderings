@@ -5,6 +5,7 @@ import { db } from "../db/client.js"
 import { entries } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetEditor, requirePetMember } from "../plugins/petAuth.js"
+import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 const numericInput = z
   .union([z.string(), z.number()])
@@ -73,6 +74,7 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
       .values({ ...body.data, petId, userId: request.userId! })
       .returning()
 
+    broadcastToPetRoom(petId, "entries")
     return reply.code(201).send({ entry })
   })
 
@@ -87,6 +89,7 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
     if (!existing) return reply.code(404).send({ error: "Entry not found" })
 
     const [entry] = await db.update(entries).set(body.data).where(eq(entries.id, entryId)).returning()
+    broadcastToPetRoom(petId, "entries")
     return { entry }
   })
 
@@ -96,6 +99,7 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
     if (!existing) return reply.code(404).send({ error: "Entry not found" })
 
     await db.delete(entries).where(eq(entries.id, entryId))
+    broadcastToPetRoom(petId, "entries")
     return { ok: true }
   })
 }
