@@ -1,158 +1,159 @@
-# Supabasesta luopuminen — migraatiosuunnitelma
+# Moving off Supabase — migration plan
 
-Tavoite: korvata Supabase (Auth, Database, Storage, Realtime) omalla
-Node.js-backendilla siten, että nykyinen React/Vite-SPA-frontend ja
-offline-first-arkkitehtuuri (`src/offline/`, ks. `docs/OFFLINE_SUPPORT.md`)
-säilyvät pääosin ennallaan — vain datakerros vaihtuu.
+Goal: replace Supabase (Auth, Database, Storage, Realtime) with an in-house
+Node.js backend, so that the current React/Vite SPA frontend and the
+offline-first architecture (`src/offline/`, see `docs/OFFLINE_SUPPORT.md`)
+stay mostly unchanged — only the data layer changes.
 
-## Nykytila (lähtökohta)
+## Current state (starting point)
 
-- **Frontend**: React 18 + TypeScript + Vite SPA, PWA, offline-tuki IndexedDB:llä.
-- **Backend**: ei ole — kaikki kutsuu suoraan Supabasea selaimesta.
-- **Supabase-käyttö**:
-  - Auth: sähköposti/salasana, salasanan resetointi, magic link -kutsut
+- **Frontend**: React 18 + TypeScript + Vite SPA, PWA, offline support via IndexedDB.
+- **Backend**: none — everything calls Supabase directly from the browser.
+- **Supabase usage**:
+  - Auth: email/password, password reset, magic link invites
     (`src/components/Login.tsx`, `src/App.tsx`)
-  - Database: taulut `entries`, `pets`, `food_guide`, `pet_members` +
-    RPC-funktiot `claim_pet_memberships_for_current_user` ja
+  - Database: tables `entries`, `pets`, `food_guide`, `pet_members` +
+    RPC functions `claim_pet_memberships_for_current_user` and
     `create_pet_with_memberships`
-  - RLS: per-user/per-pet-oikeudet 20 migraatiotiedostossa
+  - RLS: per-user/per-pet permissions across 20 migration files
     (`supabase/migrations/`)
-  - Storage: kuvat entrylle (`EntryForm.tsx`, `resolveStorageImageUrl.ts`)
-  - Realtime: `postgres_changes`-kanavat `entries`, `pets`, `pet_members`,
-    `food_guide`-tauluille
-- **Deploy**: Docker multi-stage build, Vite-buildiin bakataan
-  `VITE_SUPABASE_*`-env-muuttujat build-aikana, nginx tarjoilee staattisen
-  buildin.
+  - Storage: images for entries (`EntryForm.tsx`, `resolveStorageImageUrl.ts`)
+  - Realtime: `postgres_changes` channels for the `entries`, `pets`,
+    `pet_members`, `food_guide` tables
+- **Deploy**: Docker multi-stage build, `VITE_SUPABASE_*` env vars baked
+  into the Vite build at build time, nginx serves the static build.
 
-## Kohdearkkitehtuuri
+## Target architecture
 
-| Osa-alue | Ratkaisu |
+| Area | Solution |
 |---|---|
-| API-runko | Node.js + TypeScript + Fastify, uusi `server/`-hakemisto samaan repoon |
-| Tietokanta | Sama Postgres-skeema, itse hostattuna (Docker-kontti), Drizzle ORM |
-| Auth | JWT (httpOnly-cookie) + bcrypt, oma `users`-taulu korvaa Supabasen `auth.users`-taulun |
-| Oikeudet (RLS:n tilalle) | Middleware/query-tason tarkistukset per pet/entry-omistajuudelle, samalla logiikalla kuin nykyiset RLS-migraatiot |
-| Storage | Kuvat Docker-volumeen levylle tai MinIO (S3-yhteensopiva), oma upload/signed-URL-endpoint |
-| Realtime | WebSocket (`@fastify/websocket`), broadcast pet-kohtaisiin "huoneisiin" |
-| RPC-funktiot | Tavalliset API-endpointit, jotka ajavat saman transaktiologiikan |
+| API backbone | Node.js + TypeScript + Fastify, new `server/` directory in the same repo |
+| Database | Same Postgres schema, self-hosted (Docker container), Drizzle ORM |
+| Auth | JWT (httpOnly cookie) + bcrypt, own `users` table replaces Supabase's `auth.users` table |
+| Authorization (replacing RLS) | Middleware/query-level checks per pet/entry ownership, same logic as the current RLS migrations |
+| Storage | Images on a Docker volume on disk, or MinIO (S3-compatible), own upload/signed-URL endpoint |
+| Realtime | WebSocket (`@fastify/websocket`), broadcast to per-pet "rooms" |
+| RPC functions | Regular API endpoints running the same transaction logic |
 | Deploy | `docker-compose.yml`: postgres + backend + nginx/frontend |
 
-## Tilannekatsaus
+## Status overview
 
-| Vaihe | Kuvaus | Tila |
+| Phase | Description | Status |
 |---|---|---|
-| 1 | Backend-skeleton, DB-yhteys, Auth | ✅ Toteutettu |
-| 2 | Entries/Pets/Food guide -CRUD + oikeustarkistukset | ✅ Toteutettu |
-| 3 | Kuvien tallennus (Storage-korvaaja) | ✅ Toteutettu |
-| 4 | Realtime (WebSocket) | 🔄 Backend valmis, frontendin reconnect-suunnitelma tekemättä |
-| 5 | Frontendin siirto omaan APIin | ⏳ Jaettu issueihin [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100)–[#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) |
-| 6 | Deploy ja migraatioiden ajo | ⏳ Ei aloitettu |
+| 1 | Backend skeleton, DB connection, Auth | ✅ Done |
+| 2 | Entries/Pets/Food guide CRUD + authorization checks | ✅ Done |
+| 3 | Image storage (Storage replacement) | ✅ Done |
+| 4 | Realtime (WebSocket) | 🔄 Backend done, frontend reconnect plan not yet done |
+| 5 | Move frontend to the in-house API | ⏳ Split into issues [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100)–[#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) |
+| 6 | Deploy and run migrations | ⏳ Not started |
 
-Frontend käyttää siis toistaiseksi edelleen Supabasea normaalisti — `server/`
-on rakennettu ja testattu rinnalla, mutta ei vielä kytketty siihen.
+So the frontend still uses Supabase normally for now — `server/` has been
+built and tested alongside it, but isn't wired up yet.
 
-## Vaiheistus
+## Phases
 
-Jokainen vaihe tehdään ja tarkistetaan erikseen ennen seuraavaan siirtymistä.
-Frontend pysyy Supabasea käyttävänä kunnes vaihe 5 on valmis, joten sovellus
-on koko ajan toimiva.
+Each phase is implemented and verified separately before moving to the
+next one. The frontend keeps using Supabase until phase 5 is done, so the
+app stays functional throughout.
 
-### Vaihe 1 — Backend-skeleton, DB-yhteys, Auth ✅ Toteutettu
-- [x] Uusi `server/` (Fastify + TypeScript), oma `package.json`/`tsconfig.json`
-- [x] Postgres-yhteys (Drizzle ORM), skeema johdettu nykyisistä
-  `supabase/migrations/*.sql`-tiedostoista (taulut `users`, `entries`,
+### Phase 1 — Backend skeleton, DB connection, Auth ✅ Done
+- [x] New `server/` (Fastify + TypeScript), own `package.json`/`tsconfig.json`
+- [x] Postgres connection (Drizzle ORM), schema derived from the existing
+  `supabase/migrations/*.sql` files (tables `users`, `entries`,
   `pets`, `pet_members`, `food_guide`)
-- [x] Migraatiotyökalu (Drizzle Kit) uusille migraatioille
-- [x] Auth-endpointit: `POST /auth/register`, `POST /auth/login`,
+- [x] Migration tool (Drizzle Kit) for new migrations
+- [x] Auth endpoints: `POST /auth/register`, `POST /auth/login`,
   `POST /auth/logout`, `POST /auth/reset-password`, `GET /auth/session`
-- [x] JWT httpOnly-cookie, bcrypt-salasanahash
-- [x] Perus-terveystarkistus (`GET /health`)
-- [x] **Ei vielä** kytketty frontendiin — vain backend pystyssä ja
-  testattavissa esim. curlilla/Postmanilla
+- [x] JWT httpOnly cookie, bcrypt password hashing
+- [x] Basic health check (`GET /health`)
+- [x] **Not yet** wired to the frontend — backend only, testable e.g.
+  via curl/Postman
 
-Katso [`server/README.md`](../server/README.md) käyttöohjeille.
+See [`server/README.md`](../server/README.md) for usage instructions.
 
-### Vaihe 2 — Entries/Pets/Food guide -CRUD + oikeustarkistukset ✅ Toteutettu
-- [x] REST-endpointit: `pets`, `pet_members`, `entries`, `food_guide`
-  (CRUD + listaus, suodatus pet_id:n mukaan)
-- [x] Middleware, joka tarkistaa käyttäjän pet-jäsenyyden per pyyntö
-  (korvaa RLS-käytännöt sovellustasolla, ks. `server/src/plugins/petAuth.ts`
-  ja `server/src/lib/petAccess.ts`)
-- [x] `claim_pet_memberships_for_current_user` ja
-  `create_pet_with_memberships` -logiikka omina endpointteina
-  (transaktiona, sama käyttäytyminen kuin nykyisissä RPC-funktioissa,
-  ks. `server/src/routes/petMemberships.ts`)
-- [x] Kutsut testattavissa suoraan API:a vasten, frontend ei vielä muutu
+### Phase 2 — Entries/Pets/Food guide CRUD + authorization checks ✅ Done
+- [x] REST endpoints: `pets`, `pet_members`, `entries`, `food_guide`
+  (CRUD + listing, filtering by pet_id)
+- [x] Middleware that checks the user's pet membership per request
+  (replaces RLS policies at the application level, see
+  `server/src/plugins/petAuth.ts` and `server/src/lib/petAccess.ts`)
+- [x] `claim_pet_memberships_for_current_user` and
+  `create_pet_with_memberships` logic as their own endpoints
+  (transactional, same behavior as the current RPC functions,
+  see `server/src/routes/petMemberships.ts`)
+- [x] Calls testable directly against the API, frontend unchanged so far
 
-### Vaihe 3 — Kuvien tallennus (Storage-korvaaja) ✅ Toteutettu
-- [x] Upload-endpoint (`POST /pets/:petId/entries/:entryId/images`,
-  multipart/form-data), tallennus levylle `STORAGE_DIR`-hakemistoon
-  (Docker-volume tuotannossa), ks. `server/src/lib/imageStorage.ts` ja
-  `server/src/routes/entryImages.ts`
-- [x] Kuvien haku: signeerattu URL-endpoint (`GET
-  /pets/:petId/entries/:entryId/images/signed-url` palauttaa lyhytikäisen
-  `/storage/image`-linkin) vastaamaan nykyistä `resolveStorageImageUrl.ts`
-  -logiikkaa (`createSignedUrl`), ks. `server/src/lib/imageSigning.ts` ja
+### Phase 3 — Image storage (Storage replacement) ✅ Done
+- [x] Upload endpoint (`POST /pets/:petId/entries/:entryId/images`,
+  multipart/form-data), stored on disk under `STORAGE_DIR`
+  (a Docker volume in production), see `server/src/lib/imageStorage.ts`
+  and `server/src/routes/entryImages.ts`
+- [x] Image fetching: signed URL endpoint (`GET
+  /pets/:petId/entries/:entryId/images/signed-url` returns a short-lived
+  `/storage/image` link) matching the current `resolveStorageImageUrl.ts`
+  logic (`createSignedUrl`), see `server/src/lib/imageSigning.ts` and
   `server/src/routes/storage.ts`
-- [x] Poisto-endpoint (`DELETE /pets/:petId/entries/:entryId/images`)
-- [x] Tiedostokoon/tyypin validointi: 50MiB-raja (sama kuin nykyinen
-  Supabase-oletus) ja sallitut tyypit `image/jpeg|png|webp|gif`
-- [x] Enintään 3 kuvaa per merkintä palvelinpuolella, sama raja kuin
-  frontendin `MAX_ENTRY_IMAGES`
-- [x] Testit: `server/test/entryImages.test.ts`
+- [x] Delete endpoint (`DELETE /pets/:petId/entries/:entryId/images`)
+- [x] File size/type validation: 50MiB limit (same as the current
+  Supabase default) and allowed types `image/jpeg|png|webp|gif`
+- [x] Max 3 images per entry enforced server-side, same limit as the
+  frontend's `MAX_ENTRY_IMAGES`
+- [x] Tests: `server/test/entryImages.test.ts`
 
-### Vaihe 4 — Realtime (WebSocket) 🔄 Backend valmis
-- [x] `@fastify/websocket`, kirjautuneen käyttäjän liittyminen
-  pet-kohtaisiin huoneisiin (`pet:<id>`), ks. `server/src/realtime/`
-- [x] Broadcast entries/pets/pet_members/food_guide-muutoksista huoneen
-  jäsenille (CRUD-endpointtien yhteydessä, ks. `broadcastToPetRoom`-kutsut
-  reiteissä `entries.ts`, `pets.ts`, `petMembers.ts`, `foodGuide.ts`)
-- [ ] Frontendin reconnect/backoff-logiikka suunniteltava samaan tapaan kuin
-  nykyinen Supabase-realtime-kuuntelu (tehdään vaiheen 5 yhteydessä, kun
-  frontend siirtyy käyttämään tätä WebSocket-endpointtia)
+### Phase 4 — Realtime (WebSocket) 🔄 Backend done
+- [x] `@fastify/websocket`, logged-in users join per-pet rooms
+  (`pet:<id>`), see `server/src/realtime/`
+- [x] Broadcast entries/pets/pet_members/food_guide changes to room
+  members (as part of the CRUD endpoints, see the `broadcastToPetRoom`
+  calls in the `entries.ts`, `pets.ts`, `petMembers.ts`, `foodGuide.ts`
+  routes)
+- [ ] Frontend reconnect/backoff logic still needs to be designed,
+  matching the current Supabase realtime listener (done as part of
+  phase 5, when the frontend switches to this WebSocket endpoint)
 
-### Vaihe 5 — Frontendin siirto omaan APIin ⏳ Jaettu issueihin
+### Phase 5 — Move frontend to the in-house API ⏳ Split into issues
 
-Vaihe on pilkottu erillisiksi GitHub-issueiksi, jotka tehdään pääosin
-alla olevassa järjestyksessä (5.2–5.5 riippuvat issuesta 5.1):
+The phase has been split into separate GitHub issues, generally done in
+the order below (5.2–5.5 depend on issue 5.1):
 
 - [ ] [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100) —
-  Vaihe 5.1: Uusi `src/apiClient.ts` korvaa `src/supabaseClient.ts`,
-  auth-kutsujen siirto
+  Phase 5.1: New `src/apiClient.ts` replaces `src/supabaseClient.ts`,
+  migrate auth calls
 - [ ] [#101](https://github.com/Rosakai-Labs/pet-ponderings/issues/101) —
-  Vaihe 5.2: Entries/Pets/Food guide -datakutsujen (`.from(...)`,
-  RPC-korvaajat) siirto apiClientiin
+  Phase 5.2: Migrate Entries/Pets/Food guide data calls (`.from(...)`,
+  RPC replacements) to apiClient
 - [ ] [#102](https://github.com/Rosakai-Labs/pet-ponderings/issues/102) —
-  Vaihe 5.3: Kuvien lataus/haku siirto Storage-korvaajaan
+  Phase 5.3: Migrate image upload/fetch to the storage replacement
 - [ ] [#103](https://github.com/Rosakai-Labs/pet-ponderings/issues/103) —
-  Vaihe 5.4: Realtime-kanavien siirto WebSocketiin + reconnect/backoff
+  Phase 5.4: Migrate realtime channels to WebSocket + reconnect/backoff
 - [ ] [#104](https://github.com/Rosakai-Labs/pet-ponderings/issues/104) —
-  Vaihe 5.5: Offline-sync (`src/offline/syncOutbox.ts`) siirto uuden
-  API:n mukaiseksi
+  Phase 5.5: Migrate offline sync (`src/offline/syncOutbox.ts`) to the
+  new API
 - [ ] [#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) —
-  Vaihe 5.6: Testien/mockien päivitys ja `@supabase/supabase-js`:n
-  poisto `package.json`:sta
+  Phase 5.6: Update tests/mocks and remove `@supabase/supabase-js`
+  from `package.json`
 
-### Vaihe 6 — Deploy ja migraatioiden ajo ⏳ Ei aloitettu
-- [ ] `docker-compose.yml`: `postgres` + `backend` (uusi Fastify-palvelu) +
-  `nginx` (frontend, kuten nyt)
-- [ ] Migraatioiden ajo käynnistyksessä/CI:ssä (Drizzle Kit migrate)
-- [ ] `Dockerfile`/`nginx.conf` päivitys tarpeen mukaan (esim. reverse proxy
-  `/api`-poluille backendiin)
-- [ ] `.env.example` päivitys uusilla muuttujilla (`DATABASE_URL`,
-  `JWT_SECRET`, storage-polku/S3-tunnukset), vanhat `VITE_SUPABASE_*`
-  poistetaan
-- [ ] Vanhan Supabase-projektin alasajo vasta kun kaikki on varmistettu
-  toimivaksi tuotannossa
+### Phase 6 — Deploy and run migrations ⏳ Not started
+- [ ] `docker-compose.yml`: `postgres` + `backend` (new Fastify service) +
+  `nginx` (frontend, as now)
+- [ ] Run migrations at startup/in CI (Drizzle Kit migrate)
+- [ ] Update `Dockerfile`/`nginx.conf` as needed (e.g. reverse proxy
+  `/api` paths to the backend)
+- [ ] Update `.env.example` with the new variables (`DATABASE_URL`,
+  `JWT_SECRET`, storage path/S3 credentials); remove the old
+  `VITE_SUPABASE_*` ones
+- [ ] Shut down the old Supabase project only once everything is
+  confirmed working in production
 
-## Riskit / huomioita
+## Risks / considerations
 
-- RLS:n korvaaminen sovelluslogiikalla vaatii huolellisen läpikäynnin,
-  ettei mikään pet/entry-oikeustarkistus unohdu (erityisesti jaetut
-  lemmikit, `pet_members`-mallilla).
-- Realtime + offline-outbox-yhdistelmä on herkin osa — WebSocket-katkojen
-  ja offline-synkin yhteispeli testattava kattavasti.
-- Kuvien migraatio: olemassa olevat Supabase Storagessa olevat kuvat
-  pitää siirtää uuteen tallennuspaikkaan ennen vanhan projektin sulkemista.
-- Suositellaan rinnakkaiskäyttöä (feature-flagilla tai erillisellä
-  ympäristöllä) ennen täyttä siirtoa tuotantoon.
+- Replacing RLS with application logic requires a careful review so no
+  pet/entry authorization check is missed (especially shared pets,
+  via the `pet_members` model).
+- The realtime + offline-outbox combination is the most fragile part —
+  the interplay between WebSocket disconnects and offline sync needs
+  thorough testing.
+- Image migration: existing images in Supabase Storage need to be moved
+  to the new storage location before shutting down the old project.
+- Running both in parallel (via a feature flag or a separate
+  environment) is recommended before fully cutting over to production.
