@@ -1,27 +1,21 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
-import { supabase } from "./supabaseClient"
-import { createQueryBuilder, mockPet } from "./test/createSupabaseMock"
+import { entriesApi, foodGuideApi, petsApi, setUnauthorizedHandler } from "./apiClient"
+import { mockPet } from "./test/createSupabaseMock"
 import { resetOfflineDbForTests } from "./offline/db"
 import { cachePets } from "./offline/cache"
 import type { DiaryEntry } from "./types"
 
 // `mockClear()` in the global afterEach wipes call history but not custom
-// `mockImplementation` overrides, so capture the default table routing here
-// (before any test replaces it) and restore it after tests that override it.
-const defaultSupabaseFromImpl = vi.mocked(supabase.from).getMockImplementation()
+// `mockResolvedValue` overrides, so capture the defaults here (before any test
+// replaces them) and restore them after tests that override them.
+const defaultPetsList = vi.mocked(petsApi.list).getMockImplementation()
+const defaultEntriesList = vi.mocked(entriesApi.list).getMockImplementation()
 
 function setNavigatorOnline(value: boolean) {
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value })
   window.dispatchEvent(new Event(value ? "online" : "offline"))
-}
-
-function entriesInsertMocksSince(fromMock: typeof supabase.from) {
-  return vi
-    .mocked(fromMock)
-    .mock.results.filter((_, index) => vi.mocked(fromMock).mock.calls[index][0] === "entries")
-    .map((result) => result.value as { insert: ReturnType<typeof vi.fn> })
 }
 
 async function renderAuthenticatedApp() {
@@ -92,18 +86,31 @@ describe("App entry form modal", () => {
     await renderAuthenticatedApp()
 
     await waitFor(() => {
-      expect(supabase.from).toHaveBeenCalledWith("food_guide")
+      expect(foodGuideApi.get).toHaveBeenCalledWith(mockPet.id)
     })
+  })
+})
 
-    const foodGuideBuilders = vi
-      .mocked(supabase.from)
-      .mock.results.filter((_, index) => vi.mocked(supabase.from).mock.calls[index][0] === "food_guide")
-      .map((result) => result.value as { eq: ReturnType<typeof vi.fn> })
+describe("App expired session", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
 
-    expect(foodGuideBuilders.length).toBeGreaterThan(0)
-    foodGuideBuilders.forEach((builder) => {
-      expect(builder.eq).toHaveBeenCalledWith("pet_id", mockPet.id)
+  it("returns to the login view when a data call reports the session expired", async () => {
+    await renderAuthenticatedApp()
+
+    // apiClient invokes the registered handler as soon as any data call
+    // answers with a 401.
+    const handlerCalls = vi.mocked(setUnauthorizedHandler).mock.calls
+    const handler = handlerCalls[handlerCalls.length - 1]?.[0]
+    expect(handler).toBeTypeOf("function")
+
+    act(() => handler!())
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /kirjaudu/i })).toBeInTheDocument()
     })
+    expect(screen.queryByRole("heading", { level: 1, name: mockPet.name })).not.toBeInTheDocument()
   })
 })
 
@@ -118,10 +125,10 @@ describe("App offline sync", () => {
     setNavigatorOnline(true)
   })
 
-  it("queues a new entry while offline instead of calling Supabase, then syncs it once back online", async () => {
+  it("queues a new entry while offline instead of calling the API, then syncs it once back online", async () => {
     const { user } = await renderAuthenticatedApp()
 
-    vi.mocked(supabase.from).mockClear()
+    vi.mocked(entriesApi.create).mockClear()
     act(() => setNavigatorOnline(false))
 
     await waitFor(() => {
@@ -136,9 +143,7 @@ describe("App offline sync", () => {
       expect(screen.getByText(/odottaa synkronointia/i)).toBeInTheDocument()
     })
 
-    entriesInsertMocksSince(supabase.from).forEach((builder) => {
-      expect(builder.insert).not.toHaveBeenCalled()
-    })
+    expect(entriesApi.create).not.toHaveBeenCalled()
 
     act(() => setNavigatorOnline(true))
 
@@ -146,10 +151,7 @@ describe("App offline sync", () => {
       expect(screen.queryByText(/odottaa synkronointia/i)).not.toBeInTheDocument()
     })
 
-    const insertedAfterSync = entriesInsertMocksSince(supabase.from).some(
-      (builder) => builder.insert.mock.calls.length > 0
-    )
-    expect(insertedAfterSync).toBe(true)
+    expect(entriesApi.create).toHaveBeenCalledWith(mockPet.id, expect.objectContaining({ id: expect.any(String) }))
   })
 
   it("does not leak another account's offline-cached pets on a shared browser", async () => {
@@ -183,9 +185,8 @@ describe("App species care flag filter", () => {
   })
 
   afterEach(() => {
-    if (defaultSupabaseFromImpl) {
-      vi.mocked(supabase.from).mockImplementation(defaultSupabaseFromImpl)
-    }
+    if (defaultPetsList) vi.mocked(petsApi.list).mockImplementation(defaultPetsList)
+    if (defaultEntriesList) vi.mocked(entriesApi.list).mockImplementation(defaultEntriesList)
   })
 
   it("filters entries down to the ones with a given species-specific care flag set", async () => {
@@ -217,12 +218,8 @@ describe("App species care flag filter", () => {
       care_flags: {}
     }
 
-    vi.mocked(supabase.from).mockImplementation(((table: string) => {
-      if (table === "pets") return createQueryBuilder([dogPet])
-      if (table === "entries") return createQueryBuilder([vaccinatedEntry, unflaggedEntry])
-      if (table === "food_guide") return createQueryBuilder(null)
-      return createQueryBuilder([])
-    }) as unknown as typeof supabase.from)
+    vi.mocked(petsApi.list).mockResolvedValue([dogPet])
+    vi.mocked(entriesApi.list).mockResolvedValue([vaccinatedEntry, unflaggedEntry])
 
     const user = userEvent.setup()
     render(<App />)

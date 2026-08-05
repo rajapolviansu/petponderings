@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react"
+// supabase remains only for the realtime channel — it migrates in phase 5.4.
 import { supabase } from "../supabaseClient"
+import { describeApiError, foodGuideApi } from "../apiClient"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
 import { cacheFoodGuide, readCachedFoodGuide } from "../offline/cache"
 import { enqueueMutation } from "../offline/outbox"
-
-interface FoodGuideRecord {
-  pet_id: string
-  user_id: string
-  content: string
-  food_lists: unknown
-  updated_at: string
-}
-
 
 interface Props {
   userId: string
@@ -245,31 +238,23 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
       }
 
       try {
-        const { data, error: fetchError } = await supabase
-          .from("food_guide")
-          .select("pet_id, user_id, content, food_lists, updated_at")
-          .eq("pet_id", petId)
-          .maybeSingle<FoodGuideRecord>()
+        const guide = await foodGuideApi.get(petId)
 
         if (!isMounted) return
 
-        if (fetchError) {
-          throw fetchError
-        }
-
-        const content = data?.content?.trim() ? data.content : ""
-        const parsedFoodLists = parseFoodLists(data?.food_lists)
+        const content = guide?.content?.trim() ? guide.content : ""
+        const parsedFoodLists = parseFoodLists(guide?.foodLists)
 
         setGuideText(content)
         setDraftText(content)
         setFoodLists(parsedFoodLists)
         setFoodDraft(cloneFoodLists(parsedFoodLists))
-        setUpdatedAt(data?.updated_at || null)
+        setUpdatedAt(guide?.updatedAt || null)
         setIsEditing(false)
         setIsFoodEditing(false)
         setIsLoading(false)
 
-        await cacheFoodGuide(userId, petId, content, parsedFoodLists, data?.updated_at || null)
+        await cacheFoodGuide(userId, petId, content, parsedFoodLists, guide?.updatedAt || null)
       } catch (err: any) {
         if (!isMounted) return
 
@@ -328,23 +313,18 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
       return null
     }
 
-    const { error } = await supabase.from("food_guide").upsert(
-      {
-        pet_id: activePetId,
-        user_id: userId,
-        content,
-        food_lists: lists,
-        updated_at: updatedAtIso
-      },
-      { onConflict: "pet_id" }
-    )
-
-    if (error && !navigator.onLine) {
-      await queueFoodGuideUpsert(activePetId, content, lists, updatedAtIso)
+    // updatedAtIso is only used for the cache and the view: the server sets the
+    // updated_at and user_id fields itself as part of the upsert.
+    try {
+      await foodGuideApi.save(activePetId, content, lists)
       return null
+    } catch (err) {
+      if (!navigator.onLine) {
+        await queueFoodGuideUpsert(activePetId, content, lists, updatedAtIso)
+        return null
+      }
+      return err as Error
     }
-
-    return error
   }
 
   const handleSave = async () => {
@@ -362,7 +342,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
     const saveError = await saveFoodGuide(petId, payloadText, foodLists, now)
 
     if (saveError) {
-      setError(saveError.message || "Ruokaoppaan tallennus epäonnistui.")
+      setError(describeApiError(saveError, "Ruokaoppaan tallennus epäonnistui."))
       setIsSaving(false)
       return
     }
@@ -433,7 +413,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
     const saveError = await saveFoodGuide(petId, guideText, sanitized, now)
 
     if (saveError) {
-      setError(saveError.message || "Ruokalistojen tallennus epäonnistui.")
+      setError(describeApiError(saveError, "Ruokalistojen tallennus epäonnistui."))
       setIsFoodSaving(false)
       return
     }

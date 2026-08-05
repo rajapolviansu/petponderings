@@ -5,13 +5,13 @@ interface Props {
 }
 
 export const BrumationStats = ({ entries }: Props) => {
-  // Suodatetaan vain ne merkinnät, joissa talvilepo on ollut päällä
-  // Varmista, että types.ts sisältää: is_brumating: boolean
+  // Keep only the entries where brumation was active.
+  // Make sure types.ts contains: is_brumating: boolean
   const brumationEntries = entries
     .filter(e => e.is_brumating)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-  // Jos lepomittauksia on alle 2, ei voida laskea muutosta
+  // With fewer than 2 brumation measurements there is no change to compute
   if (brumationEntries.length < 2) {
     return null;
   }
@@ -19,7 +19,7 @@ export const BrumationStats = ({ entries }: Props) => {
   const firstEntry = brumationEntries[0];
   const lastEntry = brumationEntries[brumationEntries.length - 1];
 
-  // Lasketaan painoero (varmistetaan että paino on numero)
+  // Compute the weight difference (making sure the weight is a number)
   const startWeight = Number(firstEntry.weight) || 0;
   const currentWeight = Number(lastEntry.weight) || 0;
 

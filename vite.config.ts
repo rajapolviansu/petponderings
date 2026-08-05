@@ -53,7 +53,7 @@ export default defineConfig(() => {
         }
       })
     ],
-    // Salli sekä VITE_* että SUPABASE_* (.env) — oletuksena Vite näyttää vain VITE_-muuttujat.
+    // Allow both VITE_* and SUPABASE_* (.env) — by default Vite only exposes VITE_ variables.
     envPrefix: ['VITE_', 'SUPABASE_'],
     test: {
       globals: true,

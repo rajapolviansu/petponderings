@@ -1,3 +1,5 @@
+import type { DiaryEntry, Pet, PetSpecies } from "./types"
+
 export class ApiError extends Error {
   status: number
 
@@ -15,7 +17,7 @@ export interface ApiUser {
 
 const rawApiUrl = import.meta.env.VITE_API_URL?.trim()
 
-/** Kun false, autentikaatio ei toimi — täytä .env-tiedostoon VITE_API_URL ja käynnistä dev-palvelin uudelleen. */
+/** When false, auth cannot work — set VITE_API_URL in .env and restart the dev server. */
 export const isApiConfigured = Boolean(rawApiUrl)
 
 const API_BASE_URL = (rawApiUrl || "http://localhost:3001").replace(/\/+$/, "")
@@ -26,6 +28,41 @@ function parseJson(text: string): unknown {
     return JSON.parse(text)
   } catch {
     return null
+  }
+}
+
+type UnauthorizedHandler = () => void
+
+let unauthorizedHandler: UnauthorizedHandler | null = null
+
+/**
+ * The app registers a handler so an expired cookie session returns to the login
+ * view instead of leaving every data call to fail with a 401. Auth routes are
+ * excluded: a wrong password also answers 401, and that must not clear the
+ * session mid-login.
+ */
+export const setUnauthorizedHandler = (handler: UnauthorizedHandler | null) => {
+  unauthorizedHandler = handler
+}
+
+/**
+ * The server answers with English messages (e.g. "Pet not found"), so known
+ * status codes are translated into the UI language.
+ */
+export const describeApiError = (error: unknown, fallback = "Tuntematon virhe."): string => {
+  if (!(error instanceof ApiError)) return (error as Error)?.message || fallback
+
+  switch (error.status) {
+    case 0:
+      return "Palvelimeen ei saatu yhteyttä."
+    case 401:
+      return "Istunto vanheni. Kirjaudu uudelleen."
+    case 403:
+      return "Sinulla ei ole oikeutta tähän toimintoon."
+    case 404:
+      return "Kohdetta ei löytynyt — se on ehkä poistettu tai jaettu oikeus on peruttu."
+    default:
+      return error.message || fallback
   }
 }
 
@@ -40,6 +77,8 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body = parseJson(await response.text())
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/")) unauthorizedHandler?.()
+
     const message =
       (body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string"
         ? (body as { error: string }).error
@@ -50,12 +89,18 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T
 }
 
-const postJson = <T>(path: string, payload: unknown) =>
-  apiRequest<T>(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  })
+const sendJson =
+  (method: "POST" | "PUT" | "PATCH") =>
+  <T>(path: string, payload: unknown) =>
+    apiRequest<T>(path, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+
+const postJson = sendJson("POST")
+const putJson = sendJson("PUT")
+const patchJson = sendJson("PATCH")
 
 export const authApi = {
   register: (email: string, password: string) => postJson<{ user: ApiUser }>("/auth/register", { email, password }),
@@ -70,4 +115,194 @@ export const authApi = {
 
   confirmPasswordReset: (token: string, password: string) =>
     postJson<{ ok: true }>("/auth/reset-password", { token, password })
+}
+
+/* ---------------------------------------------------------------------------
+ * Data APIs
+ *
+ * The server uses camelCase fields (Drizzle models), while the app's domain
+ * types (types.ts) inherit Supabase's column names and are partly snake_case.
+ * The mapping happens here so the migration does not push field renames all
+ * the way out into the components.
+ * ------------------------------------------------------------------------ */
+
+interface ApiPet {
+  id: string
+  name: string
+  species: PetSpecies
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+interface ApiEntry {
+  id: string
+  petId: string
+  userId: string
+  date: string
+  food: string | null
+  weight: string | null
+  length: string | null
+  mood: string | null
+  notes: string | null
+  hasPooped: boolean
+  isShedding: boolean
+  calciumGiven: boolean
+  isBrumating: boolean
+  water: string | null
+  vitaminGiven: boolean
+  calciumD3Given: boolean
+  medicationGiven: boolean
+  medicationName: string | null
+  medicationDosage: string | null
+  careFlags: Record<string, boolean> | null
+  imagePaths: string[] | null
+  createdAt: string
+}
+
+export interface ApiFoodGuide {
+  petId: string
+  userId: string | null
+  content: string
+  foodLists: unknown
+  updatedAt: string
+}
+
+/**
+ * Drizzle serializes numeric columns as strings where Supabase returned them
+ * as numbers. Convert back so reports and filters keep computing as before.
+ * null is preserved as null: DiaryEntry types these as required numbers, but
+ * pre-migration rows may have no value — Supabase returned null for those, so
+ * the same value is kept deliberately.
+ */
+const toNumber = (value: string | number | null): number =>
+  (value === null ? null : Number(value)) as number
+
+const toPet = (row: ApiPet): Pet => ({
+  id: row.id,
+  name: row.name,
+  species: row.species,
+  created_by: row.createdBy,
+  created_at: row.createdAt,
+  updated_at: row.updatedAt
+})
+
+const toDiaryEntry = (row: ApiEntry): DiaryEntry => ({
+  id: row.id,
+  pet_id: row.petId,
+  user_id: row.userId,
+  created_at: row.createdAt,
+  date: row.date,
+  food: row.food as string,
+  water: toNumber(row.water),
+  weight: toNumber(row.weight),
+  length: toNumber(row.length),
+  mood: row.mood as string,
+  notes: row.notes as string,
+  image_paths: row.imagePaths,
+  isShedding: row.isShedding,
+  hasPooped: row.hasPooped,
+  calciumGiven: row.calciumGiven,
+  vitaminGiven: row.vitaminGiven,
+  calciumD3Given: row.calciumD3Given,
+  is_brumating: row.isBrumating,
+  medicationGiven: row.medicationGiven,
+  medicationName: row.medicationName ?? undefined,
+  medicationDosage: row.medicationDosage ?? undefined,
+  care_flags: row.careFlags
+})
+
+/**
+ * The server's zod schemas use .optional() fields, which reject null. Drop
+ * missing values entirely so POST falls back to the column default and PATCH
+ * leaves the field untouched. NaN is dropped too, so an empty number field
+ * does not fail the request with a 400.
+ */
+const omitEmpty = (payload: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(payload).filter(
+      ([, value]) => value !== null && value !== undefined && !(typeof value === "number" && Number.isNaN(value))
+    )
+  )
+
+const toEntryPayload = (entry: Partial<DiaryEntry>) =>
+  omitEmpty({
+    date: entry.date,
+    food: entry.food,
+    weight: entry.weight,
+    length: entry.length,
+    mood: entry.mood,
+    notes: entry.notes,
+    hasPooped: entry.hasPooped,
+    isShedding: entry.isShedding,
+    calciumGiven: entry.calciumGiven,
+    isBrumating: entry.is_brumating,
+    water: entry.water,
+    vitaminGiven: entry.vitaminGiven,
+    calciumD3Given: entry.calciumD3Given,
+    medicationGiven: entry.medicationGiven,
+    medicationName: entry.medicationName,
+    medicationDosage: entry.medicationDosage,
+    careFlags: entry.care_flags,
+    imagePaths: entry.image_paths
+  })
+
+export const petsApi = {
+  list: async (): Promise<Pet[]> => {
+    const { pets } = await apiRequest<{ pets: ApiPet[] }>("/pets")
+    return pets.map(toPet)
+  },
+
+  create: async (name: string, species: PetSpecies, memberEmails: string[]): Promise<Pet> => {
+    const { pet } = await postJson<{ pet: ApiPet }>("/pets", { name, species, memberEmails })
+    return toPet(pet)
+  }
+}
+
+export const petMembershipsApi = {
+  /** Replaces the claim_pet_memberships_for_current_user RPC. */
+  claim: () => apiRequest<{ ok: true }>("/pet-memberships/claim", { method: "POST" })
+}
+
+export const entriesApi = {
+  list: async (petId: string): Promise<DiaryEntry[]> => {
+    const { entries } = await apiRequest<{ entries: ApiEntry[] }>(`/pets/${petId}/entries`)
+    return entries.map(toDiaryEntry)
+  },
+
+  /** The client-generated id is sent so later offline-queue edits hit the same row. */
+  create: async (petId: string, entry: DiaryEntry): Promise<DiaryEntry> => {
+    const { entry: created } = await postJson<{ entry: ApiEntry }>(`/pets/${petId}/entries`, {
+      ...toEntryPayload(entry),
+      id: entry.id
+    })
+    return toDiaryEntry(created)
+  },
+
+  update: async (petId: string, entryId: string, entry: Partial<DiaryEntry>): Promise<DiaryEntry> => {
+    const { entry: updated } = await patchJson<{ entry: ApiEntry }>(
+      `/pets/${petId}/entries/${entryId}`,
+      toEntryPayload(entry)
+    )
+    return toDiaryEntry(updated)
+  },
+
+  remove: (petId: string, entryId: string) =>
+    apiRequest<{ ok: true }>(`/pets/${petId}/entries/${entryId}`, { method: "DELETE" })
+}
+
+export const foodGuideApi = {
+  get: async (petId: string): Promise<ApiFoodGuide | null> => {
+    const { foodGuide } = await apiRequest<{ foodGuide: ApiFoodGuide | null }>(`/pets/${petId}/food-guide`)
+    return foodGuide
+  },
+
+  /** The server performs the upsert and sets userId/updatedAt itself. */
+  save: async (petId: string, content: string, foodLists: unknown): Promise<ApiFoodGuide> => {
+    const { foodGuide } = await putJson<{ foodGuide: ApiFoodGuide }>(`/pets/${petId}/food-guide`, {
+      content,
+      foodLists
+    })
+    return foodGuide
+  }
 }

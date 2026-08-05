@@ -116,19 +116,33 @@ See [`server/README.md`](../server/README.md) for usage instructions.
 The phase has been split into separate GitHub issues, generally done in
 the order below (5.2–5.5 depend on issue 5.1):
 
-- [ ] [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100) —
-  Phase 5.1: New `src/apiClient.ts` replaces `src/supabaseClient.ts`,
-  migrate auth calls
-- [ ] [#101](https://github.com/Rosakai-Labs/pet-ponderings/issues/101) —
+- [x] [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100) —
+  Phase 5.1: New `src/apiClient.ts` replaces Supabase auth and data calls;
+  `src/supabaseClient.ts` remains for Storage and realtime
+- [x] [#101](https://github.com/Rosakai-Labs/pet-ponderings/issues/101) —
   Phase 5.2: Migrate Entries/Pets/Food guide data calls (`.from(...)`,
-  RPC replacements) to apiClient
+  RPC replacements) to apiClient. No `supabase.from(...)`/`supabase.rpc(...)`
+  calls remain in `src/`. Notes:
+  - The write path of `src/offline/syncOutbox.ts` was migrated here too,
+    rather than waiting for 5.5: leaving it behind would have replayed
+    offline-queued writes into Supabase while online writes went to the new
+    backend. 5.5 still covers the rest of the offline sync design.
+  - `POST /pets/:petId/entries` now accepts a client-supplied `id` so an
+    entry created offline keeps the same row when a queued edit replays, and
+    answers `409` to a replayed id so the outbox can drop the mutation.
+  - Pet invite emails (`supabase.auth.signInWithOtp`) were dropped: the
+    backend has no email sending yet. Invites activate when the invited
+    person registers with that address and `POST /pet-memberships/claim`
+    attaches the pending membership. Invite email needs its own issue.
 - [ ] [#102](https://github.com/Rosakai-Labs/pet-ponderings/issues/102) —
   Phase 5.3: Migrate image upload/fetch to the storage replacement
 - [ ] [#103](https://github.com/Rosakai-Labs/pet-ponderings/issues/103) —
   Phase 5.4: Migrate realtime channels to WebSocket + reconnect/backoff
 - [ ] [#104](https://github.com/Rosakai-Labs/pet-ponderings/issues/104) —
-  Phase 5.5: Migrate offline sync (`src/offline/syncOutbox.ts`) to the
-  new API
+  Phase 5.5: Migrate offline sync to the new API. The `syncOutbox.ts` write
+  path already landed with 5.2 (see above); what remains is the image
+  mutations queued offline (blocked on 5.3) and the realtime/outbox
+  interplay (blocked on 5.4)
 - [ ] [#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) —
   Phase 5.6: Update tests/mocks and remove `@supabase/supabase-js`
   from `package.json`

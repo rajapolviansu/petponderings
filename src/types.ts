@@ -19,12 +19,11 @@ export interface SpeciesCareCategory {
 }
 
 /**
- * Lajikohtaiset hoitomerkinnät, jotka eivät ole yleisiä kaikille lemmikeille
- * (esim. uloste ja lääkkeet, joilla on omat sarakkeensa). Tallennetaan
- * DiaryEntry.care_flags -kenttään avaimen mukaan, jotta uusia lajikohtaisia
- * merkintöjä voi lisätä ilman tietokantamigraatiota per kenttä.
- * Liskolla ja käärmeellä on omat, jo olemassa olevat sarakkeensa (isShedding,
- * calciumGiven jne.), joten niitä ei toisteta tässä.
+ * Species-specific care markers that are not common to every pet (unlike e.g.
+ * stool and medication, which have columns of their own). Stored by key in
+ * DiaryEntry.care_flags, so new species-specific markers can be added without
+ * a database migration per field. Lizards and snakes have their own existing
+ * columns (isShedding, calciumGiven etc.), so those are not repeated here.
  */
 export const SPECIES_CARE_CATEGORIES: Partial<Record<PetSpecies, SpeciesCareCategory[]>> = {
   dog: [
@@ -101,11 +100,11 @@ export interface DiaryEntry {
   length: number;
   mood: string;
   notes: string;
-  /** Supabase Storage -objektien polut (enintään 3 kuvaa) */
+  /** Supabase Storage object paths (at most 3 images) */
   image_paths?: string[] | null;
-  /** @deprecated käytä image_paths — vanhat rivit ennen migraatiota */
+  /** @deprecated use image_paths — legacy rows from before the migration */
   image_path?: string | null;
-  // Uudet kentät:
+  // Newer fields:
   isShedding: boolean;
   hasPooped: boolean;
   calciumGiven: boolean;
@@ -115,6 +114,6 @@ export interface DiaryEntry {
   medicationGiven: boolean;
   medicationName?: string;
   medicationDosage?: string;
-  /** Lajikohtaiset hoitomerkinnät avaimittain, ks. SPECIES_CARE_CATEGORIES. */
+  /** Species-specific care markers by key, see SPECIES_CARE_CATEGORIES. */
   care_flags?: Record<string, boolean> | null;
 }

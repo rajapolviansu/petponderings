@@ -101,7 +101,7 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
           .set({ passwordResetTokenHash, passwordResetExpiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) })
           .where(eq(users.id, user.id))
 
-        // TODO(vaihe 3+): deliver resetToken via an actual email provider.
+        // TODO(phase 3+): deliver resetToken via an actual email provider.
         // Until then it is never logged or persisted in plaintext anywhere;
         // EXPOSE_PASSWORD_RESET_TOKEN only echoes it back to the caller of
         // this request, and must stay off outside local dev/tests.

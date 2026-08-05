@@ -9,8 +9,9 @@ import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
 import OfflineBanner from "./components/OfflineBanner"
-import { getAuthRedirectUrl, supabase } from "./supabaseClient"
-import { authApi } from "./apiClient"
+// supabase remains only for the realtime channels — those migrate in phase 5.4.
+import { supabase } from "./supabaseClient"
+import { authApi, describeApiError, entriesApi, petMembershipsApi, petsApi, setUnauthorizedHandler } from "./apiClient"
 import { useOnlineStatus } from "./hooks/useOnlineStatus"
 import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./offline/cache"
 import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
@@ -92,7 +93,7 @@ function App() {
   })
   const [reportTo, setReportTo] = useState<string>(() => toDateInputValue(new Date()))
 
-  // Autentikaation hallinta: istunto luetaan httpOnly-evästeestä backendin kautta.
+  // Auth handling: the session is read from the httpOnly cookie via the backend.
   useEffect(() => {
     let cancelled = false
     authApi
@@ -106,6 +107,13 @@ function App() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  // An expired cookie session only surfaces as a 401 on a data call — return to
+  // the login view then, rather than leaving the view stuck repeating the error.
+  useEffect(() => {
+    setUnauthorizedHandler(() => setSession(null))
+    return () => setUnauthorizedHandler(null)
   }, [])
 
   const clearResetToken = () => {
@@ -128,8 +136,8 @@ function App() {
     setPendingSyncCount(count)
   }
 
-  // Pending-sync-laskuri on aina käyttäjäkohtainen — kirjautumaton/vaihtunut käyttäjä ei näe
-  // toisen tilin jonossa olevaa määrää.
+  // The pending-sync counter is always per user — a logged-out or switched user never
+  // sees another account's queued count.
   useEffect(() => {
     const userId = session?.user?.id
     if (!userId) {
@@ -143,19 +151,28 @@ function App() {
     return () => outboxEvents.removeEventListener("change", handleOutboxChange)
   }, [session?.user?.id])
 
-  // Kun yhteys palautuu TAI kun auth-sessio valmistuu (kumpi tahansa voi tapahtua ensin
-  // käynnistyksessä), tyhjennetään jonossa olevat muutokset ja haetaan tuoreet tiedot
-  // mahdollisten offline-aikaisten muutosten päälle. flushOutbox on aina rajattu nykyiseen
-  // käyttäjään, joten toisen tilin jonossa olevia kirjoituksia ei koskaan replayata tässä.
+  // When the connection returns OR the auth session settles (either can happen first on
+  // startup), drain the queued mutations and refetch, layering fresh data over anything
+  // changed while offline. flushOutbox is always scoped to the current user, so another
+  // account's queued writes are never replayed here.
   useEffect(() => {
     const userId = session?.user?.id
     if (!isOnline || !userId) return
 
     let cancelled = false
     const sync = async () => {
-      const { remaining } = await flushOutbox(userId)
+      const { dropped, remaining } = await flushOutbox(userId)
       if (cancelled) return
       setPendingSyncCount(remaining)
+
+      // Unrecoverable mutations are removed from the queue, so without a notice the
+      // offline edit would just vanish without the user ever knowing.
+      if (dropped > 0) {
+        const label = dropped === 1 ? "1 jonossa ollut muutos" : `${dropped} jonossa ollutta muutosta`
+        setPetNotice(
+          `${label} hylättiin synkronoinnissa (kohde poistettu, oikeudet muuttuneet tai muutos oli jo tallennettu).`
+        )
+      }
 
       await loadPets(activePetId ?? undefined)
       if (activePetId) {
@@ -169,7 +186,7 @@ function App() {
     }
   }, [isOnline, session?.user?.id])
 
-  // Haetaan kayttajan lemmikit kun sessio on aktiivinen.
+  // Fetch the user's pets once the session is active.
   useEffect(() => {
     const userId = session?.user?.id
     if (userId) {
@@ -265,19 +282,13 @@ function App() {
     }
 
     try {
-      const { error: claimError } = await supabase.rpc("claim_pet_memberships_for_current_user")
-      if (claimError) {
-        console.warn("Lemmikkijäsenyyksien hyväksyntä epäonnistui:", claimError.message)
+      try {
+        await petMembershipsApi.claim()
+      } catch (claimErr: any) {
+        console.warn("Lemmikkijäsenyyksien hyväksyntä epäonnistui:", claimErr.message)
       }
 
-      const { data, error } = await supabase
-        .from("pets")
-        .select("*")
-        .order("created_at", { ascending: true })
-
-      if (error) throw error
-
-      const nextPets = (data || []) as Pet[]
+      const nextPets = await petsApi.list()
       setPets(nextPets)
       await cachePets(userId, nextPets)
       setActivePetId((currentPetId) => {
@@ -293,7 +304,7 @@ function App() {
         await applyCachedPets(userId, preferredPetId)
       } else {
         console.error("Virhe lemmikkejä haettaessa:", err.message)
-        setPetError(err.message || "Lemmikkien haku epäonnistui.")
+        setPetError(describeApiError(err, "Lemmikkien haku epäonnistui."))
         setPets([])
         setActivePetId(null)
         setEntries([])
@@ -314,16 +325,9 @@ function App() {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('entries')
-        .select('*')
-        .eq('pet_id', petId)
-        .order('date', { ascending: false })
-
-      if (error) throw error
+      const nextEntries = await entriesApi.list(petId)
       if (!shouldApplyResult()) return
 
-      const nextEntries = data || []
       setEntries(nextEntries)
       await cacheEntries(userId, petId, nextEntries)
     } catch (err: any) {
@@ -333,34 +337,7 @@ function App() {
     }
   }
 
-  async function sendPetInviteEmails(invitedEmails: string[]) {
-    if (invitedEmails.length === 0) return
-
-    const results = await Promise.all(
-      invitedEmails.map(async (email) => {
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: {
-            emailRedirectTo: getAuthRedirectUrl(),
-            shouldCreateUser: true
-          }
-        })
-
-        return { email, error }
-      })
-    )
-
-    const failedInvites = results.filter((result) => result.error)
-    if (failedInvites.length > 0) {
-      throw new Error(
-        `Kutsusähköpostin lähetys epäonnistui: ${failedInvites
-          .map((result) => result.email)
-          .join(", ")}.`
-      )
-    }
-  }
-
-  const createPet = async (name: string, species: string, memberEmails: string[]) => {
+  const createPet = async (name: string, species: PetSpecies, memberEmails: string[]) => {
     const userId = session?.user?.id
     if (!userId) {
       alert("Sessio vanhentui. Kirjaudu uudelleen.")
@@ -372,39 +349,25 @@ function App() {
     setPetNotice(null)
 
     try {
-      const petId = crypto.randomUUID()
-      const acceptedAt = new Date().toISOString()
       const currentUserEmail = session.user.email?.trim().toLowerCase() || null
       const invitedEmails = uniqueEmails(memberEmails, currentUserEmail)
 
-      const { error: createPetError } = await supabase.rpc("create_pet_with_memberships", {
-        pet_id: petId,
-        name,
-        species,
-        user_id: userId,
-        owner_email: currentUserEmail,
-        member_emails: invitedEmails,
-        accepted_at: acceptedAt
-      })
-      if (createPetError) throw createPetError
+      const pet = await petsApi.create(name, species, invitedEmails)
 
-      try {
-        await sendPetInviteEmails(invitedEmails)
-        if (invitedEmails.length > 0) {
-          setPetNotice(`Kutsusähköposti lähetetty: ${invitedEmails.join(", ")}.`)
-        }
-      } catch (inviteErr: any) {
-        console.error("Kutsusähköpostin lähetys epäonnistui:", inviteErr.message)
+      // Invite emails await their own issue — the server has no mail sending yet.
+      // The invite activates when the invited person logs in with the same address:
+      // /pet-memberships/claim attaches the pending membership to their account.
+      if (invitedEmails.length > 0) {
         setPetNotice(
-          "Lemmikki luotiin, mutta kutsusähköpostia ei voitu lähettää. Kutsuttu omistaja näkee lemmikin kirjautumalla samalla sähköpostiosoitteella."
+          `Kutsuttu: ${invitedEmails.join(", ")}. Kutsuttu näkee lemmikin kirjautumalla samalla sähköpostiosoitteella.`
         )
       }
 
-      await loadPets(petId)
+      await loadPets(pet.id)
       return true
     } catch (err: any) {
       console.error("Lemmikin luonti epäonnistui:", err.message)
-      setPetError(err.message || "Lemmikin luonti epäonnistui.")
+      setPetError(describeApiError(err, "Lemmikin luonti epäonnistui."))
       return false
     } finally {
       setIsCreatingPet(false)
@@ -457,21 +420,15 @@ function App() {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('entries')
-        .insert([{ ...entry, user_id: userId, pet_id: activePetId }])
-        .select()
-      if (error) throw error
-      if (data) {
-        setEntries((prev) => [data[0], ...prev])
-        returnToDiaryHome()
-      }
+      const created = await entriesApi.create(activePetId, entry)
+      setEntries((prev) => [created, ...prev])
+      returnToDiaryHome()
     } catch (err: any) {
       if (!navigator.onLine) {
         await queueEntryInsert(entry, userId, activePetId)
         return
       }
-      alert("Tallennus epäonnistui: " + err.message)
+      alert("Tallennus epäonnistui: " + describeApiError(err))
     }
   }
 
@@ -498,26 +455,10 @@ function App() {
     }
 
     try {
-      const {
-        id,
-        user_id: _ignoredUserId,
-        pet_id: _ignoredPetId,
-        created_at: _ignoredCreatedAt,
-        ...payload
-      } = updated
-      void _ignoredUserId
-      void _ignoredPetId
-      void _ignoredCreatedAt
-
-      const { data, error } = await supabase
-        .from('entries')
-        .update(payload)
-        .eq('id', id)
-        .eq('pet_id', activePetId)
-        .select()
-        .single()
-      if (error) throw error
-      setEntries((prev) => prev.map((e) => (e.id === id ? data : e)))
+      // The route scopes the update to the active pet, and the server answers 404 if
+      // the entry belongs to another pet — the same guard as the previous pet_id filter.
+      const saved = await entriesApi.update(activePetId, updated.id, updated)
+      setEntries((prev) => prev.map((e) => (e.id === saved.id ? saved : e)))
       setEditingId(null)
       returnToDiaryHome(true)
     } catch (err: any) {
@@ -525,7 +466,7 @@ function App() {
         await queueEntryUpdate(updated, userId, activePetId)
         return
       }
-      alert("Päivitys epäonnistui: " + err.message)
+      alert("Päivitys epäonnistui: " + describeApiError(err))
     }
   }
 
@@ -552,23 +493,18 @@ function App() {
     }
 
     try {
-      const { error } = await supabase
-        .from('entries')
-        .delete()
-        .eq('id', id)
-        .eq('pet_id', activePetId)
-      if (error) throw error
+      await entriesApi.remove(activePetId, id)
       setEntries((prev) => prev.filter((entry) => entry.id !== id))
     } catch (err: any) {
       if (!navigator.onLine) {
         await queueEntryDelete(id, userId, activePetId)
         return
       }
-      alert("Poisto epäonnistui: " + err.message)
+      alert("Poisto epäonnistui: " + describeApiError(err))
     }
   }
 
-  // Suodatuslogiikka
+  // Filtering logic
   const filteredEntries = entries.filter(entry => {
     if (filter === 'poop') return entry.hasPooped
     if (filter === 'shed') return entry.isShedding
@@ -582,7 +518,7 @@ function App() {
     return true
   })
 
-  // Näytetään joko 1 tai kaikki
+  // Show either the first few or all
   const displayedEntries = showAll ? filteredEntries : filteredEntries.slice(0, 3)
   const reportEntries = [...entries]
     .filter((entry) => {
