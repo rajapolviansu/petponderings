@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
 import { entries } from "../db/schema.js"
+import { isUniqueViolation } from "../lib/dbErrors.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetEditor, requirePetMember } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
@@ -40,7 +41,11 @@ const entryFieldsSchema = z.object({
   imagePaths: z.array(z.string()).optional(),
 })
 
-const createEntrySchema = entryFieldsSchema
+/**
+ * The client generates the entry id so that an edit or delete queued while
+ * offline still targets the same row once the queue is replayed to the server.
+ */
+const createEntrySchema = entryFieldsSchema.extend({ id: z.string().uuid().optional() })
 const updateEntrySchema = entryFieldsSchema
   .partial()
   .refine((data) => Object.keys(data).length > 0, { message: "No fields to update" })
@@ -69,10 +74,18 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
     }
 
-    const [entry] = await db
-      .insert(entries)
-      .values({ ...body.data, petId, userId: request.userId! })
-      .returning()
+    let entry
+    try {
+      ;[entry] = await db
+        .insert(entries)
+        .values({ ...body.data, petId, userId: request.userId! })
+        .returning()
+    } catch (error) {
+      // The client-supplied id is already taken - typically an offline-queue
+      // retry whose first attempt committed before the connection dropped.
+      if (isUniqueViolation(error)) return reply.code(409).send({ error: "Entry already exists" })
+      throw error
+    }
 
     broadcastToPetRoom(petId, "entries")
     return reply.code(201).send({ entry })

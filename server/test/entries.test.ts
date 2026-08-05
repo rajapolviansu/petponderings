@@ -46,6 +46,50 @@ describe("POST /pets/:petId/entries validation", () => {
   })
 })
 
+describe("POST /pets/:petId/entries client-supplied id", () => {
+  it("stores the entry under the id the client generated", async () => {
+    const { cookie: owner } = await registerUser(app, "entries-client-id@example.com")
+    const petId = await createPet(owner)
+    const id = "11111111-2222-4333-8444-555555555555"
+
+    const response = await authedInject(app, owner, {
+      method: "POST",
+      url: `/pets/${petId}/entries`,
+      payload: { id, date: "2026-07-30" },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().entry.id).toBe(id)
+  })
+
+  it("rejects a replayed id with 409 so the offline queue can drop the mutation", async () => {
+    const { cookie: owner } = await registerUser(app, "entries-replay-id@example.com")
+    const petId = await createPet(owner)
+    const id = "66666666-7777-4888-8999-000000000000"
+    const payload = { id, date: "2026-07-30" }
+
+    const first = await authedInject(app, owner, { method: "POST", url: `/pets/${petId}/entries`, payload })
+    expect(first.statusCode).toBe(201)
+
+    const replay = await authedInject(app, owner, { method: "POST", url: `/pets/${petId}/entries`, payload })
+    expect(replay.statusCode).toBe(409)
+  })
+
+  it("still generates an id when the client does not supply one", async () => {
+    const { cookie: owner } = await registerUser(app, "entries-server-id@example.com")
+    const petId = await createPet(owner)
+
+    const response = await authedInject(app, owner, {
+      method: "POST",
+      url: `/pets/${petId}/entries`,
+      payload: { date: "2026-07-30" },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().entry.id).toEqual(expect.any(String))
+  })
+})
+
 describe("POST /pets/:petId/entries", () => {
   it("rejects a non-member with 404", async () => {
     const { cookie: owner } = await registerUser(app, "entries-create-owner@example.com")
