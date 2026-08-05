@@ -7,11 +7,11 @@ const rawKey =
   import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ||
   import.meta.env.SUPABASE_ANON_KEY?.trim()
 
-/** Kun false, kirjautuminen ja tietokanta eivät toimi — täytä .env ja käynnistä dev-palvelin uudelleen. */
+/** When false, images and realtime do not work — fill in .env and restart the dev server. */
 export const isSupabaseConfigured = Boolean(rawUrl && rawKey)
 
-// createClient vaatii syntaktisesti kelvollisen HTTP(S)-osoitteen myös silloin,
-// kun oikeat .env-arvot puuttuvat ja UI näyttää konfiguraatiovaroituksen.
+// createClient requires a syntactically valid HTTP(S) URL even when the real
+// .env values are missing and the UI is showing the configuration warning.
 const PLACEHOLDER_URL = 'http://localhost:54321'
 const PLACEHOLDER_KEY = 'missing-supabase-anon-key'
 

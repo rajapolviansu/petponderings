@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import FoodGuide from "./FoodGuide"
-import { supabase } from "../supabaseClient"
+import { foodGuideApi } from "../apiClient"
 import { mockPet, mockSession } from "../test/createSupabaseMock"
 
 describe("FoodGuide", () => {
@@ -16,24 +16,17 @@ describe("FoodGuide", () => {
     await user.type(screen.getByRole("textbox"), "Uusi jaettu ruokaopas")
     await user.click(screen.getByRole("button", { name: /tallenna ruokaopas/i }))
 
-    const foodGuideBuilders = vi
-      .mocked(supabase.from)
-      .mock.results.filter((_, index) => vi.mocked(supabase.from).mock.calls[index][0] === "food_guide")
-      .map((result) => result.value as { upsert: ReturnType<typeof vi.fn> })
-
     await waitFor(() => {
-      expect(foodGuideBuilders.some((builder) => builder.upsert.mock.calls.length > 0)).toBe(true)
+      expect(foodGuideApi.save).toHaveBeenCalled()
     })
 
-    const saveCalls = foodGuideBuilders.flatMap((builder) => builder.upsert.mock.calls)
-    const saveCall = saveCalls[saveCalls.length - 1]
-    expect(saveCall).toEqual([
-      expect.objectContaining({
-        pet_id: mockPet.id,
-        user_id: mockSession.user.id,
-        content: "Uusi jaettu ruokaopas"
-      }),
-      { onConflict: "pet_id" }
+    // The server derives user_id and updated_at from the session, so the
+    // request carries only the pet, the text and the food lists.
+    const saveCalls = vi.mocked(foodGuideApi.save).mock.calls
+    expect(saveCalls[saveCalls.length - 1]).toEqual([
+      mockPet.id,
+      "Uusi jaettu ruokaopas",
+      expect.any(Object)
     ])
   })
 
