@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react'
-import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from '../supabaseClient'
+import { ApiError, authApi, isApiConfigured } from '../apiClient'
 
 type Theme = "light" | "dark"
 type LoginView = "login" | "register" | "forgot" | "reset"
 
+const MIN_PASSWORD_LENGTH = 8
+
 interface LoginProps {
   theme: Theme
   onToggleTheme: () => void
-  passwordRecovery?: boolean
-  onPasswordRecoveryComplete?: () => void
+  resetToken?: string | null
+  onPasswordResetComplete?: () => void
+  onAuthenticated: (user: { id: string; email: string }) => void
 }
 
 export default function Login({
   theme,
   onToggleTheme,
-  passwordRecovery = false,
-  onPasswordRecoveryComplete,
+  resetToken = null,
+  onPasswordResetComplete,
+  onAuthenticated,
 }: LoginProps) {
-  const [view, setView] = useState<LoginView>(passwordRecovery ? "reset" : "login")
+  const [view, setView] = useState<LoginView>(resetToken ? "reset" : "login")
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -28,44 +32,38 @@ export default function Login({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (passwordRecovery) {
-      setView("reset")
-    }
-  }, [passwordRecovery])
-
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
-        setView("reset")
-        setNotice(null)
-        setError(null)
-      }
-    })
-    return () => subscription.unsubscribe()
-  }, [])
+    setView(resetToken ? "reset" : "login")
+  }, [resetToken])
 
   const resetFeedback = () => {
     setNotice(null)
     setError(null)
   }
 
+  const describeError = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isSupabaseConfigured) return
+    if (!isApiConfigured) return
 
     setLoading(true)
     resetFeedback()
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-    if (signInError) setError(signInError.message)
-    setLoading(false)
+    try {
+      const { user } = await authApi.login(email, password)
+      onAuthenticated(user)
+    } catch (err) {
+      setError(describeError(err, "Kirjautuminen epäonnistui."))
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isSupabaseConfigured) return
+    if (!isApiConfigured) return
 
-    if (password.length < 6) {
-      setError("Salasanan on oltava vähintään 6 merkkiä pitkä.")
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Salasanan on oltava vähintään ${MIN_PASSWORD_LENGTH} merkkiä pitkä.`)
       return
     }
 
@@ -76,47 +74,38 @@ export default function Login({
 
     setLoading(true)
     resetFeedback()
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: getAuthRedirectUrl() },
-    })
-    if (signUpError) {
-      setError(signUpError.message)
-    } else if (!data.session) {
-      setNotice("Tili luotu! Vahvista sähköpostiosoitteesi klikkaamalla sähköpostiisi lähetettyä linkkiä.")
-      setPassword('')
-      setRegisterConfirmPassword('')
-      setView("login")
+    try {
+      const { user } = await authApi.register(email, password)
+      onAuthenticated(user)
+    } catch (err) {
+      setError(describeError(err, "Rekisteröityminen epäonnistui."))
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isSupabaseConfigured) return
+    if (!isApiConfigured) return
 
     setLoading(true)
     resetFeedback()
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: getAuthRedirectUrl(),
-    })
-    if (resetError) {
-      setError(resetError.message)
-    } else {
-      setNotice(
-        "Palautuslinkki lähetettiin sähköpostiisi. Avaa linkki ja aseta uusi salasana."
-      )
+    try {
+      await authApi.requestPasswordReset(email)
+      setNotice("Jos sähköpostiosoite on rekisteröity, palautuslinkki lähetettiin sinulle.")
+    } catch (err) {
+      setError(describeError(err, "Palautuslinkin lähetys epäonnistui."))
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isSupabaseConfigured) return
+    if (!isApiConfigured) return
 
-    if (newPassword.length < 6) {
-      setError("Salasanan on oltava vähintään 6 merkkiä pitkä.")
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      setError(`Salasanan on oltava vähintään ${MIN_PASSWORD_LENGTH} merkkiä pitkä.`)
       return
     }
 
@@ -125,31 +114,30 @@ export default function Login({
       return
     }
 
-    setLoading(true)
-    resetFeedback()
-    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
-    if (updateError) {
-      setError(updateError.message)
-      setLoading(false)
+    if (!resetToken) {
+      setError("Palautuslinkki on virheellinen tai vanhentunut.")
       return
     }
 
-    if (passwordRecovery) {
-      setNotice("Salasana vaihdettu onnistuneesti.")
-      onPasswordRecoveryComplete?.()
-    } else {
-      setNotice("Salasana vaihdettu. Voit nyt kirjautua sisään uudella salasanallasi.")
-      setView("login")
+    setLoading(true)
+    resetFeedback()
+    try {
+      await authApi.confirmPasswordReset(resetToken, newPassword)
+      setNotice("Salasana vaihdettu onnistuneesti. Voit nyt kirjautua sisään uudella salasanallasi.")
+      setNewPassword("")
+      setConfirmPassword("")
+      onPasswordResetComplete?.()
+    } catch (err) {
+      setError(describeError(err, "Salasanan vaihto epäonnistui."))
+    } finally {
+      setLoading(false)
     }
-    setNewPassword("")
-    setConfirmPassword("")
-    setLoading(false)
   }
 
   const switchToLogin = () => {
     resetFeedback()
     setView("login")
-    onPasswordRecoveryComplete?.()
+    onPasswordResetComplete?.()
   }
 
   const switchToForgot = () => {
@@ -194,14 +182,13 @@ export default function Login({
             <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-300">Kaikkien lemmikkien päiväkirja</p>
           </header>
 
-          {!isSupabaseConfigured && (
+          {!isApiConfigured && (
             <div
               role="alert"
               className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-[11px] font-bold leading-snug text-amber-900"
             >
-              Supabase ei ole konfiguroitu. Lisää tiedostoon <code className="rounded bg-white/80 px-1">.env</code>{' '}
-              rivit <code className="rounded bg-white/80 px-1">VITE_SUPABASE_URL</code> /{' '}
-              <code className="rounded bg-white/80 px-1">SUPABASE_URL</code> ja vastaavat anon-avaimet, sitten käynnistä{' '}
+              API-osoitetta ei ole konfiguroitu. Lisää tiedostoon <code className="rounded bg-white/80 px-1">.env</code>{' '}
+              rivi <code className="rounded bg-white/80 px-1">VITE_API_URL</code>, sitten käynnistä{' '}
               <code className="rounded bg-white/80 px-1">npm run dev</code> uudelleen.
             </div>
           )}
@@ -244,7 +231,7 @@ export default function Login({
                   <button
                     type="button"
                     onClick={switchToForgot}
-                    disabled={!isSupabaseConfigured}
+                    disabled={!isApiConfigured}
                     className="text-[10px] font-bold text-orange-600 transition hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-400 dark:hover:text-orange-300"
                   >
                     Unohditko salasanasi?
@@ -261,7 +248,7 @@ export default function Login({
               </div>
 
               <button
-                disabled={loading || !isSupabaseConfigured}
+                disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? 'HETKI...' : 'KIRJAUDU SISÄÄN'}
@@ -270,7 +257,7 @@ export default function Login({
               <button
                 type="button"
                 onClick={switchToRegister}
-                disabled={!isSupabaseConfigured}
+                disabled={!isApiConfigured}
                 className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-stone-500 dark:hover:text-stone-300"
               >
                 Ei vielä tiliä? Rekisteröidy
@@ -299,7 +286,7 @@ export default function Login({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  minLength={6}
+                  minLength={8}
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
@@ -312,14 +299,14 @@ export default function Login({
                   value={registerConfirmPassword}
                   onChange={(e) => setRegisterConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  minLength={6}
+                  minLength={8}
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
 
               <button
-                disabled={loading || !isSupabaseConfigured}
+                disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? "HETKI..." : "REKISTERÖIDY"}
@@ -354,7 +341,7 @@ export default function Login({
               </div>
 
               <button
-                disabled={loading || !isSupabaseConfigured}
+                disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? "HETKI..." : "LÄHETÄ PALAUTUSLINKKI"}
@@ -383,7 +370,7 @@ export default function Login({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
-                  minLength={6}
+                  minLength={8}
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
@@ -396,20 +383,20 @@ export default function Login({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  minLength={6}
+                  minLength={8}
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
 
               <button
-                disabled={loading || !isSupabaseConfigured}
+                disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? "HETKI..." : "VAIHDA SALASANA"}
               </button>
 
-              {!passwordRecovery && (
+              {!resetToken && (
                 <button
                   type="button"
                   onClick={switchToLogin}
