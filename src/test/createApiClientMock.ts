@@ -1,4 +1,5 @@
-import { mockSession } from "./createSupabaseMock"
+import { mockPet, mockSession } from "./createSupabaseMock"
+import type { DiaryEntry } from "../types"
 
 class MockApiError extends Error {
   status: number
@@ -13,6 +14,8 @@ export function createApiClientMockModule() {
   return {
     isApiConfigured: true,
     ApiError: MockApiError,
+    setUnauthorizedHandler: vi.fn(),
+    describeApiError: (error: unknown, fallback = "Tuntematon virhe.") => (error as Error)?.message || fallback,
     authApi: {
       getSession: vi.fn().mockResolvedValue({ user: mockSession.user }),
       login: vi.fn().mockResolvedValue({ user: mockSession.user }),
@@ -20,6 +23,37 @@ export function createApiClientMockModule() {
       logout: vi.fn().mockResolvedValue({ ok: true }),
       requestPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
       confirmPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
+    },
+    petsApi: {
+      list: vi.fn().mockResolvedValue([mockPet]),
+      create: vi.fn().mockResolvedValue(mockPet),
+    },
+    petMembershipsApi: {
+      claim: vi.fn().mockResolvedValue({ ok: true }),
+    },
+    entriesApi: {
+      list: vi.fn().mockResolvedValue([]),
+      // The server returns the stored row — echo the input back so the
+      // client-generated id stays the same as it does in production.
+      create: vi.fn((petId: string, entry: DiaryEntry) =>
+        Promise.resolve({ ...entry, pet_id: petId, user_id: mockSession.user.id })
+      ),
+      update: vi.fn((petId: string, entryId: string, entry: Partial<DiaryEntry>) =>
+        Promise.resolve({ ...entry, id: entryId, pet_id: petId, user_id: mockSession.user.id })
+      ),
+      remove: vi.fn().mockResolvedValue({ ok: true }),
+    },
+    foodGuideApi: {
+      get: vi.fn().mockResolvedValue(null),
+      save: vi.fn((petId: string, content: string, foodLists: unknown) =>
+        Promise.resolve({
+          petId,
+          userId: mockSession.user.id,
+          content,
+          foodLists,
+          updatedAt: "2024-01-01T00:00:00.000Z",
+        })
+      ),
     },
   }
 }

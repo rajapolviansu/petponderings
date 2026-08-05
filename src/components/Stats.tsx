@@ -25,7 +25,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
   const firstWeightEntry = weightEntries[0]
   
   const lastPoopEntry = entriesByDateDesc.find((entry) => entry.hasPooped)
-  // Brumaatio on aktiivinen vain, jos uusin merkintä on merkitty Lepo-tilaan.
+  // Brumation counts as active only if the most recent entry is marked as resting.
   const isBrumating = isReptile && Boolean(entriesByDateDesc[0]?.is_brumating)
   const MS_PER_DAY = 1000 * 60 * 60 * 24
 

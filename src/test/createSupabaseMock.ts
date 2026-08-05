@@ -17,35 +17,6 @@ export const mockPet: Pet = {
   updated_at: "2024-01-01T00:00:00.000Z",
 }
 
-type QueryResponse<T> = { data: T; error: null }
-
-export function createQueryBuilder<T>(data: T) {
-  const response: QueryResponse<T> = { data, error: null }
-  const builder = {
-    select: vi.fn(),
-    eq: vi.fn(),
-    order: vi.fn(),
-    insert: vi.fn(),
-    update: vi.fn(),
-    delete: vi.fn(),
-    upsert: vi.fn(),
-    maybeSingle: vi.fn(),
-    single: vi.fn(),
-  }
-
-  builder.select.mockReturnValue(builder)
-  builder.eq.mockReturnValue(builder)
-  builder.update.mockReturnValue(builder)
-  builder.order.mockResolvedValue(response)
-  builder.insert.mockResolvedValue(response)
-  builder.delete.mockResolvedValue(response)
-  builder.upsert.mockResolvedValue(response)
-  builder.maybeSingle.mockResolvedValue(response)
-  builder.single.mockResolvedValue(response)
-
-  return builder
-}
-
 export function createSupabaseMockModule() {
   const channel = {
     on: vi.fn().mockReturnThis(),
@@ -56,22 +27,14 @@ export function createSupabaseMockModule() {
     isSupabaseConfigured: true,
     supabase: {
       auth: {
-        // Kirjautuminen/rekisteröinti/uloskirjautuminen/salasanan palautus kulkevat
-        // apiClient.ts:n kautta (ks. apiClient.mock.ts) — nämä kaksi ovat vielä
-        // Supabasen varassa: kuvien lataus (getUser) ja lemmikkikutsujen sähköposti
-        // (signInWithOtp), kunnes ne migroidaan omissa issue:issaan.
+        // Auth and data calls go through apiClient.ts (see apiClient.mock.ts).
+        // All that remains of Supabase is image upload (getUser + storage,
+        // phase 5.3) and the realtime channels (phase 5.4).
         getUser: vi.fn().mockResolvedValue({
           data: { user: mockSession.user },
           error: null,
         }),
-        signInWithOtp: vi.fn().mockResolvedValue({ data: {}, error: null }),
       },
-      from: vi.fn((table: string) => {
-        if (table === "pets") return createQueryBuilder([mockPet])
-        if (table === "food_guide") return createQueryBuilder(null)
-        return createQueryBuilder([])
-      }),
-      rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
       channel: vi.fn(() => channel),
       removeChannel: vi.fn(),
       storage: {
