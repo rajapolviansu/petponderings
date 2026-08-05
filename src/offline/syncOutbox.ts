@@ -10,8 +10,7 @@ import { QueuedMutation } from "./db"
  * of it forever.
  */
 const isUnrecoverable = (error: unknown) =>
-  error instanceof ApiError && [403, 404, 409].includes(error.status)
-
+  error instanceof ApiError && [400, 403, 404, 409, 422].includes(error.status)
 async function applyMutation(mutation: QueuedMutation): Promise<void> {
   switch (mutation.kind) {
     case "entry-insert":

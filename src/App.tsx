@@ -161,9 +161,18 @@ function App() {
 
     let cancelled = false
     const sync = async () => {
-      const { remaining } = await flushOutbox(userId)
+      const { dropped, remaining } = await flushOutbox(userId)
       if (cancelled) return
       setPendingSyncCount(remaining)
+
+      // Unrecoverable mutations are removed from the queue, so without a notice the
+      // offline edit would just vanish without the user ever knowing.
+      if (dropped > 0) {
+        const label = dropped === 1 ? "1 jonossa ollut muutos" : `${dropped} jonossa ollutta muutosta`
+        setPetNotice(
+          `${label} hylättiin synkronoinnissa (kohde poistettu, oikeudet muuttuneet tai muutos oli jo tallennettu).`
+        )
+      }
 
       await loadPets(activePetId ?? undefined)
       if (activePetId) {

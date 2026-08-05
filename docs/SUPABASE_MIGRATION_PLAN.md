@@ -117,9 +117,8 @@ The phase has been split into separate GitHub issues, generally done in
 the order below (5.2–5.5 depend on issue 5.1):
 
 - [x] [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100) —
-  Phase 5.1: New `src/apiClient.ts` replaces `src/supabaseClient.ts`,
-  migrate auth calls
-- [x] [#101](https://github.com/Rosakai-Labs/pet-ponderings/issues/101) —
+  Phase 5.1: New `src/apiClient.ts` replaces Supabase auth and data calls;
+  `src/supabaseClient.ts` remains for Storage and realtime- [x] [#101](https://github.com/Rosakai-Labs/pet-ponderings/issues/101) —
   Phase 5.2: Migrate Entries/Pets/Food guide data calls (`.from(...)`,
   RPC replacements) to apiClient. No `supabase.from(...)`/`supabase.rpc(...)`
   calls remain in `src/`. Notes:
