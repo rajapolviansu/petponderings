@@ -407,28 +407,36 @@ function App() {
     returnToDiaryHome()
   }
 
-  const addEntry = async (entry: DiaryEntry) => {
+  /**
+   * Returns whether the entry was actually persisted (locally queued counts
+   * as persisted). EntryForm relies on this to decide whether it's safe to
+   * clear its fields and start a fresh draft — resetting after a save that
+   * silently failed would discard what the user typed with no way back.
+   */
+  const addEntry = async (entry: DiaryEntry): Promise<boolean> => {
     const userId = session?.user?.id
     if (!userId || !activePetId) {
       alert("Valitse lemmikki ennen merkinnän tallentamista.")
-      return
+      return false
     }
 
     if (!isOnline) {
       await queueEntryInsert(entry, userId, activePetId)
-      return
+      return true
     }
 
     try {
       const created = await entriesApi.create(activePetId, entry)
       setEntries((prev) => [created, ...prev])
       returnToDiaryHome()
+      return true
     } catch (err: any) {
       if (!navigator.onLine) {
         await queueEntryInsert(entry, userId, activePetId)
-        return
+        return true
       }
       alert("Tallennus epäonnistui: " + describeApiError(err))
+      return false
     }
   }
 
@@ -442,16 +450,17 @@ function App() {
     returnToDiaryHome(true)
   }
 
-  const updateEntry = async (updated: DiaryEntry) => {
+  /** See addEntry's doc comment — same "did it actually persist" contract. */
+  const updateEntry = async (updated: DiaryEntry): Promise<boolean> => {
     const userId = session?.user?.id
     if (!userId || !activePetId) {
       alert("Valitse lemmikki ennen merkinnän päivittämistä.")
-      return
+      return false
     }
 
     if (!isOnline) {
       await queueEntryUpdate(updated, userId, activePetId)
-      return
+      return true
     }
 
     try {
@@ -465,12 +474,14 @@ function App() {
       setEntries((prev) => (prev.some((e) => e.id === saved.id) ? prev.map((e) => (e.id === saved.id ? saved : e)) : [saved, ...prev]))
       setEditingId(null)
       returnToDiaryHome(true)
+      return true
     } catch (err: any) {
       if (!navigator.onLine) {
         await queueEntryUpdate(updated, userId, activePetId)
-        return
+        return true
       }
       alert("Päivitys epäonnistui: " + describeApiError(err))
+      return false
     }
   }
 

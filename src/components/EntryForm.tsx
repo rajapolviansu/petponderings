@@ -6,9 +6,16 @@ import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
 import { removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
 
+/**
+ * `false` means the caller determined the save did not actually persist
+ * (e.g. the API call failed) — anything else, including `void`/`undefined`
+ * for callers that don't report status, is treated as success.
+ */
+type SaveResult = boolean | void
+
 interface Props {
-  onAdd?: (entry: DiaryEntry) => void | Promise<void>
-  onUpdate?: (entry: DiaryEntry) => void | Promise<void>
+  onAdd?: (entry: DiaryEntry) => SaveResult | Promise<SaveResult>
+  onUpdate?: (entry: DiaryEntry) => SaveResult | Promise<SaveResult>
   editingEntry?: DiaryEntry | null
   onCancelEdit?: () => void
   petId?: string
@@ -28,11 +35,15 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
    * generated up front, and the first image upload silently creates the row
    * early (see ensureEntryExists) — the final submit then updates that same
    * row instead of creating a second one.
+   *
+   * A plain ref (not state) on purpose: it's never rendered, and the unmount
+   * cleanup effect below needs to read whatever id is *current* at close
+   * time — a value captured by the effect's own closure at mount would go
+   * stale the moment a quick-add reset regenerates it.
    */
-  const [entryId, setEntryId] = useState(() => editingEntry?.id ?? crypto.randomUUID())
+  const entryIdRef = useRef(editingEntry?.id ?? crypto.randomUUID())
   const entryExistsRef = useRef(Boolean(editingEntry))
   const ensureEntryPromiseRef = useRef<Promise<void> | null>(null)
-  const committedRef = useRef(false)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
     editingEntry
       ? { ...editingEntry, image_paths: getEntryImagePaths(editingEntry), care_flags: { ...(editingEntry.care_flags ?? {}) } }
@@ -68,18 +79,23 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
   const cleanupSessionUploads = () => {
     const pendingPaths = [...sessionUploadedPathsRef.current]
     sessionUploadedPathsRef.current = []
-    return petId ? removeStorageImagePaths(petId, entryId, pendingPaths) : Promise.resolve()
+    return petId ? removeStorageImagePaths(petId, entryIdRef.current, pendingPaths) : Promise.resolve()
   }
 
   useEffect(() => {
     return () => {
       void cleanupSessionUploads().then(() => {
         // A draft row created solely to attach images (see ensureEntryExists)
-        // shouldn't survive the form closing without ever being submitted —
-        // otherwise closing the "add entry" dialog after picking a photo
-        // leaves a near-empty phantom entry behind.
-        if (!editingEntry && entryExistsRef.current && !committedRef.current && petId) {
-          void entriesApi.remove(petId, entryId).catch(() => {})
+        // shouldn't survive the form closing without ever being fully
+        // submitted — otherwise closing the "add entry" dialog after picking
+        // a photo leaves a near-empty phantom entry behind. entryExistsRef
+        // is only ever left `true` here for an entry this form instance
+        // never finished saving: a successful save always resets it via
+        // resetForNextEntry (see handleSubmit). Reads entryIdRef/petId fresh
+        // here (not via closure) so this still targets the right entry after
+        // such a reset regenerated the id.
+        if (!editingEntry && entryExistsRef.current && petId) {
+          void entriesApi.remove(petId, entryIdRef.current).catch(() => {})
         }
       })
     }
@@ -92,7 +108,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     if (!ensureEntryPromiseRef.current) {
       ensureEntryPromiseRef.current = (async () => {
         if (!petId) throw new Error("Valitse lemmikki ennen kuvien lisäämistä.")
-        await entriesApi.create(petId, { ...formData, id: entryId } as DiaryEntry)
+        await entriesApi.create(petId, { ...formData, id: entryIdRef.current } as DiaryEntry)
         entryExistsRef.current = true
       })().catch((err) => {
         ensureEntryPromiseRef.current = null
@@ -148,7 +164,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         await ensureEntryExists()
 
         for (const file of filesToUpload) {
-          const { path } = await imagesApi.upload(petId, entryId, file)
+          const { path } = await imagesApi.upload(petId, entryIdRef.current, file)
           uploadedPaths.push(path)
         }
 
@@ -159,7 +175,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         }))
       } catch (err) {
         if (uploadedPaths.length > 0 && petId) {
-          await removeStorageImagePaths(petId, entryId, uploadedPaths)
+          await removeStorageImagePaths(petId, entryIdRef.current, uploadedPaths)
           sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter(
             (path) => !uploadedPaths.includes(path)
           )
@@ -191,13 +207,43 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
     if (isSessionUpload && petId) {
       sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter((path) => path !== removedPath)
-      void removeStorageImagePaths(petId, entryId, [removedPath])
+      void removeStorageImagePaths(petId, entryIdRef.current, [removedPath])
     }
   }
 
   const handleCancelEdit = () => {
     void cleanupSessionUploads()
     onCancelEdit?.()
+  }
+
+  /**
+   * Starts a fresh draft after a successful "add" — a new id so the next
+   * image upload can't collide with the entry that was just saved, and
+   * cleared fields/refs so this mounted form is ready for another quick add.
+   */
+  const resetForNextEntry = () => {
+    entryIdRef.current = crypto.randomUUID()
+    entryExistsRef.current = false
+    ensureEntryPromiseRef.current = null
+    initialImagePathsRef.current = []
+    setFormData((current) => ({
+      ...current,
+      food: "",
+      water: 0,
+      notes: "",
+      hasPooped: false,
+      isShedding: false,
+      calciumGiven: false,
+      vitaminGiven: false,
+      calciumD3Given: false,
+      is_brumating: false,
+      medicationGiven: false,
+      medicationName: "",
+      medicationDosage: "",
+      image_paths: [],
+      care_flags: {},
+    }))
+    setUploadError(null)
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -211,68 +257,29 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     // see ensureEntryExists), the row already exists server-side — the final
     // save must PATCH it rather than POST a second row with the same id.
     const isUpdate = Boolean(editingEntry) || entryExistsRef.current
-    const payload = { ...buildEntryPayload(isUpdate), id: entryId }
+    const payload = { ...buildEntryPayload(isUpdate), id: entryIdRef.current }
     const savedPaths = getEntryImagePaths(payload)
     const removedSavedPaths = initialImagePathsRef.current.filter((path) => !savedPaths.includes(path))
 
-    committedRef.current = true
-
     if (isUpdate && onUpdate) {
-      await onUpdate(payload as DiaryEntry)
+      const saved = (await onUpdate(payload as DiaryEntry)) !== false
+      // A failed save (the callback returned false) leaves the form as-is so
+      // the user can retry — resetting here would both discard what they
+      // typed and, for a draft created only to hold an image, abandon a row
+      // that never actually got the rest of its fields committed.
+      if (!saved) return
+
       if (removedSavedPaths.length > 0 && petId) {
-        await removeStorageImagePaths(petId, entryId, removedSavedPaths)
+        await removeStorageImagePaths(petId, entryIdRef.current, removedSavedPaths)
       }
       sessionUploadedPathsRef.current = []
-      if (!editingEntry) {
-        // Reset for another quick add — a fresh id so a next image upload
-        // can't collide with the entry that was just saved.
-        setEntryId(crypto.randomUUID())
-        entryExistsRef.current = false
-        ensureEntryPromiseRef.current = null
-        committedRef.current = false
-        initialImagePathsRef.current = []
-        setFormData({
-          ...formData,
-          food: "",
-          water: 0,
-          notes: "",
-          hasPooped: false,
-          isShedding: false,
-          calciumGiven: false,
-          vitaminGiven: false,
-          calciumD3Given: false,
-          is_brumating: false,
-          medicationGiven: false,
-          medicationName: "",
-          medicationDosage: "",
-          image_paths: [],
-          care_flags: {},
-        })
-        setUploadError(null)
-      }
+      if (!editingEntry) resetForNextEntry()
     } else if (onAdd) {
-      await onAdd(payload as DiaryEntry)
+      const saved = (await onAdd(payload as DiaryEntry)) !== false
+      if (!saved) return
+
       sessionUploadedPathsRef.current = []
-      setEntryId(crypto.randomUUID())
-      committedRef.current = false
-      setFormData({
-        ...formData,
-        food: "",
-        water: 0,
-        notes: "",
-        hasPooped: false,
-        isShedding: false,
-        calciumGiven: false,
-        vitaminGiven: false,
-        calciumD3Given: false,
-        is_brumating: false,
-        medicationGiven: false,
-        medicationName: "",
-        medicationDosage: "",
-        image_paths: [],
-        care_flags: {},
-      })
-      setUploadError(null)
+      resetForNextEntry()
     }
   }
 
