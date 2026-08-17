@@ -13,7 +13,7 @@ const formatEntryTime = (createdAt?: string) => {
   return parsed.toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit" })
 }
 
-const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder, petSpecies }: any) => {
+const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petSpecies }: any) => {
   if (!entries.length) {
     return (
       <div className="rounded-[2.5rem] border border-dashed border-stone-200 bg-white/70 p-6 text-center dark:border-stone-700 dark:bg-stone-900/60">
@@ -36,7 +36,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, imageFolder
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
             <div className="rounded-[2.5rem] border-2 border-orange-200 bg-white p-6 shadow-2xl dark:border-orange-400/50 dark:bg-stone-900 dark:shadow-stone-950/60">
-              <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} imageFolder={imageFolder} petSpecies={petSpecies} />
+              <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} petId={petId} petSpecies={petSpecies} />
             </div>
           ) : (
             <div className="rounded-[2.5rem] border border-stone-100 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">

@@ -22,6 +22,9 @@ export const isApiConfigured = Boolean(rawApiUrl)
 
 const API_BASE_URL = (rawApiUrl || "http://localhost:3001").replace(/\/+$/, "")
 
+/** Prefixes a server-relative path (e.g. a signed image URL) with the API origin. */
+export const apiUrl = (path: string) => `${API_BASE_URL}${path}`
+
 function parseJson(text: string): unknown {
   if (!text) return null
   try {
@@ -289,6 +292,32 @@ export const entriesApi = {
 
   remove: (petId: string, entryId: string) =>
     apiRequest<{ ok: true }>(`/pets/${petId}/entries/${entryId}`, { method: "DELETE" })
+}
+
+export const imagesApi = {
+  /** Replaces the Supabase Storage upload; the entry row must already exist. */
+  upload: async (petId: string, entryId: string, file: File): Promise<{ path: string; url: string }> => {
+    const formData = new FormData()
+    formData.append("file", file)
+    const { path, url } = await apiRequest<{ entry: ApiEntry; path: string; url: string }>(
+      `/pets/${petId}/entries/${entryId}/images`,
+      { method: "POST", body: formData }
+    )
+    return { path, url }
+  },
+
+  /** Returns a short-lived signed path (e.g. "/storage/image?...") for an already-uploaded image. */
+  getSignedUrl: (petId: string, entryId: string, path: string): Promise<string> =>
+    apiRequest<{ url: string }>(
+      `/pets/${petId}/entries/${entryId}/images/signed-url?path=${encodeURIComponent(path)}`
+    ).then(({ url }) => url),
+
+  remove: (petId: string, entryId: string, path: string) =>
+    apiRequest<{ entry: ApiEntry }>(`/pets/${petId}/entries/${entryId}/images`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path })
+    })
 }
 
 export const foodGuideApi = {

@@ -134,8 +134,29 @@ the order below (5.2–5.5 depend on issue 5.1):
     backend has no email sending yet. Invites activate when the invited
     person registers with that address and `POST /pet-memberships/claim`
     attaches the pending membership. Invite email needs its own issue.
-- [ ] [#102](https://github.com/Rosakai-Labs/pet-ponderings/issues/102) —
-  Phase 5.3: Migrate image upload/fetch to the storage replacement
+- [x] [#102](https://github.com/Rosakai-Labs/pet-ponderings/issues/102) —
+  Phase 5.3: Migrate image upload/fetch to the storage replacement. Notes:
+  - The image endpoints require an existing entry row
+    (`POST /pets/:petId/entries/:entryId/images`), but `EntryForm.tsx` lets a
+    photo be attached before a brand-new entry is ever saved. The entry's id
+    is now generated up front and the first image upload silently creates
+    the row early (`ensureEntryExists`); the final submit then `PATCH`es
+    that same row instead of `POST`ing a second one. Closing the form
+    without submitting deletes the draft row again so it doesn't linger as
+    a near-empty phantom entry.
+  - Because that draft can be saved through `onUpdate` for an entry
+    `App.tsx` never put in local state via `addEntry`, `updateEntry` now
+    upserts into the local `entries` array instead of assuming a match —
+    otherwise the saved entry would silently not appear until next fetch.
+  - `resolveStorageImageUrl.ts`/`removeStorageImagePaths` read the `petId`
+    and `entryId` back out of the stored path itself (server writes paths as
+    `<petId>/<entryId>/<uuid>.<ext>`), so `EntryImages.tsx`/`ImageLightbox.tsx`
+    needed no changes — they only ever handled resolved URLs.
+  - Pre-migration Supabase Storage paths don't match that shape and now
+    resolve to `null` (image simply doesn't render) rather than erroring —
+    migrating those old images is still out of scope, see below.
+  - Offline image mutations remain blocked in the UI (file input disabled
+    while offline) and are still deferred to 5.5, unchanged by this phase.
 - [ ] [#103](https://github.com/Rosakai-Labs/pet-ponderings/issues/103) —
   Phase 5.4: Migrate realtime channels to WebSocket + reconnect/backoff
 - [ ] [#104](https://github.com/Rosakai-Labs/pet-ponderings/issues/104) —

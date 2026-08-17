@@ -43,6 +43,12 @@ export function createApiClientMockModule() {
       ),
       remove: vi.fn().mockResolvedValue({ ok: true }),
     },
+    imagesApi: {
+      upload: vi.fn().mockResolvedValue({ path: "pet-1/entry-1/test.jpg", url: "/storage/image?path=test" }),
+      getSignedUrl: vi.fn().mockResolvedValue("/storage/image?path=test"),
+      remove: vi.fn().mockResolvedValue({ entry: null }),
+    },
+    apiUrl: (path: string) => `http://localhost:3001${path}`,
     foodGuideApi: {
       get: vi.fn().mockResolvedValue(null),
       save: vi.fn((petId: string, content: string, foodLists: unknown) =>

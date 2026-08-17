@@ -458,7 +458,11 @@ function App() {
       // The route scopes the update to the active pet, and the server answers 404 if
       // the entry belongs to another pet — the same guard as the previous pet_id filter.
       const saved = await entriesApi.update(activePetId, updated.id, updated)
-      setEntries((prev) => prev.map((e) => (e.id === saved.id ? saved : e)))
+      // A brand-new entry can reach here already saved server-side (EntryForm
+      // creates it early so an image has an entry row to attach to before the
+      // rest of the form is submitted) without ever going through addEntry,
+      // so it may not be in local state yet — upsert instead of assuming a match.
+      setEntries((prev) => (prev.some((e) => e.id === saved.id) ? prev.map((e) => (e.id === saved.id ? saved : e)) : [saved, ...prev]))
       setEditingId(null)
       returnToDiaryHome(true)
     } catch (err: any) {
@@ -748,7 +752,7 @@ function App() {
                   onEdit={setEditingId}
                   onDelete={deleteEntry}
                   onUpdate={updateEntry}
-                  imageFolder={activePetId || undefined}
+                  petId={activePetId || undefined}
                   petSpecies={activePet?.species}
                 />
               </div>
@@ -925,7 +929,7 @@ function App() {
                 Sulje
               </button>
             </div>
-            <EntryForm onAdd={addEntry} imageFolder={activePetId} petSpecies={activePet?.species} />
+            <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} />
           </section>
         </div>
       )}

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
-import { supabase } from "../supabaseClient"
+import { describeApiError, entriesApi, imagesApi } from "../apiClient"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
-import { IMAGE_BUCKET, removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
+import { removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
 
 interface Props {
@@ -11,16 +11,28 @@ interface Props {
   onUpdate?: (entry: DiaryEntry) => void | Promise<void>
   editingEntry?: DiaryEntry | null
   onCancelEdit?: () => void
-  imageFolder?: string
+  petId?: string
   petSpecies?: string
 }
 
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating" | "medicationGiven"
 
-const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, petSpecies }: Props) => {
+const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies }: Props) => {
   const isOnline = useOnlineStatus()
   const [uploadingCount, setUploadingCount] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  /**
+   * The image endpoints require an existing entry row (POST
+   * /pets/:petId/entries/:entryId/images), but the UI lets images be attached
+   * to a brand-new entry before it's ever saved. So a new entry's id is
+   * generated up front, and the first image upload silently creates the row
+   * early (see ensureEntryExists) — the final submit then updates that same
+   * row instead of creating a second one.
+   */
+  const [entryId, setEntryId] = useState(() => editingEntry?.id ?? crypto.randomUUID())
+  const entryExistsRef = useRef(Boolean(editingEntry))
+  const ensureEntryPromiseRef = useRef<Promise<void> | null>(null)
+  const committedRef = useRef(false)
   const [formData, setFormData] = useState<Partial<DiaryEntry>>(
     editingEntry
       ? { ...editingEntry, image_paths: getEntryImagePaths(editingEntry), care_flags: { ...(editingEntry.care_flags ?? {}) } }
@@ -56,14 +68,39 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
   const cleanupSessionUploads = () => {
     const pendingPaths = [...sessionUploadedPathsRef.current]
     sessionUploadedPathsRef.current = []
-    return removeStorageImagePaths(pendingPaths)
+    return petId ? removeStorageImagePaths(petId, entryId, pendingPaths) : Promise.resolve()
   }
 
   useEffect(() => {
     return () => {
-      void cleanupSessionUploads()
+      void cleanupSessionUploads().then(() => {
+        // A draft row created solely to attach images (see ensureEntryExists)
+        // shouldn't survive the form closing without ever being submitted —
+        // otherwise closing the "add entry" dialog after picking a photo
+        // leaves a near-empty phantom entry behind.
+        if (!editingEntry && entryExistsRef.current && !committedRef.current && petId) {
+          void entriesApi.remove(petId, entryId).catch(() => {})
+        }
+      })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  /** Creates the entry row early so the first image has something to attach to. No-op once it exists. */
+  const ensureEntryExists = (): Promise<void> => {
+    if (entryExistsRef.current) return Promise.resolve()
+    if (!ensureEntryPromiseRef.current) {
+      ensureEntryPromiseRef.current = (async () => {
+        if (!petId) throw new Error("Valitse lemmikki ennen kuvien lisäämistä.")
+        await entriesApi.create(petId, { ...formData, id: entryId } as DiaryEntry)
+        entryExistsRef.current = true
+      })().catch((err) => {
+        ensureEntryPromiseRef.current = null
+        throw err
+      })
+    }
+    return ensureEntryPromiseRef.current
+  }
 
   const buildEntryPayload = (isUpdate = false): Partial<DiaryEntry> => {
     const { image_paths, image_path, ...rest } = formData
@@ -106,34 +143,12 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
       const uploadedPaths: string[] = []
 
       try {
-        const { data: userData, error: userError } = await supabase.auth.getUser()
-        if (userError) throw userError
-        if (!userData.user) throw new Error("Kirjaudu sisään ennen kuvan latausta.")
+        if (!petId) throw new Error("Valitse lemmikki ennen kuvien lisäämistä.")
 
-        const folder = imageFolder?.trim() || userData.user.id
+        await ensureEntryExists()
 
         for (const file of filesToUpload) {
-          const fileExtension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")
-          const safeExtension = fileExtension || "jpg"
-          const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`
-
-          const { error: uploadErr } = await supabase.storage
-            .from(IMAGE_BUCKET)
-            .upload(path, file, {
-              cacheControl: "3600",
-              upsert: false,
-              contentType: file.type || "image/jpeg"
-            })
-
-          if (uploadErr) {
-            if (uploadErr.message?.toLowerCase().includes("bucket not found")) {
-              throw new Error(
-                `Bucket '${IMAGE_BUCKET}' puuttuu Supabasesta. Luo bucket tai aseta VITE_SUPABASE_IMAGE_BUCKET oikein.`
-              )
-            }
-            throw uploadErr
-          }
-
+          const { path } = await imagesApi.upload(petId, entryId, file)
           uploadedPaths.push(path)
         }
 
@@ -142,15 +157,16 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
           ...current,
           image_paths: [...getEntryImagePaths(current), ...uploadedPaths].slice(0, MAX_ENTRY_IMAGES)
         }))
-      } catch (err: any) {
-        if (uploadedPaths.length > 0) {
-          await removeStorageImagePaths(uploadedPaths)
+      } catch (err) {
+        if (uploadedPaths.length > 0 && petId) {
+          await removeStorageImagePaths(petId, entryId, uploadedPaths)
           sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter(
             (path) => !uploadedPaths.includes(path)
           )
         }
-        console.error("Kuvan lataus epäonnistui:", err?.message)
-        setUploadError(err?.message || "Kuvan lataus epäonnistui.")
+        const message = describeApiError(err, "Kuvan lataus epäonnistui.")
+        console.error("Kuvan lataus epäonnistui:", message)
+        setUploadError(message)
       } finally {
         setUploadingCount((count) => Math.max(0, count - filesToUpload.length))
         event.target.value = ""
@@ -173,9 +189,9 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
     }))
     setUploadError(null)
 
-    if (isSessionUpload) {
+    if (isSessionUpload && petId) {
       sessionUploadedPathsRef.current = sessionUploadedPathsRef.current.filter((path) => path !== removedPath)
-      void removeStorageImagePaths([removedPath])
+      void removeStorageImagePaths(petId, entryId, [removedPath])
     }
   }
 
@@ -191,19 +207,54 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
       return
     }
 
-    const payload = buildEntryPayload(Boolean(editingEntry))
+    // Once a draft was created for a not-yet-saved entry (first image upload,
+    // see ensureEntryExists), the row already exists server-side — the final
+    // save must PATCH it rather than POST a second row with the same id.
+    const isUpdate = Boolean(editingEntry) || entryExistsRef.current
+    const payload = { ...buildEntryPayload(isUpdate), id: entryId }
     const savedPaths = getEntryImagePaths(payload)
     const removedSavedPaths = initialImagePathsRef.current.filter((path) => !savedPaths.includes(path))
 
-    if (editingEntry && onUpdate) {
+    committedRef.current = true
+
+    if (isUpdate && onUpdate) {
       await onUpdate(payload as DiaryEntry)
-      if (removedSavedPaths.length > 0) {
-        await removeStorageImagePaths(removedSavedPaths)
+      if (removedSavedPaths.length > 0 && petId) {
+        await removeStorageImagePaths(petId, entryId, removedSavedPaths)
       }
       sessionUploadedPathsRef.current = []
+      if (!editingEntry) {
+        // Reset for another quick add — a fresh id so a next image upload
+        // can't collide with the entry that was just saved.
+        setEntryId(crypto.randomUUID())
+        entryExistsRef.current = false
+        ensureEntryPromiseRef.current = null
+        committedRef.current = false
+        initialImagePathsRef.current = []
+        setFormData({
+          ...formData,
+          food: "",
+          water: 0,
+          notes: "",
+          hasPooped: false,
+          isShedding: false,
+          calciumGiven: false,
+          vitaminGiven: false,
+          calciumD3Given: false,
+          is_brumating: false,
+          medicationGiven: false,
+          medicationName: "",
+          medicationDosage: "",
+          image_paths: [],
+          care_flags: {},
+        })
+        setUploadError(null)
+      }
     } else if (onAdd) {
-      await onAdd({ ...payload, id: crypto.randomUUID() } as DiaryEntry)
+      await onAdd(payload as DiaryEntry)
       sessionUploadedPathsRef.current = []
+      setEntryId(crypto.randomUUID())
+      committedRef.current = false
       setFormData({
         ...formData,
         food: "",
@@ -415,7 +466,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, imageFolder, p
           )}
           {isUploadingImage && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500">
-              Ladataan kuvia Supabaseen...
+              Ladataan kuvia...
             </p>
           )}
           {uploadError && (
