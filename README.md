@@ -65,7 +65,7 @@ flowchart LR
   I --> F
 
   G --> J["🖼️ Upload images (max 3)"]
-  J --> K["Supabase Storage<br/>entry_images<br/>(moving to our own API, phase 5.3)"]
+  J --> K["Own API<br/>POST /pets/:petId/entries/:entryId/images"]
   K --> L["Save image_paths on the entry"]
   L --> I
 
@@ -114,7 +114,7 @@ The diagram shows the main path: sign in → select or create a pet (set the spe
 - TypeScript 5
 - Vite 5 (PWA support)
 - Own backend (`server/`) — Fastify 5 + Drizzle ORM + Postgres, JWT in an httpOnly cookie, bcrypt
-- Supabase (`@supabase/supabase-js`) — only images (Storage) and realtime remain; auth and data have moved to our own backend
+- Supabase (`@supabase/supabase-js`) — only realtime remains; auth, data and images have moved to our own backend
 - vite-plugin-pwa (Workbox) — PWA shell and offline support
 - idb (IndexedDB) — local cache and offline outbox
 - Vitest + Testing Library (unit and integration tests)
@@ -167,12 +167,10 @@ npm install
 VITE_API_URL=http://localhost:3001
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
-VITE_SUPABASE_IMAGE_BUCKET=entry_images
 ```
 
 `VITE_API_URL` points at our own backend; without it the login form is
-disabled. `VITE_SUPABASE_IMAGE_BUCKET` is optional; the default is
-`entry_images`.
+disabled.
 
 ##### 3) Run the Supabase migrations
 
@@ -228,7 +226,6 @@ API: `http://127.0.0.1:54321` · Studio: `http://127.0.0.1:54323` · DB: port `5
 VITE_API_URL=http://localhost:3001
 VITE_SUPABASE_URL=http://127.0.0.1:54321
 VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
-VITE_SUPABASE_IMAGE_BUCKET=entry_images
 ```
 
 The local keys are deterministic. Check them with `supabase status` if needed. Restart `npm run dev` after changing `.env` (Vite reads environment variables only at startup).
@@ -379,17 +376,18 @@ with a JWT in an httpOnly cookie and bcrypt-hashed passwords.
 | ----- | -------- | ------ |
 | 1 | Backend skeleton, DB connection, auth | ✅ Done |
 | 2 | Entries/pets/food_guide CRUD + permission checks | ✅ Done |
-| 3 | Image storage (Storage replacement) | ✅ Backend done |
+| 3 | Image storage (Storage replacement) | ✅ Done |
 | 4 | Realtime (WebSocket) | 🔄 Backend done, frontend in progress |
 | 5.1 | Frontend auth calls to our own API | ✅ Done |
 | 5.2 | Frontend data calls to our own API | ✅ Done |
-| 5.3–5.6 | Images, realtime, the rest of offline sync, removing Supabase | ⏳ In progress |
+| 5.3 | Frontend image upload/fetch to our own API | ✅ Done |
+| 5.4–5.6 | Realtime, the rest of offline sync, removing Supabase | ⏳ In progress |
 | 6 | Deploy and migrations | ⏳ Not started |
 
 So the frontend already uses our own backend for signing in and for fetching and
-saving pets, entries and the food guide. Supabase is only still needed for image
-storage (phase 5.3) and realtime updates (phase 5.4), which is why
-`@supabase/supabase-js` remains a dependency.
+saving pets, entries, images and the food guide. Supabase is only still needed
+for realtime updates (phase 5.4), which is why `@supabase/supabase-js` remains
+a dependency.
 
 Two known gaps during the migration:
 
@@ -399,8 +397,8 @@ Two known gaps during the migration:
   pending membership to the account. For the same reason, password reset only
   works if you obtain the token some other way (`EXPOSE_PASSWORD_RESET_TOKEN` is
   intended for development and tests only).
-- **Images and realtime still rely on Supabase**, so a fully working development
-  environment needs both backing services.
+- **Realtime still relies on Supabase**, so a fully working development
+  environment needs that backing service until phase 5.4 lands.
 
 See the exact per-phase status in
 [`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md)
