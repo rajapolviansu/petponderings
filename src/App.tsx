@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies, SPECIES_CARE_CATEGORIES } from "./types"
 import EntryForm from "./components/EntryForm"
@@ -62,6 +62,12 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [pets, setPets] = useState<Pet[]>([])
   const [activePetId, setActivePetId] = useState<string | null>(null)
+  // The pets/pet_members realtime listener below doesn't re-subscribe on every
+  // pet switch (its effect only depends on the set of pet ids, not which one is
+  // active), so it needs this ref to read the *current* active pet instead of
+  // whatever was active when the listener was registered.
+  const activePetIdRef = useRef(activePetId)
+  activePetIdRef.current = activePetId
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [entriesRefreshToken, setEntriesRefreshToken] = useState(0)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -249,7 +255,7 @@ function App() {
     const unsubscribe = onRealtimeChange((message) => {
       if (cancelled) return
       if (message.table === "pets" || message.table === "pet_members") {
-        void loadPets(activePetId ?? undefined)
+        void loadPets(activePetIdRef.current ?? undefined)
       }
     })
 
