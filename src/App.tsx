@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies, SPECIES_CARE_CATEGORIES } from "./types"
 import EntryForm from "./components/EntryForm"
@@ -9,10 +9,10 @@ import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
 import OfflineBanner from "./components/OfflineBanner"
-// supabase remains only for the realtime channels — those migrate in phase 5.4.
-import { supabase } from "./supabaseClient"
 import { authApi, describeApiError, entriesApi, petMembershipsApi, petsApi, setUnauthorizedHandler } from "./apiClient"
+import { connectRealtime, disconnectRealtime, joinPetRoom, onRealtimeChange } from "./realtimeClient"
 import { useOnlineStatus } from "./hooks/useOnlineStatus"
+import { useRealtimeChange } from "./hooks/useRealtimeChange"
 import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./offline/cache"
 import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
 import { flushOutbox } from "./offline/syncOutbox"
@@ -62,7 +62,14 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [pets, setPets] = useState<Pet[]>([])
   const [activePetId, setActivePetId] = useState<string | null>(null)
+  // The pets/pet_members realtime listener below doesn't re-subscribe on every
+  // pet switch (its effect only depends on the set of pet ids, not which one is
+  // active), so it needs this ref to read the *current* active pet instead of
+  // whatever was active when the listener was registered.
+  const activePetIdRef = useRef(activePetId)
+  activePetIdRef.current = activePetId
   const [entries, setEntries] = useState<DiaryEntry[]>([])
+  const [entriesRefreshToken, setEntriesRefreshToken] = useState(0)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<
     'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water' | 'medication' | `care:${string}`
@@ -115,6 +122,18 @@ function App() {
     setUnauthorizedHandler(() => setSession(null))
     return () => setUnauthorizedHandler(null)
   }, [])
+
+  // The realtime socket carries no auth of its own beyond the session cookie
+  // it's opened with, so it tracks login state directly rather than reusing
+  // isOnline (a stale WS connection could otherwise keep delivering another
+  // user's room events for a moment after logout).
+  useEffect(() => {
+    if (session?.user?.id) {
+      connectRealtime()
+    } else {
+      disconnectRealtime()
+    }
+  }, [session?.user?.id])
 
   const clearResetToken = () => {
     setResetToken(null)
@@ -211,46 +230,41 @@ function App() {
     }
 
     let cancelled = false
-    const refreshEntries = () => fetchEntries(activePetId, () => !cancelled)
-    void refreshEntries()
-
-    const entriesChannel = supabase
-      .channel(`entries:${activePetId}-${Math.random().toString(36).slice(2, 9)}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "entries", filter: `pet_id=eq.${activePetId}` },
-        () => {
-          void refreshEntries()
-        }
-      )
-      .subscribe()
+    void fetchEntries(activePetId, () => !cancelled)
 
     return () => {
       cancelled = true
-      void supabase.removeChannel(entriesChannel)
     }
-  }, [session?.user?.id, activePetId])
+  }, [session?.user?.id, activePetId, entriesRefreshToken])
 
+  // Bumping the token re-runs the effect above instead of calling
+  // fetchEntries directly, so a realtime change still goes through the same
+  // "cancelled" guard as the initial load (e.g. a stale response can't land
+  // after the user has since switched pets).
+  useRealtimeChange(activePetId, ["entries"], () => setEntriesRefreshToken((token) => token + 1))
+
+  // pets/pet_members changes broadcast to the pet's own room, so every pet
+  // the user currently has needs to be joined — not just the active one —
+  // to notice e.g. a co-owner renaming a pet or changing membership roles.
   useEffect(() => {
-    if (!session?.user?.id) return
+    const userId = session?.user?.id
+    if (!userId || pets.length === 0) return
 
     let cancelled = false
-    const refreshPets = () => {
+    const leaveRooms = pets.map((pet) => joinPetRoom(pet.id))
+    const unsubscribe = onRealtimeChange((message) => {
       if (cancelled) return
-      void loadPets(activePetId ?? undefined)
-    }
-
-    const petsChannel = supabase
-      .channel(`pets:${session.user.id}-${Math.random().toString(36).slice(2, 9)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "pets" }, refreshPets)
-      .on("postgres_changes", { event: "*", schema: "public", table: "pet_members" }, refreshPets)
-      .subscribe()
+      if (message.table === "pets" || message.table === "pet_members") {
+        void loadPets(activePetIdRef.current ?? undefined)
+      }
+    })
 
     return () => {
       cancelled = true
-      void supabase.removeChannel(petsChannel)
+      unsubscribe()
+      leaveRooms.forEach((leaveRoom) => leaveRoom())
     }
-  }, [session?.user?.id, activePetId])
+  }, [session?.user?.id, pets.map((pet) => pet.id).join(",")])
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")

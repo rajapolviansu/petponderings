@@ -43,7 +43,7 @@ stay mostly unchanged — only the data layer changes.
 | 1 | Backend skeleton, DB connection, Auth | ✅ Done |
 | 2 | Entries/Pets/Food guide CRUD + authorization checks | ✅ Done |
 | 3 | Image storage (Storage replacement) | ✅ Done |
-| 4 | Realtime (WebSocket) | 🔄 Backend done, frontend reconnect plan not yet done |
+| 4 | Realtime (WebSocket) | ✅ Done (frontend reconnect/backoff landed as part of phase 5.4) |
 | 5 | Move frontend to the in-house API | ⏳ Split into issues [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100)–[#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) |
 | 6 | Deploy and run migrations | ⏳ Not started |
 
@@ -100,16 +100,15 @@ See [`server/README.md`](../server/README.md) for usage instructions.
   frontend's `MAX_ENTRY_IMAGES`
 - [x] Tests: `server/test/entryImages.test.ts`
 
-### Phase 4 — Realtime (WebSocket) 🔄 Backend done
+### Phase 4 — Realtime (WebSocket) ✅ Done
 - [x] `@fastify/websocket`, logged-in users join per-pet rooms
   (`pet:<id>`), see `server/src/realtime/`
 - [x] Broadcast entries/pets/pet_members/food_guide changes to room
   members (as part of the CRUD endpoints, see the `broadcastToPetRoom`
   calls in the `entries.ts`, `pets.ts`, `petMembers.ts`, `foodGuide.ts`
   routes)
-- [ ] Frontend reconnect/backoff logic still needs to be designed,
-  matching the current Supabase realtime listener (done as part of
-  phase 5, when the frontend switches to this WebSocket endpoint)
+- [x] Frontend reconnect/backoff logic — landed as part of phase 5.4
+  below (`src/realtimeClient.ts`)
 
 ### Phase 5 — Move frontend to the in-house API ⏳ Split into issues
 
@@ -157,8 +156,37 @@ the order below (5.2–5.5 depend on issue 5.1):
     migrating those old images is still out of scope, see below.
   - Offline image mutations remain blocked in the UI (file input disabled
     while offline) and are still deferred to 5.5, unchanged by this phase.
-- [ ] [#103](https://github.com/Rosakai-Labs/pet-ponderings/issues/103) —
-  Phase 5.4: Migrate realtime channels to WebSocket + reconnect/backoff
+- [x] [#103](https://github.com/Rosakai-Labs/pet-ponderings/issues/103) —
+  Phase 5.4: Migrate realtime channels to WebSocket + reconnect/backoff.
+  Notes:
+  - New `src/realtimeClient.ts` holds one shared WebSocket per tab
+    (`/realtime`), with per-pet room join/leave (ref-counted, so e.g. the
+    entries list and the food guide can independently join the same pet)
+    and exponential backoff with jitter on disconnect (1s doubling up to a
+    30s cap). It also listens to the browser's own `online`/`offline`
+    events directly, closing the socket immediately on `offline` and
+    reconnecting right away on `online` instead of waiting out the backoff
+    timer — verified against `useOnlineStatus`/`OfflineBanner`, which key
+    off the same browser events and stay consistent with the socket state.
+  - `src/hooks/useRealtimeChange.ts` joins a pet's room for the life of a
+    component and calls back on matching `{table, petId}` changes —
+    used by `App.tsx` (entries) and `FoodGuide.tsx` (food_guide) in place
+    of the old `postgres_changes` listeners.
+  - Broadcasts are always scoped to a pet's own room (`server/src/realtime/rooms.ts`),
+    unlike the old Supabase channels which received every `pets`/`pet_members`
+    row regardless of which pet it belonged to (RLS filtered visibility
+    instead). To keep the same effective behavior, `App.tsx` joins the room
+    of every pet the user currently has — not just the active one — so a
+    co-owner renaming a pet or changing a membership role is still noticed.
+  - `supabase` is no longer imported anywhere in `src/`; `supabaseClient.ts`
+    and the `@supabase/supabase-js` dependency are left in place for 5.6 to
+    remove.
+  - Manually tested end-to-end (local Postgres + backend + two browser
+    windows on the same pet, one driven via Playwright): live entry sync
+    between windows with no reload, `OfflineBanner` turning on/off in step
+    with a dropped/restored connection, missed changes arriving once
+    reconnected, and reconnection after an actual backend restart (the
+    non-browser-event backoff path).
 - [ ] [#104](https://github.com/Rosakai-Labs/pet-ponderings/issues/104) —
   Phase 5.5: Migrate offline sync to the new API. The `syncOutbox.ts` write
   path already landed with 5.2 (see above); what remains is the image
