@@ -83,12 +83,21 @@ const connect = () => {
     try {
       message = JSON.parse(String(event.data))
     } catch {
+      console.warn("[realtime] Ignoring malformed message from the server:", event.data)
       return
     }
 
-    const change = message as Partial<RealtimeChangeMessage>
-    if (change?.type === "change" && typeof change.table === "string" && typeof change.petId === "string") {
-      changeListeners.forEach((listener) => listener(change as RealtimeChangeMessage))
+    const parsed = message as { type?: string; table?: string; petId?: string; message?: string }
+    if (parsed?.type === "change" && typeof parsed.table === "string" && typeof parsed.petId === "string") {
+      changeListeners.forEach((listener) => listener(parsed as RealtimeChangeMessage))
+      return
+    }
+
+    // The server also sends {type: "error", message, petId} when a room join is
+    // rejected (e.g. the caller isn't a member of that pet) — surface it instead
+    // of leaving a silently-unjoined room to look like it's just not broadcasting.
+    if (parsed?.type === "error") {
+      console.warn("[realtime] Server rejected a room operation:", parsed.message, parsed.petId)
     }
   }
 

@@ -49,6 +49,7 @@ export function createApiClientMockModule() {
       remove: vi.fn().mockResolvedValue({ entry: null }),
     },
     apiUrl: (path: string) => `http://localhost:3001${path}`,
+    apiWsUrl: (path: string) => `ws://localhost:3001${path}`,
     foodGuideApi: {
       get: vi.fn().mockResolvedValue(null),
       save: vi.fn((petId: string, content: string, foodLists: unknown) =>
