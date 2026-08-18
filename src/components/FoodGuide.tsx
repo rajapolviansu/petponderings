@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react"
-// supabase remains only for the realtime channel — it migrates in phase 5.4.
-import { supabase } from "../supabaseClient"
 import { describeApiError, foodGuideApi } from "../apiClient"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
+import { useRealtimeChange } from "../hooks/useRealtimeChange"
 import { cacheFoodGuide, readCachedFoodGuide } from "../offline/cache"
 import { enqueueMutation } from "../offline/outbox"
 
@@ -194,10 +193,10 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
   const [isEditing, setIsEditing] = useState(false)
   const [isFoodEditing, setIsFoodEditing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [refreshToken, setRefreshToken] = useState(0)
 
   useEffect(() => {
     let isMounted = true
-    let foodGuideChannel: ReturnType<typeof supabase.channel> | null = null
 
     const loadGuide = async () => {
       if (!petId) {
@@ -272,27 +271,14 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
     void loadGuide()
 
-    // Set up realtime subscription for food guide changes
-    // Use a unique channel name to avoid "cannot add postgres_changes callbacks after subscribe()"
-    // which can happen if a previous channel with the same name is still being removed.
-    foodGuideChannel = supabase
-      .channel(`food-guide:${petId}-${Math.random().toString(36).slice(2, 9)}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "food_guide", filter: `pet_id=eq.${petId}` },
-        () => {
-          void loadGuide()
-        }
-      )
-      .subscribe()
-
     return () => {
       isMounted = false
-      if (foodGuideChannel) {
-        void supabase.removeChannel(foodGuideChannel)
-      }
     }
-  }, [defaultGuide, petId, userId, isOnline])
+  }, [defaultGuide, petId, userId, isOnline, refreshToken])
+
+  // Bumping the token re-runs the effect above (with its "isMounted" guard)
+  // instead of calling loadGuide directly from the realtime listener.
+  useRealtimeChange(petId, ["food_guide"], () => setRefreshToken((token) => token + 1))
 
   const queueFoodGuideUpsert = async (activePetId: string, content: string, lists: FoodLists, updatedAtIso: string) => {
     await enqueueMutation({

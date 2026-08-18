@@ -25,6 +25,9 @@ const API_BASE_URL = (rawApiUrl || "http://localhost:3001").replace(/\/+$/, "")
 /** Prefixes a server-relative path (e.g. a signed image URL) with the API origin. */
 export const apiUrl = (path: string) => `${API_BASE_URL}${path}`
 
+/** Same as apiUrl, but for the WebSocket endpoint (http(s) -> ws(s)). */
+export const apiWsUrl = (path: string) => `${API_BASE_URL.replace(/^http/, "ws")}${path}`
+
 function parseJson(text: string): unknown {
   if (!text) return null
   try {
