@@ -189,9 +189,25 @@ the order below (5.2–5.5 depend on issue 5.1):
     non-browser-event backoff path).
 - [ ] [#104](https://github.com/Rosakai-Labs/pet-ponderings/issues/104) —
   Phase 5.5: Migrate offline sync to the new API. The `syncOutbox.ts` write
-  path already landed with 5.2 (see above); what remains is the image
-  mutations queued offline (blocked on 5.3) and the realtime/outbox
-  interplay (blocked on 5.4)
+  path already landed with 5.2 (see above). Notes:
+  - Realtime/outbox interplay hardened: `loadPets`/`fetchEntries` in
+    `App.tsx` can each be triggered independently by the outbox-flush-on-
+    reconnect effect, a realtime change, or a plain mount/pet-switch, and
+    these calls could end up in flight together. Previously, whichever
+    response happened to land last won — a slow response from an older call
+    could clobber state with data staler than what a newer call already
+    applied (e.g. a realtime-triggered refetch racing the reconnect
+    reconciliation fetch). Both functions now track a per-call request id so
+    only the most recently *issued* call's result is ever applied,
+    regardless of resolution order. Covered by a new regression test in
+    `src/App.integration.test.tsx` ("App realtime + outbox interplay"),
+    which also extended the realtime client test mock
+    (`src/test/createRealtimeClientMock.ts`) to actually deliver messages to
+    registered listeners (`__emitChange`) instead of silently dropping them.
+  - Still remaining: image mutations queued offline (blocked on 5.3) — the
+    image picker stays disabled while offline; see `OFFLINE_SUPPORT.md`'s
+    "no image blobs in IndexedDB" note. This is a larger, separate scope
+    decision and hasn't been started.
 - [ ] [#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) —
   Phase 5.6: Update tests/mocks and remove `@supabase/supabase-js`
   from `package.json`

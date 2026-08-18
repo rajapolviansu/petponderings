@@ -68,6 +68,12 @@ function App() {
   // whatever was active when the listener was registered.
   const activePetIdRef = useRef(activePetId)
   activePetIdRef.current = activePetId
+  // loadPets/fetchEntries can each be triggered from more than one independent source at once
+  // (the outbox-flush-on-reconnect effect, a realtime change, a plain mount/pet-switch) — these
+  // counters let every call tell whether a newer call has since started, so a slow response from
+  // an older call can never clobber state with data staler than what a newer call already applied.
+  const petsRequestIdRef = useRef(0)
+  const entriesRequestIdRef = useRef(0)
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [entriesRefreshToken, setEntriesRefreshToken] = useState(0)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -272,8 +278,9 @@ function App() {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
-  const applyCachedPets = async (userId: string, preferredPetId?: string) => {
+  const applyCachedPets = async (userId: string, preferredPetId: string | undefined, isLatest: () => boolean) => {
     const cachedPets = await readCachedPets(userId)
+    if (!isLatest()) return
     setPets(cachedPets)
     setActivePetId((currentPetId) => {
       if (preferredPetId && cachedPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
@@ -282,16 +289,25 @@ function App() {
     })
   }
 
+  /**
+   * A newer loadPets call always reflects server state at least as fresh as any older call's, so
+   * whichever call was issued *last* wins — regardless of which call's response actually lands
+   * last. Without this, e.g. the outbox-flush-on-reconnect reconciliation fetch could be overwritten
+   * by a slower-to-resolve fetch that a realtime "pets changed" event triggered just before it.
+   */
   async function loadPets(preferredPetId?: string) {
     const userId = session?.user?.id
     if (!userId) return
+
+    const requestId = ++petsRequestIdRef.current
+    const isLatest = () => requestId === petsRequestIdRef.current
 
     setIsPetsLoading(true)
     setPetError(null)
 
     if (!isOnline) {
-      await applyCachedPets(userId, preferredPetId)
-      setIsPetsLoading(false)
+      await applyCachedPets(userId, preferredPetId, isLatest)
+      if (isLatest()) setIsPetsLoading(false)
       return
     }
 
@@ -303,6 +319,7 @@ function App() {
       }
 
       const nextPets = await petsApi.list()
+      if (!isLatest()) return
       setPets(nextPets)
       await cachePets(userId, nextPets)
       setActivePetId((currentPetId) => {
@@ -314,40 +331,52 @@ function App() {
       const cachedPets = await readCachedPets(userId)
       if (cachedPets.length > 0) {
         console.warn("Lemmikkien haku epäonnistui, näytetään välimuistista:", err.message)
-        setPetError("Ei yhteyttä palvelimeen — näytetään viimeksi tallennetut tiedot.")
-        await applyCachedPets(userId, preferredPetId)
+        if (isLatest()) setPetError("Ei yhteyttä palvelimeen — näytetään viimeksi tallennetut tiedot.")
+        await applyCachedPets(userId, preferredPetId, isLatest)
       } else {
         console.error("Virhe lemmikkejä haettaessa:", err.message)
-        setPetError(describeApiError(err, "Lemmikkien haku epäonnistui."))
-        setPets([])
-        setActivePetId(null)
-        setEntries([])
+        if (isLatest()) {
+          setPetError(describeApiError(err, "Lemmikkien haku epäonnistui."))
+          setPets([])
+          setActivePetId(null)
+          setEntries([])
+        }
       }
     } finally {
-      setIsPetsLoading(false)
+      if (isLatest()) setIsPetsLoading(false)
     }
   }
 
+  /**
+   * Same "last issued wins" reasoning as loadPets above — fetchEntries can be triggered
+   * independently by the outbox-flush-on-reconnect effect, a realtime "entries changed" event, or
+   * a plain pet switch, and these can end up in flight together. shouldApplyResult still guards
+   * against this specific call's own effect having been cleaned up (e.g. the pet changed again);
+   * the requestId guard additionally covers a *different* call having superseded this one.
+   */
   async function fetchEntries(petId: string, shouldApplyResult: () => boolean = () => true) {
     const userId = session?.user?.id
     if (!userId) return
 
+    const requestId = ++entriesRequestIdRef.current
+    const isLatest = () => requestId === entriesRequestIdRef.current && shouldApplyResult()
+
     if (!isOnline) {
       const cachedEntries = await readCachedEntries(userId, petId)
-      if (shouldApplyResult()) setEntries(cachedEntries)
+      if (isLatest()) setEntries(cachedEntries)
       return
     }
 
     try {
       const nextEntries = await entriesApi.list(petId)
-      if (!shouldApplyResult()) return
+      if (!isLatest()) return
 
       setEntries(nextEntries)
       await cacheEntries(userId, petId, nextEntries)
     } catch (err: any) {
       console.error("Virhe tietoja haettaessa, näytetään välimuistista:", err.message)
       const cachedEntries = await readCachedEntries(userId, petId)
-      if (shouldApplyResult()) setEntries(cachedEntries)
+      if (isLatest()) setEntries(cachedEntries)
     }
   }
 

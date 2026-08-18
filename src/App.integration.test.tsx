@@ -2,10 +2,34 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
 import { entriesApi, foodGuideApi, petsApi, setUnauthorizedHandler } from "./apiClient"
+import * as realtimeClientMock from "./realtimeClient"
 import { mockPet } from "./test/createSupabaseMock"
 import { resetOfflineDbForTests } from "./offline/db"
 import { cachePets } from "./offline/cache"
 import type { DiaryEntry } from "./types"
+
+const emitRealtimeChange = (realtimeClientMock as unknown as {
+  __emitChange: (message: { table: string; petId: string }) => void
+}).__emitChange
+
+const baseEntry: DiaryEntry = {
+  id: "entry-base",
+  pet_id: mockPet.id,
+  date: "2026-01-02",
+  food: "Sirkkoja",
+  water: 0,
+  weight: 0,
+  length: 0,
+  mood: "Aktiivinen",
+  notes: "",
+  isShedding: false,
+  hasPooped: false,
+  calciumGiven: false,
+  vitaminGiven: false,
+  calciumD3Given: false,
+  is_brumating: false,
+  medicationGiven: false
+}
 
 // `mockClear()` in the global afterEach wipes call history but not custom
 // `mockResolvedValue` overrides, so capture the defaults here (before any test
@@ -176,6 +200,52 @@ describe("App offline sync", () => {
     })
 
     expect(screen.queryByText(/Salainen lemmikki/i)).not.toBeInTheDocument()
+  })
+})
+
+describe("App realtime + outbox interplay", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  afterEach(() => {
+    setNavigatorOnline(true)
+    if (defaultEntriesList) vi.mocked(entriesApi.list).mockImplementation(defaultEntriesList)
+  })
+
+  it("applies only the most recently triggered entries fetch, even if an older one resolves later", async () => {
+    await renderAuthenticatedApp()
+
+    const deferred: Array<{ resolve: (entries: DiaryEntry[]) => void }> = []
+    vi.mocked(entriesApi.list).mockImplementation(
+      () => new Promise((resolve) => { deferred.push({ resolve }) })
+    )
+
+    // Reconnecting re-triggers the outbox-flush effect, which calls fetchEntries once flushOutbox
+    // settles (the queue is empty here, but the reconciliation fetch still fires) — this is the
+    // "older" call.
+    act(() => setNavigatorOnline(false))
+    await waitFor(() => expect(screen.getByText(/offline-tila/i)).toBeInTheDocument())
+    act(() => setNavigatorOnline(true))
+    await waitFor(() => expect(deferred).toHaveLength(1))
+
+    // A realtime "entries changed" broadcast for the same pet arrives while that call is still
+    // pending — this triggers a second, independent fetchEntries call (the "newer" one).
+    act(() => emitRealtimeChange({ table: "entries", petId: mockPet.id }))
+    await waitFor(() => expect(deferred).toHaveLength(2))
+
+    const staleEntry: DiaryEntry = { ...baseEntry, id: "entry-stale", food: "Vanha data" }
+    const freshEntry: DiaryEntry = { ...baseEntry, id: "entry-fresh", food: "Tuore data" }
+
+    // Resolve the newer call first, then the older one — the opposite of request order.
+    act(() => deferred[1].resolve([freshEntry]))
+    await screen.findByText("Tuore data")
+
+    act(() => deferred[0].resolve([staleEntry]))
+    await waitFor(() => {
+      expect(screen.getByText("Tuore data")).toBeInTheDocument()
+    })
+    expect(screen.queryByText("Vanha data")).not.toBeInTheDocument()
   })
 })
 
