@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
+import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -60,6 +61,10 @@ export default defineConfig(() => {
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',
       css: true,
+      // The backend has its own vitest.config.ts (own env/db setup) run via
+      // `cd server && npm test` — the root suite must not pick up its test
+      // files too, since it lacks that setup.
+      exclude: [...configDefaults.exclude, 'server/**'],
     },
   }
 })
