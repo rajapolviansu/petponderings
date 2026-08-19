@@ -121,6 +121,11 @@ vaiheessa 5 nykyisten Supabase-kanavien tilalle.
 
 ## Docker
 
+> Koko sovellus (Postgres + backend + nginx/frontend) nousee kerralla juuren
+> `docker-compose.yml`-tiedostosta: `docker compose up --build`. Se hoitaa myös
+> migraatiot, volumet ja käynnistysjärjestyksen — ks. juuren `README.md`,
+> osio "Docker Compose stack". Alla oleva kuvaa image'n itsenäisen ajon.
+
 `server/Dockerfile` on monivaiheinen: build-vaihe ajaa `npm ci` + `npm run build`
 (tsc), ajovaihe asentaa vain tuotantoriippuvuudet (`npm ci --omit=dev`) ja
 kopioi valmiin `dist/`:n. Prosessi ajetaan `node`-käyttäjänä (uid 1000), ei
@@ -169,6 +174,10 @@ docker run --rm \
 
 `src/db/migrate.ts` lukee SQL-migraatiot polusta `./drizzle` suhteessa
 työhakemistoon, joten `drizzle/`-hakemisto kopioidaan image'en.
+
+Compose-pinossa tätä ei tarvitse tehdä käsin: `migrate`-palvelu ajaa saman
+komennon kertaluontoisesti ja `backend` käynnistyy vasta sen onnistuneen
+poistumisen jälkeen.
 
 ### Terveystarkistus
 

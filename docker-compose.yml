@@ -1,0 +1,131 @@
+# The whole app in one stack: Postgres + the Fastify backend (server/) + the
+# built frontend bundle served by nginx (root Dockerfile).
+#
+# This file is also the deployment artifact: production runs it as a single
+# Coolify "Docker Compose" resource, with the values below overridden from
+# Coolify's environment-variable UI. See "Docker Compose stack" in README.md
+# before renaming a service, a volume or a published port — Coolify tracks
+# services and volumes by these names.
+#
+# Local: `docker compose up --build`, then open http://localhost:8080
+
+name: pet-ponderings
+
+# Shared by `backend` and the one-shot `migrate` service — both parse the same
+# schema (server/src/env.ts), so a value missing here fails startup for both.
+# Values are quoted because env.ts reads COOKIE_SECURE / EXPOSE_PASSWORD_RESET_TOKEN
+# as the literal strings "true"/"false".
+x-backend-env: &backend-env
+  # `postgres` is the service name on the compose network, not localhost.
+  DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-pet_ponderings}
+  # Dev fallback only, and long enough to pass the >=16 char check in env.ts.
+  # Production MUST override this: the value signs every session cookie.
+  JWT_SECRET: ${JWT_SECRET:-local-dev-secret-not-for-production}
+  PORT: "3001"
+  # Production behind HTTPS: "true". Left false locally because the browser
+  # drops a Secure cookie served over plain http://localhost, i.e. login
+  # would appear to succeed and then every following request would be a 401.
+  COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+  # The frontend's own origin, and the only origin @fastify/cors accepts
+  # (server/src/app.ts). It must match FRONTEND_PORT below, and in production
+  # the public frontend URL — the env.ts default (http://localhost:5173)
+  # rejects every request coming from a deployed frontend.
+  CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:8080}"
+  # Matches the backend-uploads volume mount, i.e. the VOLUME the image
+  # declares (server/Dockerfile).
+  STORAGE_DIR: /app/uploads
+  # Never "true" in production: it returns a usable password-reset token to
+  # anyone who can name a registered email address.
+  EXPOSE_PASSWORD_RESET_TOKEN: "${EXPOSE_PASSWORD_RESET_TOKEN:-false}"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-pet_ponderings}
+    volumes:
+      # Named volume, so the database survives `docker compose down` and a
+      # Coolify redeploy. Only `down -v` discards it.
+      - postgres-data:/var/lib/postgresql/data
+    # `migrate` and `backend` both wait on this. A Postgres container reports
+    # "running" long before it accepts connections, and the backend exits on a
+    # failed connection instead of retrying (server/src/index.ts).
+    # pg_isready needs -U/-d explicitly, otherwise it probes a "root" role.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-pet_ponderings}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    # No published port on purpose: 5432 is usually taken by the local Postgres
+    # used for `npm run dev` and the server tests. Reach this one from inside:
+    #   docker compose exec postgres psql -U postgres -d pet_ponderings
+    expose:
+      - "5432"
+
+  # One-shot job: applies the Drizzle SQL migrations from server/drizzle and
+  # exits 0. Without it a fresh postgres-data volume has no tables, so the very
+  # first login fails on a missing "users" relation. Reuses the backend image
+  # (identical build context -> cache hit, not a second compile) because
+  # dist/db/migrate-cli.js runs without tsx, which is a devDependency.
+  migrate:
+    build: ./server
+    image: pet-ponderings-server:local
+    # A completed job must not be restarted into a loop.
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *backend-env
+    command: ["node", "dist/db/migrate-cli.js"]
+
+  backend:
+    build: ./server
+    image: pet-ponderings-server:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment: *backend-env
+    volumes:
+      # Entry images are written to disk, not to Postgres
+      # (server/src/lib/imageStorage.ts). Without this volume every uploaded
+      # image is lost on redeploy.
+      - backend-uploads:/app/uploads
+    ports:
+      # The browser calls this directly, so it has to be reachable from the
+      # host. Change it and VITE_API_URL below has to change with it.
+      - "${BACKEND_PORT:-3001}:3001"
+    # HEALTHCHECK comes from the image (GET /health), which is what nginx's
+    # depends_on condition below waits for.
+
+  nginx:
+    build:
+      context: .
+      args:
+        # Build arg, not `environment`: Vite inlines import.meta.env.VITE_API_URL
+        # into the bundle at build time (src/apiClient.ts), so a runtime value
+        # cannot reach the finished JavaScript. It is also the URL the *browser*
+        # resolves, so it must be the backend's publicly reachable origin —
+        # never the `backend` compose service name.
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3001}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Must match the host part of CORS_ORIGIN above.
+      - "${FRONTEND_PORT:-8080}:80"
+
+volumes:
+  postgres-data:
+  backend-uploads:

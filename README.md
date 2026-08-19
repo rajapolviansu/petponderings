@@ -127,6 +127,11 @@ The app is fully self-hosted: the only backing service you need is **our own
 backend (`server/`)**, backed by a local Postgres. Supabase is no longer used
 anywhere in the running app (see [Moving away from Supabase](#-moving-away-from-supabase)).
 
+The steps below run the frontend on Vite's dev server with hot reload, which is
+what you want while developing. If you only need the whole app running — no
+local Node or Postgres install — use the compose stack instead:
+`docker compose up --build` (see [Docker Compose stack](#-docker-compose-stack)).
+
 ### 1) Start our own backend
 
 See [`server/README.md`](server/README.md) for detailed instructions and the
@@ -344,26 +349,113 @@ and the backend's usage instructions and endpoint list in
 
 ---
 
-## 🐳 Docker release
+## 🐳 Docker Compose stack
+
+[`docker-compose.yml`](docker-compose.yml) runs the whole app — Postgres, the
+Fastify backend and the nginx-served frontend bundle:
 
 ```bash
-docker build \
-  --build-arg VITE_API_URL=https://api.example.com \
-  -t pet-ponderings .
+docker compose up --build      # then open http://localhost:8080
 ```
 
-This `Dockerfile` builds the frontend only. The backend has its own multi-stage
-`server/Dockerfile` (see `server/README.md`, section "Docker") — build it from
-the `server/` directory, and remember to mount a volume on `/app/uploads`, or
-every uploaded entry image is lost on redeploy. Tying the two together with
-Postgres in a single `docker-compose.yml` is still open in phase 6 of the
-migration.
+From a clean state this is all you need: the `migrate` service applies the
+Drizzle migrations before the backend starts, so the first login works against
+an empty database.
 
-`VITE_API_URL` is baked into the build, so it must be given as a build argument —
-a runtime environment variable no longer affects the finished bundle. The
-`Dockerfile` still declares `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` build
-args left over from the migration; they're unused by the app and can be
+| Service    | Built from        | Local address           |
+| ---------- | ----------------- | ----------------------- |
+| `postgres` | `postgres:16-alpine` | not published (see below) |
+| `migrate`  | `server/`         | one-shot, exits 0       |
+| `backend`  | `server/Dockerfile` | <http://localhost:3001> |
+| `nginx`    | root `Dockerfile` | <http://localhost:8080> |
+
+`migrate` reuses the backend image (same build context, so it's a cache hit, not
+a second compile) and runs `dist/db/migrate-cli.js`. `Exited (0)` is its normal
+end state — `backend` starts only once it has succeeded, and only once
+`postgres` reports healthy, because the backend exits rather than retrying if it
+connects to a database that isn't accepting connections yet.
+
+Postgres deliberately has no published port: 5432 is normally taken by the local
+Postgres used for `npm run dev` and the server tests. Reach the container's one
+directly:
+
+```bash
+docker compose exec postgres psql -U postgres -d pet_ponderings
+```
+
+### Persistence
+
+Two named volumes, `postgres-data` and `backend-uploads` (the backend's
+`STORAGE_DIR`). Both survive `docker compose down` and a redeploy; only
+`docker compose down -v` discards them. Entry images live on disk, not in
+Postgres, so without `backend-uploads` every uploaded image is lost on
+redeploy.
+
+### `VITE_API_URL` is a build argument, not an environment variable
+
+Vite inlines `import.meta.env.VITE_API_URL` into the bundle at build time
+([src/apiClient.ts](src/apiClient.ts#L18)), so setting it at runtime has no
+effect on the finished JavaScript — the compose file passes it under
+`build.args`. It is also the URL the **browser** resolves, so it must be the
+backend's publicly reachable origin, never the `backend` service name.
+
+Building the frontend image on its own works the same way:
+
+```bash
+docker build --build-arg VITE_API_URL=https://api.example.com -t pet-ponderings .
+```
+
+The root `Dockerfile` still declares `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`
+build args left over from the migration; they're unused by the app and can be
 omitted.
+
+### Production values that differ from the local defaults
+
+The compose defaults are development values. Every one of these must be
+overridden in production:
+
+| Variable        | Local default            | Production                                                                 |
+| --------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `JWT_SECRET`    | `local-dev-secret-…`     | **A long random secret.** It signs every session cookie.                    |
+| `POSTGRES_PASSWORD` | `postgres`           | A generated password.                                                       |
+| `COOKIE_SECURE` | `false`                  | `true` behind HTTPS. Left false locally because a browser drops a `Secure` cookie served over plain `http://localhost` — login appears to succeed and every following request is a 401. |
+| `CORS_ORIGIN`   | `http://localhost:8080`  | The frontend's public origin, e.g. `https://pets.busydays.fi`. This is the only origin `@fastify/cors` accepts; the `env.ts` default (`http://localhost:5173`) rejects every request from a deployed frontend. |
+| `VITE_API_URL`  | `http://localhost:3001`  | The backend's public origin, e.g. `https://api.busydays.fi`.                |
+| `EXPOSE_PASSWORD_RESET_TOKEN` | `false`    | `false`, always. `true` hands a usable password-reset token to anyone who can name a registered email address. |
+
+`CORS_ORIGIN` and `VITE_API_URL` have to agree with the ports: if you change
+`FRONTEND_PORT` or `BACKEND_PORT`, change these with them.
+
+Because the session cookie is `SameSite=Lax`, the frontend and backend origins
+must stay on the same registrable domain in production (`pets.busydays.fi` +
+`api.busydays.fi` is fine; two unrelated domains are not — the browser would not
+send the cookie).
+
+### Deployment target: Coolify consumes this file
+
+**This compose file is the deployment artifact, not local-only documentation.**
+Production runs it as a **single Coolify "Docker Compose" resource** pointed at
+this repository, rather than as three separate Coolify resources. One definition
+means the stack that gets deployed is the stack that was tested locally —
+service names, volumes, healthchecks and startup order included.
+
+What that implies when working on Coolify:
+
+- **Environment variables are set in Coolify's UI**, not committed. Every
+  variable in the table above is interpolated into the compose file
+  (`${JWT_SECRET:-…}` etc.), so a value set in Coolify overrides the dev
+  default. Set `VITE_API_URL` there too: interpolation happens before the build,
+  so the value reaches `build.args` and gets baked into the bundle.
+- **Domains** attach to `nginx` and `backend`. Both need a public URL, since the
+  browser calls the backend directly.
+- **Volumes are tracked by name.** Renaming `postgres-data` or
+  `backend-uploads` in this file orphans the live data; treat those names as
+  fixed.
+- **`migrate` exits after every deploy.** Coolify shows it as an exited
+  container. That is correct, not a failed deploy — `restart: "no"` keeps it
+  from looping.
+- **Changing this file changes production.** Test with
+  `docker compose up --build` from a clean state before merging.
 
 ---
 
