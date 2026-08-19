@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import FoodGuide from "./FoodGuide"
 import { foodGuideApi } from "../apiClient"
-import { mockPet, mockSession } from "../test/createSupabaseMock"
+import { mockPet, mockSession } from "../test/createApiClientMock"
 
 describe("FoodGuide", () => {
   it("saves guide text for the selected pet with pet_id", async () => {

@@ -208,9 +208,29 @@ the order below (5.2–5.5 depend on issue 5.1):
     image picker stays disabled while offline; see `OFFLINE_SUPPORT.md`'s
     "no image blobs in IndexedDB" note. This is a larger, separate scope
     decision and hasn't been started.
-- [ ] [#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) —
+- [x] [#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) —
   Phase 5.6: Update tests/mocks and remove `@supabase/supabase-js`
-  from `package.json`
+  from `package.json`. Notes:
+  - `src/supabaseClient.ts` and the `@supabase/supabase-js` dependency are
+    gone; `mockPet`/`mockSession` moved from the deleted
+    `src/test/createSupabaseMock.ts` into `src/test/createApiClientMock.ts`,
+    and the now-pointless `src/test/supabaseClient.mock.ts` (there is no
+    `supabaseClient` left to mock) was deleted along with its
+    `vi.mock(...)` import in `src/test/setup.ts`.
+  - `VITE_SUPABASE_*`/`SUPABASE_*` typings dropped from `src/vite-env.d.ts`;
+    no code references those env vars any more (`.env.example` itself is
+    left for the phase 6 cleanup, as planned).
+  - The root `npm test` (vitest) was silently picking up `server/test/*`
+    without the backend's own `server/vitest.config.ts` env/DB setup,
+    failing 8 suites unrelated to this change; added a `server/**` test
+    exclude in `vite.config.ts` so `npm test` covers the frontend only,
+    same as `cd server && npm test` already covers the backend.
+  - `vite.config.ts`'s PWA `workbox.runtimeCaching` rules for the old
+    `/rest/v1/`/`/storage/v1/object/` Supabase paths (see
+    `docs/OFFLINE_SUPPORT.md`) were left untouched — they've matched
+    nothing since the phase 5.2/5.3 API migration, but replacing them
+    with equivalent caching for the new API paths is a behavior change
+    beyond this issue's scope.
 
 ### Phase 6 — Deploy and run migrations ⏳ Not started
 - [ ] `docker-compose.yml`: `postgres` + `backend` (new Fastify service) +
