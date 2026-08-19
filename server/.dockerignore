@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.*
+test
+uploads
+*.tsbuildinfo
+.gitignore
+README.md

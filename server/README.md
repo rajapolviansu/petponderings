@@ -119,6 +119,63 @@ REST-kutsulla saatuaan viestin). Toteutus: `server/src/realtime/rooms.ts`
 Frontendin kytkeminen tähän (reconnect/backoff mukaan lukien) tehdään
 vaiheessa 5 nykyisten Supabase-kanavien tilalle.
 
+## Docker
+
+`server/Dockerfile` on monivaiheinen: build-vaihe ajaa `npm ci` + `npm run build`
+(tsc), ajovaihe asentaa vain tuotantoriippuvuudet (`npm ci --omit=dev`) ja
+kopioi valmiin `dist/`:n. Prosessi ajetaan `node`-käyttäjänä (uid 1000), ei
+roottina.
+
+```bash
+cd server
+docker build -t pet-ponderings-server .
+docker run -d --name pet-ponderings-server \
+  -p 3001:3001 \
+  -v pet-ponderings-uploads:/app/uploads \
+  -e DATABASE_URL=postgres://postgres:postgres@postgres:5432/pet_ponderings \
+  -e JWT_SECRET=<vähintään-16-merkkiä> \
+  -e CORS_ORIGIN=https://pets.busydays.fi \
+  -e COOKIE_SECURE=true \
+  pet-ponderings-server
+```
+
+### Portti
+
+`EXPOSE 3001` vastaa `src/env.ts`:n `PORT`-oletusta. `PORT` toimii myös
+ajonaikaisena ylikirjoituksena — myös image'n `HEALTHCHECK` seuraa sitä.
+`HOST`-muuttujaa ei ole eikä tarvita: `src/index.ts` kuuntelee jo `0.0.0.0`:aa.
+
+### Kuvien levytila (`STORAGE_DIR`)
+
+Merkintöjen kuvat kirjoitetaan levylle (`src/lib/imageStorage.ts`), eivät
+tietokantaan. Image asettaa `STORAGE_DIR=/app/uploads` ja julistaa sen
+`VOLUME`:ksi, **mutta se on silti muistettava mountata** — ilman pysyvää
+volumea jokainen käyttäjän lataama kuva katoaa joka uudelleenjulkaisussa.
+Nimetty volume (yllä) tai bind mount käy; bind mountin täytyy olla uid 1000:n
+kirjoitettavissa, muuten kuvien tallennus epäonnistuu.
+
+### Migraatiot
+
+`npm run db:migrate` käyttää `tsx`:ää, joka on devDependency eikä siksi ole
+mukana ajovaiheen image'ssa. `tsc` kääntää myös migraatio-CLI:n, joten
+tuotannossa migraatiot ajetaan samasta image'sta ilman `tsx`:ää:
+
+```bash
+docker run --rm \
+  -e DATABASE_URL=postgres://... \
+  -e JWT_SECRET=<sama-kuin-palvelimella> \
+  pet-ponderings-server npm run db:migrate:prod
+```
+
+`src/db/migrate.ts` lukee SQL-migraatiot polusta `./drizzle` suhteessa
+työhakemistoon, joten `drizzle/`-hakemisto kopioidaan image'en.
+
+### Terveystarkistus
+
+`HEALTHCHECK` kutsuu `GET /health`:iä 30 s välein (10 s käynnistysaika) ja
+vaatii vastaukseksi `{"status":"ok"}`. Tilan näkee komennolla
+`docker inspect --format '{{.State.Health.Status}}' pet-ponderings-server`.
+
 ## Testit
 
 ```bash
