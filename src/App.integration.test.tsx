@@ -2,10 +2,35 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
 import { entriesApi, foodGuideApi, petsApi, setUnauthorizedHandler } from "./apiClient"
+import * as realtimeClientMock from "./realtimeClient"
 import { mockPet } from "./test/createSupabaseMock"
 import { resetOfflineDbForTests } from "./offline/db"
 import { cachePets } from "./offline/cache"
+import * as offlineCacheModule from "./offline/cache"
 import type { DiaryEntry } from "./types"
+
+const emitRealtimeChange = (realtimeClientMock as unknown as {
+  __emitChange: (message: { table: string; petId: string }) => void
+}).__emitChange
+
+const baseEntry: DiaryEntry = {
+  id: "entry-base",
+  pet_id: mockPet.id,
+  date: "2026-01-02",
+  food: "Sirkkoja",
+  water: 0,
+  weight: 0,
+  length: 0,
+  mood: "Aktiivinen",
+  notes: "",
+  isShedding: false,
+  hasPooped: false,
+  calciumGiven: false,
+  vitaminGiven: false,
+  calciumD3Given: false,
+  is_brumating: false,
+  medicationGiven: false
+}
 
 // `mockClear()` in the global afterEach wipes call history but not custom
 // `mockResolvedValue` overrides, so capture the defaults here (before any test
@@ -176,6 +201,147 @@ describe("App offline sync", () => {
     })
 
     expect(screen.queryByText(/Salainen lemmikki/i)).not.toBeInTheDocument()
+  })
+})
+
+describe("App realtime + outbox interplay", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  afterEach(() => {
+    setNavigatorOnline(true)
+    if (defaultEntriesList) vi.mocked(entriesApi.list).mockImplementation(defaultEntriesList)
+  })
+
+  it("applies only the most recently triggered entries fetch, even if an older one resolves later", async () => {
+    await renderAuthenticatedApp()
+
+    const deferred: Array<{ resolve: (entries: DiaryEntry[]) => void }> = []
+    vi.mocked(entriesApi.list).mockImplementation(
+      () => new Promise((resolve) => { deferred.push({ resolve }) })
+    )
+
+    // Reconnecting re-triggers the outbox-flush effect, which calls fetchEntries once flushOutbox
+    // settles (the queue is empty here, but the reconciliation fetch still fires) — this is the
+    // "older" call.
+    act(() => setNavigatorOnline(false))
+    await waitFor(() => expect(screen.getByText(/offline-tila/i)).toBeInTheDocument())
+    act(() => setNavigatorOnline(true))
+    await waitFor(() => expect(deferred).toHaveLength(1))
+
+    // A realtime "entries changed" broadcast for the same pet arrives while that call is still
+    // pending — this triggers a second, independent fetchEntries call (the "newer" one).
+    act(() => emitRealtimeChange({ table: "entries", petId: mockPet.id }))
+    await waitFor(() => expect(deferred).toHaveLength(2))
+
+    const staleEntry: DiaryEntry = { ...baseEntry, id: "entry-stale", food: "Vanha data" }
+    const freshEntry: DiaryEntry = { ...baseEntry, id: "entry-fresh", food: "Tuore data" }
+
+    // Resolve the newer call first, then the older one — the opposite of request order.
+    act(() => deferred[1].resolve([freshEntry]))
+    await screen.findByText("Tuore data")
+
+    act(() => deferred[0].resolve([staleEntry]))
+    await waitFor(() => {
+      expect(screen.getByText("Tuore data")).toBeInTheDocument()
+    })
+    expect(screen.queryByText("Vanha data")).not.toBeInTheDocument()
+  })
+
+  it("applies only the most recently triggered pets fetch, even if an older one is still caching when a newer one finishes", async () => {
+    await renderAuthenticatedApp()
+
+    const secondPet = { ...mockPet, id: "pet-second", name: "Toinen lemmikki" }
+
+    let resolveOlderCache: () => void = () => {}
+    let olderCachePromise: Promise<void> = Promise.resolve()
+    const cachePetsSpy = vi.spyOn(offlineCacheModule, "cachePets").mockImplementationOnce(() => {
+      olderCachePromise = new Promise((resolve) => { resolveOlderCache = () => resolve() })
+      return olderCachePromise
+    })
+
+    vi.mocked(petsApi.list)
+      .mockResolvedValueOnce([mockPet])
+      .mockResolvedValueOnce([secondPet])
+
+    try {
+      // Reconnecting re-triggers the outbox-flush effect's loadPets call — the "older" one. Its
+      // petsApi.list() resolves right away, but its cachePets() write is now stuck mid-flight.
+      act(() => setNavigatorOnline(false))
+      await waitFor(() => expect(screen.getByText(/offline-tila/i)).toBeInTheDocument())
+      act(() => setNavigatorOnline(true))
+      await waitFor(() => expect(cachePetsSpy).toHaveBeenCalledTimes(1))
+
+      // A realtime "pets changed" broadcast for the same pet arrives while that call is still
+      // stuck in cachePets — this triggers a second, independent loadPets call (the "newer" one),
+      // which runs all the way through (including its own cachePets) before the older call's
+      // cachePets resolves.
+      act(() => emitRealtimeChange({ table: "pets", petId: mockPet.id }))
+      await screen.findByRole("heading", { level: 1, name: secondPet.name })
+
+      // Only now does the older call's cachePets resolve, letting it reach the point where it
+      // would otherwise reselect the active pet from its now-stale pet list. Awaiting the same
+      // promise object App.tsx's own `await cachePets(...)` is suspended on guarantees its
+      // continuation (the isLatest recheck and, on a regression, the stale setActivePetId) runs
+      // before this awaits resolves too, since App.tsx attached its `.then` first.
+      await act(async () => {
+        resolveOlderCache()
+        await olderCachePromise
+      })
+
+      expect(screen.getByRole("heading", { level: 1, name: secondPet.name })).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { level: 1, name: mockPet.name })).not.toBeInTheDocument()
+    } finally {
+      cachePetsSpy.mockRestore()
+    }
+  })
+
+  it("keeps freshly fetched pets applied even if the local cache write for them fails", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    const renamedPet = { ...mockPet, name: "Uusi nimi" }
+    vi.mocked(petsApi.list).mockResolvedValueOnce([renamedPet])
+    const cachePetsSpy = vi
+      .spyOn(offlineCacheModule, "cachePets")
+      .mockRejectedValueOnce(new Error("quota exceeded"))
+
+    try {
+      // A realtime "pets changed" broadcast triggers loadPets; the fetch succeeds but the
+      // subsequent local cache write fails — that shouldn't roll the UI back to older cached
+      // pets or show the "no connection" error, since the server data is right there.
+      act(() => emitRealtimeChange({ table: "pets", petId: mockPet.id }))
+      await screen.findByRole("heading", { level: 1, name: renamedPet.name })
+
+      await user.click(screen.getByRole("button", { name: /lemmikit/i }))
+      expect(screen.queryByText(/ei yhteyttä palvelimeen/i)).not.toBeInTheDocument()
+    } finally {
+      cachePetsSpy.mockRestore()
+    }
+  })
+
+  it("keeps freshly fetched entries applied even if the local cache write for them fails", async () => {
+    await renderAuthenticatedApp()
+
+    const freshEntry: DiaryEntry = { ...baseEntry, id: "entry-fresh-cache-fail", food: "Uusi ruoka" }
+    vi.mocked(entriesApi.list).mockResolvedValueOnce([freshEntry])
+    const cacheEntriesSpy = vi
+      .spyOn(offlineCacheModule, "cacheEntries")
+      .mockRejectedValueOnce(new Error("quota exceeded"))
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    try {
+      // Same reasoning as the pets case above, but for fetchEntries/cacheEntries — a cache
+      // write failure must not be treated as a fetch failure and roll entries back to whatever
+      // was cached before.
+      act(() => emitRealtimeChange({ table: "entries", petId: mockPet.id }))
+      await screen.findByText("Uusi ruoka")
+
+      expect(consoleErrorSpy).not.toHaveBeenCalled()
+    } finally {
+      cacheEntriesSpy.mockRestore()
+      consoleErrorSpy.mockRestore()
+    }
   })
 })
 
