@@ -11,7 +11,7 @@
 In the app you can:
 
 - create an account with an email and password, or sign in with an existing account
-- reset a forgotten password (email delivery is not yet implemented in our own backend, see [Moving away from Supabase](#-moving-away-from-supabase-in-progress))
+- reset a forgotten password (email delivery is not yet implemented in our own backend, see [Moving away from Supabase](#-moving-away-from-supabase))
 - select or create a pet behind the **LEMMIKIT** (Pets) button in the top-left corner
 - pick a species for the pet (lizard, cat, dog, parrot, snake, rat, hamster or other)
 - invite other caretakers of the same pet by email address for shared entries (the invitation activates once the invitee signs in with that same address)
@@ -113,8 +113,7 @@ The diagram shows the main path: sign in → select or create a pet (set the spe
 - React 18
 - TypeScript 5
 - Vite 5 (PWA support)
-- Own backend (`server/`) — Fastify 5 + Drizzle ORM + Postgres, JWT in an httpOnly cookie, bcrypt
-- Supabase (`@supabase/supabase-js`) — only realtime remains; auth, data and images have moved to our own backend
+- Own backend (`server/`) — Fastify 5 + Drizzle ORM + Postgres, JWT in an httpOnly cookie, bcrypt, WebSocket realtime
 - vite-plugin-pwa (Workbox) — PWA shell and offline support
 - idb (IndexedDB) — local cache and offline outbox
 - Vitest + Testing Library (unit and integration tests)
@@ -124,12 +123,9 @@ The diagram shows the main path: sign in → select or create a pet (set the spe
 
 ## 🚀 Local development
 
-The app currently needs **two** backing services:
-
-- **our own backend (`server/`)** — sign-in plus pets, entries and the food
-  guide. This is mandatory; without it you cannot sign in to the app.
-- **Supabase** — only image storage and realtime updates remain. These move to
-  our own backend in phases 5.3 and 5.4, after which Supabase is no longer needed.
+The app is fully self-hosted: the only backing service you need is **our own
+backend (`server/`)**, backed by a local Postgres. Supabase is no longer used
+anywhere in the running app (see [Moving away from Supabase](#-moving-away-from-supabase)).
 
 ### 1) Start our own backend
 
@@ -153,8 +149,6 @@ npm run dev            # http://localhost:3001
 
 ### 2) Start the frontend
 
-#### Option A: Hosted Supabase
-
 ##### 1) Install dependencies
 
 ```bash
@@ -165,22 +159,14 @@ npm install
 
 ```env
 VITE_API_URL=http://localhost:3001
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
 ```
 
 `VITE_API_URL` points at our own backend; without it the login form is
-disabled.
+disabled. (`.env.example` still lists unused `VITE_SUPABASE_*` variables left
+over from the migration — see [Moving away from Supabase](#-moving-away-from-supabase);
+they can be ignored.)
 
-##### 3) Run the Supabase migrations
-
-```bash
-supabase db push
-```
-
-Or run the SQL files in the `supabase/migrations/` directory in the Supabase SQL Editor.
-
-##### 4) Start the dev server
+##### 3) Start the dev server
 
 ```bash
 npm run dev
@@ -190,66 +176,12 @@ The app is available at `http://localhost:5173` (or the port Vite reports) —
 see the note above about the address having to match the backend's
 `CORS_ORIGIN` setting.
 
-#### Option B: Local Supabase (Docker)
-
-You need Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
-
-##### 1) Install dependencies
-
-```bash
-npm install
-```
-
-##### 2) Install the Supabase CLI globally
-
-```bash
-npm install -g supabase
-```
-
-##### 3) Start Docker Desktop
-
-Make sure Docker Desktop is running before you continue.
-
-##### 4) Start the local Supabase stack
-
-```bash
-supabase start
-```
-
-API: `http://127.0.0.1:54321` · Studio: `http://127.0.0.1:54323` · DB: port `54322`
-
-`supabase start` runs the migrations and the `supabase/seed.sql` file automatically.
-
-##### 5) Create `.env` with the local keys
-
-```env
-VITE_API_URL=http://localhost:3001
-VITE_SUPABASE_URL=http://127.0.0.1:54321
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
-```
-
-The local keys are deterministic. Check them with `supabase status` if needed. Restart `npm run dev` after changing `.env` (Vite reads environment variables only at startup).
-
-##### 6) Start the dev server
-
-```bash
-npm run dev -- --port 5173
-```
-
-Open `http://localhost:5173`, or set the backend's `CORS_ORIGIN` to match the
-address you use.
-
 ### A user account locally
 
-Sign-in now goes through our own backend, so create an account from the app's
-login screen ("Ei vielä tiliä? Rekisteröidy" / "No account yet? Sign up"). The
-account is stored in the backend's own `users` table.
-
-The test user in `supabase/seed.sql` (`tester@petponderings.test`) is created in
-Supabase's `auth.users` table and **can no longer be used to sign in** — our own
-backend does not use that table. The Supabase database can still be reset with
-`supabase db reset`, and the backend-side tables with `npm run db:migrate` in
-the `server/` directory.
+Create an account from the app's login screen ("Ei vielä tiliä? Rekisteröidy" /
+"No account yet? Sign up"). The account is stored in the backend's own `users`
+table (local Postgres). Reset it with `npm run db:migrate` in the `server/`
+directory (see [`server/README.md`](server/README.md)).
 
 ---
 
@@ -352,9 +284,9 @@ create table public.entries (
 npm test
 ```
 
-The frontend tests use a mocked API client (`src/test/createApiClientMock.ts`);
-the Supabase mock (`src/test/createSupabaseMock.ts`) is only needed for images
-and realtime. Neither requires a running backend.
+The frontend tests use a mocked API client (`src/test/createApiClientMock.ts`)
+and a mocked realtime client (`src/test/createRealtimeClientMock.ts`) — neither
+requires a running backend.
 
 The backend tests are run separately and require a local Postgres:
 
@@ -364,10 +296,11 @@ cd server && npm test
 
 ---
 
-## 🔄 Moving away from Supabase (in progress)
+## 🔄 Moving away from Supabase
 
-The project is migrating from Supabase to our own Node.js backend. See the full
-plan in [`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md).
+The project has migrated from Supabase to our own Node.js backend; only the
+deploy step remains. See the full plan in
+[`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md).
 
 Our own backend (`server/`) is Fastify + TypeScript + Drizzle ORM + Postgres,
 with a JWT in an httpOnly cookie and bcrypt-hashed passwords.
@@ -377,19 +310,22 @@ with a JWT in an httpOnly cookie and bcrypt-hashed passwords.
 | 1 | Backend skeleton, DB connection, auth | ✅ Done |
 | 2 | Entries/pets/food_guide CRUD + permission checks | ✅ Done |
 | 3 | Image storage (Storage replacement) | ✅ Done |
-| 4 | Realtime (WebSocket) | 🔄 Backend done, frontend in progress |
+| 4 | Realtime (WebSocket) | ✅ Done |
 | 5.1 | Frontend auth calls to our own API | ✅ Done |
 | 5.2 | Frontend data calls to our own API | ✅ Done |
 | 5.3 | Frontend image upload/fetch to our own API | ✅ Done |
-| 5.4–5.6 | Realtime, the rest of offline sync, removing Supabase | ⏳ In progress |
+| 5.4 | Frontend realtime to the backend WebSocket | ✅ Done |
+| 5.5 | Offline sync for image mutations | ⏳ Not started |
+| 5.6 | Remove `@supabase/supabase-js` and Supabase test mocks | ✅ Done |
 | 6 | Deploy and migrations | ⏳ Not started |
 
-So the frontend already uses our own backend for signing in and for fetching and
-saving pets, entries, images and the food guide. Supabase is only still needed
-for realtime updates (phase 5.4), which is why `@supabase/supabase-js` remains
-a dependency.
+The frontend now uses our own backend exclusively for signing in and for
+fetching and saving pets, entries, images, the food guide and realtime
+updates. `@supabase/supabase-js` has been removed from `package.json`; the
+`supabase/` directory only remains as the historical source of the database
+schema (see [Database](#-database) below).
 
-Two known gaps during the migration:
+Two known gaps remain:
 
 - **Email delivery is not yet implemented** in our own backend. A pet invitation
   therefore does not send an email — the invitee sees the pet by signing in with
@@ -397,8 +333,9 @@ Two known gaps during the migration:
   pending membership to the account. For the same reason, password reset only
   works if you obtain the token some other way (`EXPOSE_PASSWORD_RESET_TOKEN` is
   intended for development and tests only).
-- **Realtime still relies on Supabase**, so a fully working development
-  environment needs that backing service until phase 5.4 lands.
+- **Offline image mutations are still disabled** (phase 5.5): the image picker
+  stays disabled while offline, since queuing image uploads/deletes in the
+  outbox hasn't been implemented yet.
 
 See the exact per-phase status in
 [`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md)
@@ -412,8 +349,6 @@ and the backend's usage instructions and endpoint list in
 ```bash
 docker build \
   --build-arg VITE_API_URL=https://api.example.com \
-  --build-arg VITE_SUPABASE_URL=https://xxx.supabase.co \
-  --build-arg VITE_SUPABASE_ANON_KEY=your_anon_key \
   -t pet-ponderings .
 ```
 
@@ -423,7 +358,10 @@ its own runtime environment together with Postgres; the full
 of the migration.
 
 `VITE_API_URL` is baked into the build, so it must be given as a build argument —
-a runtime environment variable no longer affects the finished bundle.
+a runtime environment variable no longer affects the finished bundle. The
+`Dockerfile` still declares `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` build
+args left over from the migration; they're unused by the app and can be
+omitted.
 
 ---
 
