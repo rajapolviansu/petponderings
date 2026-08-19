@@ -352,10 +352,12 @@ docker build \
   -t pet-ponderings .
 ```
 
-This `Dockerfile` builds the frontend only. Our own backend (`server/`) needs
-its own runtime environment together with Postgres; the full
-`docker-compose.yml` setup (postgres + backend + nginx) will be built in phase 6
-of the migration.
+This `Dockerfile` builds the frontend only. The backend has its own multi-stage
+`server/Dockerfile` (see `server/README.md`, section "Docker") — build it from
+the `server/` directory, and remember to mount a volume on `/app/uploads`, or
+every uploaded entry image is lost on redeploy. Tying the two together with
+Postgres in a single `docker-compose.yml` is still open in phase 6 of the
+migration.
 
 `VITE_API_URL` is baked into the build, so it must be given as a build argument —
 a runtime environment variable no longer affects the finished bundle. The
