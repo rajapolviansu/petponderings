@@ -6,6 +6,7 @@ import * as realtimeClientMock from "./realtimeClient"
 import { mockPet } from "./test/createSupabaseMock"
 import { resetOfflineDbForTests } from "./offline/db"
 import { cachePets } from "./offline/cache"
+import * as offlineCacheModule from "./offline/cache"
 import type { DiaryEntry } from "./types"
 
 const emitRealtimeChange = (realtimeClientMock as unknown as {
@@ -246,6 +247,54 @@ describe("App realtime + outbox interplay", () => {
       expect(screen.getByText("Tuore data")).toBeInTheDocument()
     })
     expect(screen.queryByText("Vanha data")).not.toBeInTheDocument()
+  })
+
+  it("applies only the most recently triggered pets fetch, even if an older one is still caching when a newer one finishes", async () => {
+    await renderAuthenticatedApp()
+
+    const secondPet = { ...mockPet, id: "pet-second", name: "Toinen lemmikki" }
+
+    let resolveOlderCache: () => void = () => {}
+    let olderCachePromise: Promise<void> = Promise.resolve()
+    const cachePetsSpy = vi.spyOn(offlineCacheModule, "cachePets").mockImplementationOnce(() => {
+      olderCachePromise = new Promise((resolve) => { resolveOlderCache = () => resolve() })
+      return olderCachePromise
+    })
+
+    vi.mocked(petsApi.list)
+      .mockResolvedValueOnce([mockPet])
+      .mockResolvedValueOnce([secondPet])
+
+    try {
+      // Reconnecting re-triggers the outbox-flush effect's loadPets call — the "older" one. Its
+      // petsApi.list() resolves right away, but its cachePets() write is now stuck mid-flight.
+      act(() => setNavigatorOnline(false))
+      await waitFor(() => expect(screen.getByText(/offline-tila/i)).toBeInTheDocument())
+      act(() => setNavigatorOnline(true))
+      await waitFor(() => expect(cachePetsSpy).toHaveBeenCalledTimes(1))
+
+      // A realtime "pets changed" broadcast for the same pet arrives while that call is still
+      // stuck in cachePets — this triggers a second, independent loadPets call (the "newer" one),
+      // which runs all the way through (including its own cachePets) before the older call's
+      // cachePets resolves.
+      act(() => emitRealtimeChange({ table: "pets", petId: mockPet.id }))
+      await screen.findByRole("heading", { level: 1, name: secondPet.name })
+
+      // Only now does the older call's cachePets resolve, letting it reach the point where it
+      // would otherwise reselect the active pet from its now-stale pet list. Awaiting the same
+      // promise object App.tsx's own `await cachePets(...)` is suspended on guarantees its
+      // continuation (the isLatest recheck and, on a regression, the stale setActivePetId) runs
+      // before this awaits resolves too, since App.tsx attached its `.then` first.
+      await act(async () => {
+        resolveOlderCache()
+        await olderCachePromise
+      })
+
+      expect(screen.getByRole("heading", { level: 1, name: secondPet.name })).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { level: 1, name: mockPet.name })).not.toBeInTheDocument()
+    } finally {
+      cachePetsSpy.mockRestore()
+    }
   })
 })
 

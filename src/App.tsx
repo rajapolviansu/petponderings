@@ -322,6 +322,7 @@ function App() {
       if (!isLatest()) return
       setPets(nextPets)
       await cachePets(userId, nextPets)
+      if (!isLatest()) return
       setActivePetId((currentPetId) => {
         if (preferredPetId && nextPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
         if (currentPetId && nextPets.some((pet) => pet.id === currentPetId)) return currentPetId
