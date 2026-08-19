@@ -296,6 +296,53 @@ describe("App realtime + outbox interplay", () => {
       cachePetsSpy.mockRestore()
     }
   })
+
+  it("keeps freshly fetched pets applied even if the local cache write for them fails", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    const renamedPet = { ...mockPet, name: "Uusi nimi" }
+    vi.mocked(petsApi.list).mockResolvedValueOnce([renamedPet])
+    const cachePetsSpy = vi
+      .spyOn(offlineCacheModule, "cachePets")
+      .mockRejectedValueOnce(new Error("quota exceeded"))
+
+    try {
+      // A realtime "pets changed" broadcast triggers loadPets; the fetch succeeds but the
+      // subsequent local cache write fails — that shouldn't roll the UI back to older cached
+      // pets or show the "no connection" error, since the server data is right there.
+      act(() => emitRealtimeChange({ table: "pets", petId: mockPet.id }))
+      await screen.findByRole("heading", { level: 1, name: renamedPet.name })
+
+      await user.click(screen.getByRole("button", { name: /lemmikit/i }))
+      expect(screen.queryByText(/ei yhteyttä palvelimeen/i)).not.toBeInTheDocument()
+    } finally {
+      cachePetsSpy.mockRestore()
+    }
+  })
+
+  it("keeps freshly fetched entries applied even if the local cache write for them fails", async () => {
+    await renderAuthenticatedApp()
+
+    const freshEntry: DiaryEntry = { ...baseEntry, id: "entry-fresh-cache-fail", food: "Uusi ruoka" }
+    vi.mocked(entriesApi.list).mockResolvedValueOnce([freshEntry])
+    const cacheEntriesSpy = vi
+      .spyOn(offlineCacheModule, "cacheEntries")
+      .mockRejectedValueOnce(new Error("quota exceeded"))
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    try {
+      // Same reasoning as the pets case above, but for fetchEntries/cacheEntries — a cache
+      // write failure must not be treated as a fetch failure and roll entries back to whatever
+      // was cached before.
+      act(() => emitRealtimeChange({ table: "entries", petId: mockPet.id }))
+      await screen.findByText("Uusi ruoka")
+
+      expect(consoleErrorSpy).not.toHaveBeenCalled()
+    } finally {
+      cacheEntriesSpy.mockRestore()
+      consoleErrorSpy.mockRestore()
+    }
+  })
 })
 
 describe("App species care flag filter", () => {

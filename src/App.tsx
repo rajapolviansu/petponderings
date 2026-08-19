@@ -321,7 +321,11 @@ function App() {
       const nextPets = await petsApi.list()
       if (!isLatest()) return
       setPets(nextPets)
-      await cachePets(userId, nextPets)
+      try {
+        await cachePets(userId, nextPets)
+      } catch (cacheErr: any) {
+        console.warn("Lemmikkien tallennus välimuistiin epäonnistui:", cacheErr.message)
+      }
       if (!isLatest()) return
       setActivePetId((currentPetId) => {
         if (preferredPetId && nextPets.some((pet) => pet.id === preferredPetId)) return preferredPetId
@@ -373,7 +377,11 @@ function App() {
       if (!isLatest()) return
 
       setEntries(nextEntries)
-      await cacheEntries(userId, petId, nextEntries)
+      try {
+        await cacheEntries(userId, petId, nextEntries)
+      } catch (cacheErr: any) {
+        console.warn("Merkintöjen tallennus välimuistiin epäonnistui:", cacheErr.message)
+      }
     } catch (err: any) {
       console.error("Virhe tietoja haettaessa, näytetään välimuistista:", err.message)
       const cachedEntries = await readCachedEntries(userId, petId)
