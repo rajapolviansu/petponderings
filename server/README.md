@@ -1,135 +1,138 @@
-# pet-ponderings backend (Vaihe 1-4)
+# pet-ponderings backend (phases 1-4)
 
-Fastify + TypeScript + Drizzle ORM -backend, joka tulee korvaamaan Supabasen.
-Ks. `docs/SUPABASE_MIGRATION_PLAN.md`. Backend ei ole vielä kytketty
-frontendiin (vaihe 5) — se on testattavissa suoraan HTTP-kutsuilla.
+Fastify + TypeScript + Drizzle ORM backend that will replace Supabase.
+See `docs/SUPABASE_MIGRATION_PLAN.md`. The backend is not yet wired to the
+frontend (phase 5) — it can be tested directly with HTTP calls.
 
-## Kehitys
+## Development
 
 ```bash
 cd server
-cp .env.example .env   # täytä DATABASE_URL ja JWT_SECRET
+cp .env.example .env   # fill in DATABASE_URL and JWT_SECRET
 npm install
-npm run db:migrate     # ajaa Drizzle-migraatiot kohdetietokantaan
-npm run dev             # käynnistää palvelimen osoitteeseen http://localhost:3001
+npm run db:migrate     # runs the Drizzle migrations against the target database
+npm run dev             # starts the server at http://localhost:3001
 ```
 
-## Endpointit
+## Endpoints
 
-- `GET /health` — terveystarkistus
+- `GET /health` — health check
 - `POST /auth/register` — `{ email, password }`
 - `POST /auth/login` — `{ email, password }`
 - `POST /auth/logout`
-- `POST /auth/reset-password` — `{ email }` aloittaa resetin, `{ token, password }`
-  vaihtaa salasanan
-- `GET /auth/session` — palauttaa kirjautuneen käyttäjän evästeen perusteella
-  (`{ user: null }` jos ei kirjautunut)
-- `GET /auth/me` — kuten `/auth/session`, mutta vaatii kirjautumisen (401 jos ei)
+- `POST /auth/reset-password` — `{ email }` starts the reset, `{ token, password }`
+  changes the password
+- `GET /auth/session` — returns the logged-in user based on the cookie
+  (`{ user: null }` if not logged in)
+- `GET /auth/me` — like `/auth/session`, but requires a login (401 if absent)
 
-Kirjautuminen tallennetaan JWT:nä httpOnly-evästeeseen (`pp_session`).
+The login is stored as a JWT in an httpOnly cookie (`pp_session`).
 
-### Lemmikit, jäsenyydet, merkinnät ja ruokaopas (vaihe 2)
+### Pets, memberships, entries and the food guide (phase 2)
 
-Kaikki alla olevat reitit vaativat kirjautumisen. Lemmikkikohtaiset reitit
-tarkistavat lisäksi kutsujan jäsenyyden/roolin per pyyntö (`src/plugins/petAuth.ts`,
-`src/lib/petAccess.ts`) — tämä korvaa Supabasen RLS-käytännöt sovellustasolla.
-Roolit ovat `owner`, `editor` ja `viewer`; `owner`/`editor` saavat muokata,
-kaikki jäsenet saavat lukea, ja vain `owner` hallitsee jäsenyyksiä.
+Every route below requires a login. Pet-specific routes additionally check the
+caller's membership/role on each request (`src/plugins/petAuth.ts`,
+`src/lib/petAccess.ts`) — this replaces Supabase's RLS policies at the
+application level. The roles are `owner`, `editor` and `viewer`; `owner`/`editor`
+may edit, all members may read, and only an `owner` manages memberships.
 
-- `GET /pets` — kutsujan hyväksytyt lemmikit
-- `POST /pets` — `{ name, species, memberEmails? }`, luo lemmikin, tekee
-  kutsujasta hyväksytyn omistajan ja lisää `memberEmails`-osoitteet odottavina
-  (`owner`-roolin) kutsuina — vastaa nykyistä `create_pet_with_memberships`-RPC:tä
-- `GET /pets/:petId` — 404 jos kutsuja ei ole jäsen
-- `PATCH /pets/:petId` — `{ name?, species? }`, vain `owner`
-- `DELETE /pets/:petId` — vain `owner`
-- `POST /pet-memberships/claim` — liittää odottavat sähköposti-kutsut kutsujan
-  tiliin, jos kutsujan oma sähköposti täsmää — vastaa
-  `claim_pet_memberships_for_current_user`-RPC:tä; frontendin kannattaa
-  kutsua tätä kirjautumisen/lemmikkien haun yhteydessä
-- `GET /pets/:petId/members` — jäsenlista
-- `POST /pets/:petId/members` — `{ email, role? }` (oletus `viewer`), vain
-  `owner`; 409 jos kyseinen sähköposti on jo jäsen
-- `PATCH /pets/:petId/members/:memberId` — `{ role }`, vain `owner`; 409 jos
-  muutos jättäisi lemmikin ilman yhtään hyväksyttyä omistajaa
-- `DELETE /pets/:petId/members/:memberId` — vain `owner`, sama 409-suoja
-- `GET /pets/:petId/entries` — merkinnät päivämäärän mukaan (uusin ensin)
-- `POST /pets/:petId/entries` — vaatii `owner`/`editor`-roolin
+- `GET /pets` — the caller's accepted pets
+- `POST /pets` — `{ name, species, memberEmails? }`, creates the pet, makes the
+  caller an accepted owner and adds the `memberEmails` addresses as pending
+  invitations (with the `owner` role) — equivalent to the current
+  `create_pet_with_memberships` RPC
+- `GET /pets/:petId` — 404 if the caller is not a member
+- `PATCH /pets/:petId` — `{ name?, species? }`, `owner` only
+- `DELETE /pets/:petId` — `owner` only
+- `POST /pet-memberships/claim` — attaches pending email invitations to the
+  caller's account when the caller's own email matches — equivalent to the
+  `claim_pet_memberships_for_current_user` RPC; the frontend should call this
+  on login / when fetching pets
+- `GET /pets/:petId/members` — the member list
+- `POST /pets/:petId/members` — `{ email, role? }` (defaults to `viewer`),
+  `owner` only; 409 if that email is already a member
+- `PATCH /pets/:petId/members/:memberId` — `{ role }`, `owner` only; 409 if the
+  change would leave the pet without a single accepted owner
+- `DELETE /pets/:petId/members/:memberId` — `owner` only, same 409 guard
+- `GET /pets/:petId/entries` — entries by date (newest first)
+- `POST /pets/:petId/entries` — requires the `owner`/`editor` role
 - `GET /pets/:petId/entries/:entryId`
-- `PATCH /pets/:petId/entries/:entryId` — vaatii `owner`/`editor`-roolin
-- `DELETE /pets/:petId/entries/:entryId` — vaatii `owner`/`editor`-roolin
-- `GET /pets/:petId/food-guide` — `{ foodGuide: null }` jos ei vielä tallennettu
-- `PUT /pets/:petId/food-guide` — `{ content, foodLists }` (upsert), vaatii
-  `owner`/`editor`-roolin
+- `PATCH /pets/:petId/entries/:entryId` — requires the `owner`/`editor` role
+- `DELETE /pets/:petId/entries/:entryId` — requires the `owner`/`editor` role
+- `GET /pets/:petId/food-guide` — `{ foodGuide: null }` if nothing is stored yet
+- `PUT /pets/:petId/food-guide` — `{ content, foodLists }` (upsert), requires the
+  `owner`/`editor` role
 
-### Merkinnän kuvat (vaihe 3)
+### Entry images (phase 3)
 
-Korvaa Supabase Storagen. Kuvat tallennetaan levylle `STORAGE_DIR`-hakemistoon
-(oletus `uploads/`, tuotannossa Docker-volume) poluilla
-`<petId>/<entryId>/<uuid>.<pääte>`. Sallitut tyypit ovat `image/jpeg`,
-`image/png`, `image/webp` ja `image/gif`, koko enintään 50MiB (sama raja kuin
-nykyisessä Supabase-oletuksessa) ja enintään 3 kuvaa per merkintä. Tyyppi
-päätellään ladatun tiedoston oikeista tavuista (magic bytes,
-`src/lib/imageStorage.ts#sniffImageMimeType`), ei asiakkaan ilmoittamasta
-Content-Typesta, joka on aina väärennettävissä.
+Replaces Supabase Storage. Images are written to disk under the `STORAGE_DIR`
+directory (default `uploads/`, a Docker volume in production) at the paths
+`<petId>/<entryId>/<uuid>.<extension>`. The allowed types are `image/jpeg`,
+`image/png`, `image/webp` and `image/gif`, the size limit is 50MiB (the same
+limit as the current Supabase default) and there is a maximum of 3 images per
+entry. The type is determined from the uploaded file's actual bytes (magic
+bytes, `src/lib/imageStorage.ts#sniffImageMimeType`), not from the
+client-declared Content-Type, which can always be forged.
 
 - `POST /pets/:petId/entries/:entryId/images` — `multipart/form-data`,
-  kenttä `file`; vaatii `owner`/`editor`-roolin. Palauttaa
-  `{ entry, path, url }`, jossa `url` on heti käytettävä signeerattu linkki.
-- `GET /pets/:petId/entries/:entryId/images/signed-url?path=...` — palauttaa
-  uuden `{ url }`:n olemassa olevalle, kyseiseen merkintään kuuluvalle
-  polulle (tunnin voimassaoloaika, ks. `src/lib/imageSigning.ts`); vastaa
-  frontendin `resolveStorageImageUrl.ts`:n `createSignedUrl`-kutsua
-- `DELETE /pets/:petId/entries/:entryId/images` — `{ path }`, vaatii
-  `owner`/`editor`-roolin; poistaa tiedoston levyltä ja polun
-  `imagePaths`-listalta
-- `GET /storage/image?path=&expires=&signature=` — julkinen (ei
-  kirjautumista) allekirjoitettujen linkkien tarjoilureitti; HMAC lasketaan
-  `JWT_SECRET`:llä, linkki vanhenee automaattisesti
+  field `file`; requires the `owner`/`editor` role. Returns
+  `{ entry, path, url }`, where `url` is an immediately usable signed link.
+- `GET /pets/:petId/entries/:entryId/images/signed-url?path=...` — returns a
+  fresh `{ url }` for an existing path belonging to that entry (valid for one
+  hour, see `src/lib/imageSigning.ts`); equivalent to the frontend's
+  `createSignedUrl` call in `resolveStorageImageUrl.ts`
+- `DELETE /pets/:petId/entries/:entryId/images` — `{ path }`, requires the
+  `owner`/`editor` role; deletes the file from disk and the path from the
+  `imagePaths` list
+- `GET /storage/image?path=&expires=&signature=` — the public (no login) serving
+  route for signed links; the HMAC is computed with `JWT_SECRET` and the link
+  expires automatically
 
-Reset-tokenia ei lokiteta eikä tallenneta selkokielisenä minnekään — vain sen
-bcrypt-hash päätyy tietokantaan. Sähköpostilähetys puuttuu vielä (vaihe 3+);
-paikallista kehitystä/testejä varten `EXPOSE_PASSWORD_RESET_TOKEN=true` saa
-`/auth/reset-password`-vastauksen kaikumaan tokenin takaisin pyynnön
-tekijälle. Pidä tämä pois päältä tuotannossa.
+The reset token is never logged or stored in plain text anywhere — only its
+bcrypt hash reaches the database. Email delivery is still missing (phase 3+);
+for local development and tests, `EXPOSE_PASSWORD_RESET_TOKEN=true` makes the
+`/auth/reset-password` response echo the token back to the caller. Keep this
+turned off in production.
 
-### Realtime (vaihe 4)
+### Realtime (phase 4)
 
-Korvaa Supabasen `postgres_changes`-kanavat. `GET /realtime` on
-WebSocket-endpoint (vaatii kirjautumisen samalla `pp_session`-evästeellä
-kuin muut reitit — kirjautumaton yhteys hylätään 401:llä jo
-handshake-vaiheessa). Yhteyden avauduttua asiakas liittyy/poistuu
-lemmikkikohtaisista huoneista viesteillä:
+Replaces Supabase's `postgres_changes` channels. `GET /realtime` is a WebSocket
+endpoint (it requires a login with the same `pp_session` cookie as the other
+routes — an unauthenticated connection is rejected with a 401 already at the
+handshake stage). Once the connection is open, the client joins and leaves
+per-pet rooms with these messages:
 
 ```json
 { "type": "join", "petId": "<uuid>" }
 { "type": "leave", "petId": "<uuid>" }
 ```
 
-`join` vastataan `{ "type": "joined", "petId": ... }`:lla jos kutsuja on
-kyseisen lemmikin jäsen, muuten `{ "type": "error", "message": ..., "petId": ... }`.
-Huoneen jäsenille lähetetään `{ "type": "change", "table": ..., "petId": ... }`
-aina kun kyseisen lemmikin `entries`, `pets`, `pet_members` tai `food_guide`
--rivit muuttuvat (ei sisällä itse dataa, samaan tapaan kuin nykyiset
-Supabase-realtime-kuuntelijat — asiakas hakee tuoreen datan tavallisella
-REST-kutsulla saatuaan viestin). Toteutus: `server/src/realtime/rooms.ts`
-(huonerekisteri ja broadcast) ja `server/src/realtime/websocket.ts`
-(yhteyden autentikointi ja liittymisprotokolla).
+A `join` is answered with `{ "type": "joined", "petId": ... }` if the caller is a
+member of that pet, otherwise with
+`{ "type": "error", "message": ..., "petId": ... }`.
+Room members are sent `{ "type": "change", "table": ..., "petId": ... }`
+whenever that pet's `entries`, `pets`, `pet_members` or `food_guide` rows change
+(it does not include the data itself, the same way the current Supabase realtime
+listeners work — after receiving the message the client fetches fresh data with
+an ordinary REST call). Implementation: `server/src/realtime/rooms.ts` (the room
+registry and broadcast) and `server/src/realtime/websocket.ts` (connection
+authentication and the join protocol).
 
-Frontendin kytkeminen tähän (reconnect/backoff mukaan lukien) tehdään
-vaiheessa 5 nykyisten Supabase-kanavien tilalle.
+Wiring the frontend to this (including reconnect/backoff) happens in phase 5, in
+place of the current Supabase channels.
 
 ## Docker
 
-> Koko sovellus (Postgres + backend + nginx/frontend) nousee kerralla juuren
-> `docker-compose.yml`-tiedostosta: `docker compose up --build`. Se hoitaa myös
-> migraatiot, volumet ja käynnistysjärjestyksen — ks. juuren `README.md`,
-> osio "Docker Compose stack". Alla oleva kuvaa image'n itsenäisen ajon.
+> The whole application (Postgres + backend + nginx/frontend) comes up at once
+> from the root `docker-compose.yml`: `docker compose up --build`. That also
+> handles migrations, volumes and startup order — see the root `README.md`,
+> section "Docker Compose stack". The following describes running the image on
+> its own.
 
-`server/Dockerfile` on monivaiheinen: build-vaihe ajaa `npm ci` + `npm run build`
-(tsc), ajovaihe asentaa vain tuotantoriippuvuudet (`npm ci --omit=dev`) ja
-kopioi valmiin `dist/`:n. Prosessi ajetaan `node`-käyttäjänä (uid 1000), ei
-roottina.
+`server/Dockerfile` is multi-stage: the build stage runs `npm ci` +
+`npm run build` (tsc), and the runtime stage installs production dependencies
+only (`npm ci --omit=dev`) and copies the finished `dist/`. The process runs as
+the `node` user (uid 1000), not as root.
 
 ```bash
 cd server
@@ -138,67 +141,67 @@ docker run -d --name pet-ponderings-server \
   -p 3001:3001 \
   -v pet-ponderings-uploads:/app/uploads \
   -e DATABASE_URL=postgres://postgres:postgres@postgres:5432/pet_ponderings \
-  -e JWT_SECRET=<vähintään-16-merkkiä> \
+  -e JWT_SECRET=<at-least-16-characters> \
   -e CORS_ORIGIN=https://pets.busydays.fi \
   -e COOKIE_SECURE=true \
   pet-ponderings-server
 ```
 
-### Portti
+### Port
 
-`EXPOSE 3001` vastaa `src/env.ts`:n `PORT`-oletusta. `PORT` toimii myös
-ajonaikaisena ylikirjoituksena — myös image'n `HEALTHCHECK` seuraa sitä.
-`HOST`-muuttujaa ei ole eikä tarvita: `src/index.ts` kuuntelee jo `0.0.0.0`:aa.
+`EXPOSE 3001` matches the `PORT` default in `src/env.ts`. `PORT` also works as a
+runtime override — the image's `HEALTHCHECK` follows it too. There is no `HOST`
+variable and none is needed: `src/index.ts` already listens on `0.0.0.0`.
 
-### Kuvien levytila (`STORAGE_DIR`)
+### Image storage on disk (`STORAGE_DIR`)
 
-Merkintöjen kuvat kirjoitetaan levylle (`src/lib/imageStorage.ts`), eivät
-tietokantaan. Image asettaa `STORAGE_DIR=/app/uploads` ja julistaa sen
-`VOLUME`:ksi, **mutta se on silti muistettava mountata** — ilman pysyvää
-volumea jokainen käyttäjän lataama kuva katoaa joka uudelleenjulkaisussa.
-Nimetty volume (yllä) tai bind mount käy; bind mountin täytyy olla uid 1000:n
-kirjoitettavissa, muuten kuvien tallennus epäonnistuu.
+Entry images are written to disk (`src/lib/imageStorage.ts`), not to the
+database. The image sets `STORAGE_DIR=/app/uploads` and declares it as a
+`VOLUME`, **but you still have to remember to mount it** — without a persistent
+volume every user-uploaded image is lost on each redeploy. A named volume (as
+above) or a bind mount will do; a bind mount has to be writable by uid 1000, or
+saving images fails.
 
-### Migraatiot
+### Migrations
 
-`npm run db:migrate` käyttää `tsx`:ää, joka on devDependency eikä siksi ole
-mukana ajovaiheen image'ssa. `tsc` kääntää myös migraatio-CLI:n, joten
-tuotannossa migraatiot ajetaan samasta image'sta ilman `tsx`:ää:
+`npm run db:migrate` uses `tsx`, which is a devDependency and therefore not
+included in the runtime image. `tsc` compiles the migration CLI as well, so in
+production the migrations are run from the same image without `tsx`:
 
 ```bash
 docker run --rm \
   -e DATABASE_URL=postgres://... \
-  -e JWT_SECRET=<sama-kuin-palvelimella> \
+  -e JWT_SECRET=<same-as-on-the-server> \
   pet-ponderings-server npm run db:migrate:prod
 ```
 
-`src/db/migrate.ts` lukee SQL-migraatiot polusta `./drizzle` suhteessa
-työhakemistoon, joten `drizzle/`-hakemisto kopioidaan image'en.
+`src/db/migrate.ts` reads the SQL migrations from `./drizzle` relative to the
+working directory, so the `drizzle/` directory is copied into the image.
 
-Compose-pinossa tätä ei tarvitse tehdä käsin: `migrate`-palvelu ajaa saman
-komennon kertaluontoisesti ja `backend` käynnistyy vasta sen onnistuneen
-poistumisen jälkeen.
+In the Compose stack you do not have to do this by hand: the `migrate` service
+runs the same command once, and `backend` only starts after it has exited
+successfully.
 
-### Terveystarkistus
+### Health check
 
-`HEALTHCHECK` kutsuu `GET /health`:iä 30 s välein (10 s käynnistysaika) ja
-vaatii vastaukseksi `{"status":"ok"}`. Tilan näkee komennolla
+The `HEALTHCHECK` calls `GET /health` every 30 s (with a 10 s start period) and
+requires `{"status":"ok"}` in response. Check the status with
 `docker inspect --format '{{.State.Health.Status}}' pet-ponderings-server`.
 
-## Testit
+## Tests
 
 ```bash
 npm test
 ```
 
-Testit ajavat Drizzle-migraatiot erilliseen `pet_ponderings_test`-tietokantaan
-(oletusarvo, ylikirjoitettavissa `TEST_DATABASE_URL`-muuttujalla) ja tyhjentävät
-taulut jokaisen testin jälkeen. Vaatii saman paikallisen Postgresin kuin
+The tests run the Drizzle migrations against a separate `pet_ponderings_test`
+database (the default, overridable with the `TEST_DATABASE_URL` variable) and
+truncate the tables after each test. Requires the same local Postgres as
 `db:migrate`.
 
-## Skeema
+## Schema
 
-`src/db/schema.ts` sisältää Drizzle-skeeman tauluille `users`, `pets`,
-`pet_members`, `entries` ja `food_guide`, johdettuna nykyisistä
-`supabase/migrations/*.sql`-tiedostoista. `users`-taulu korvaa Supabasen
-`auth.users`-taulun.
+`src/db/schema.ts` contains the Drizzle schema for the `users`, `pets`,
+`pet_members`, `entries` and `food_guide` tables, derived from the current
+`supabase/migrations/*.sql` files. The `users` table replaces Supabase's
+`auth.users` table.
