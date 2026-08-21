@@ -45,7 +45,7 @@ stay mostly unchanged — only the data layer changes.
 | 3 | Image storage (Storage replacement) | ✅ Done |
 | 4 | Realtime (WebSocket) | ✅ Done (frontend reconnect/backoff landed as part of phase 5.4) |
 | 5 | Move frontend to the in-house API | ⏳ Split into issues [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100)–[#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) |
-| 6 | Deploy and run migrations | ⏳ Not started |
+| 6 | Deploy and run migrations | ⏳ In progress — [#118](https://github.com/Rosakai-Labs/pet-ponderings/issues/118) (backend image) and [#119](https://github.com/Rosakai-Labs/pet-ponderings/issues/119) (`docker-compose.yml`) done |
 
 So the frontend still uses Supabase normally for now — `server/` has been
 built and tested alongside it, but isn't wired up yet.
@@ -232,12 +232,36 @@ the order below (5.2–5.5 depend on issue 5.1):
     with equivalent caching for the new API paths is a behavior change
     beyond this issue's scope.
 
-### Phase 6 — Deploy and run migrations ⏳ Not started
-- [ ] `docker-compose.yml`: `postgres` + `backend` (new Fastify service) +
-  `nginx` (frontend, as now)
-- [ ] Run migrations at startup/in CI (Drizzle Kit migrate)
-- [ ] Update `Dockerfile`/`nginx.conf` as needed (e.g. reverse proxy
-  `/api` paths to the backend)
+### Phase 6 — Deploy and run migrations ⏳ In progress
+- [x] [#118](https://github.com/Rosakai-Labs/pet-ponderings/issues/118) —
+  Phase 6.1: Containerize the Fastify backend (`server/Dockerfile`)
+- [x] [#119](https://github.com/Rosakai-Labs/pet-ponderings/issues/119) —
+  Phase 6.2: `docker-compose.yml`: `postgres` + `backend` (new Fastify
+  service) + `nginx` (frontend, as now). Named volumes `postgres-data` and
+  `backend-uploads`, a Postgres healthcheck gating the backend, and
+  `VITE_API_URL` passed as a build argument. Notes:
+  - Drizzle migrations run as a one-shot `migrate` service that reuses the
+    backend image and must exit 0 before `backend` starts, which covers the
+    "run migrations at startup" item below. Without it a fresh
+    `postgres-data` volume has no tables and the first login fails.
+  - `nginx.conf` was **not** turned into an `/api` reverse proxy: the
+    frontend keeps calling the backend directly at `VITE_API_URL`, so both
+    services need a public origin and `CORS_ORIGIN` must name the frontend's
+    origin. The session cookie is `SameSite=Lax`, so the two origins have to
+    share a registrable domain.
+  - Deployment target decided and written down in README.md ("Deployment
+    target: Coolify consumes this file"): production runs this compose file
+    as a **single Coolify Docker Compose resource**, not as three separate
+    Coolify resources, so the deployed stack is the stack tested locally.
+  - Verified end to end from a clean state (`down -v`, then
+    `up --build`): migrations applied, register + login + authenticated
+    write succeed with the correct `Access-Control-Allow-Origin`, an image
+    upload lands on the volume, and both the database rows and the uploaded
+    file survive a `down`/`up` cycle.
+- [x] Run migrations at startup/in CI (Drizzle Kit migrate) — the `migrate`
+  service in `docker-compose.yml` (see 6.2)
+- [ ] Update `Dockerfile`/`nginx.conf` as needed — deliberately left as is in
+  6.2; revisit only if the frontend and backend have to share one origin
 - [ ] Update `.env.example` with the new variables (`DATABASE_URL`,
   `JWT_SECRET`, storage path/S3 credentials); remove the old
   `VITE_SUPABASE_*` ones

@@ -6,3 +6,12 @@ dist
 .env.*
 *.md
 .DS_Store
+
+# Frontend build context only (the root Dockerfile does `COPY . .`). The backend
+# builds from ./server with its own .dockerignore, and nothing under src/ imports
+# from server/ — vite.config.ts even excludes server/** — so shipping it here
+# only makes the context bigger. The bare `node_modules` above matches the root
+# one only; server/node_modules needs the recursive pattern.
+server
+**/node_modules
+supabase

@@ -230,6 +230,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       ...current,
       food: "",
       water: 0,
+      weight: 0,
+      length: 0,
       notes: "",
       hasPooped: false,
       isShedding: false,
