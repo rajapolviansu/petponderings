@@ -182,6 +182,22 @@ In the Compose stack you do not have to do this by hand: the `migrate` service
 runs the same command once, and `backend` only starts after it has exited
 successfully.
 
+**Concurrency.** `runMigrations` takes a Postgres advisory lock before applying
+anything, so two runners started together (two replicas, or a retried deploy
+overlapping the previous one) can never migrate at the same time. Drizzle reads
+the last applied migration outside its own transaction and takes no lock itself,
+so without this both runners decide the same migration still needs applying and
+the loser fails on whatever isn't idempotent. Runners that lose the race wait
+(up to 5 minutes, then fail with a clear message) and then find nothing to do.
+The lock is session-scoped: a killed runner releases it when its connection
+drops, so there is never a stale lock to clear by hand.
+
+**Failures.** A failed migration prints `Migration failed: ...` and exits `1`.
+In Compose that fails the `migrate` service, `backend`'s
+`service_completed_successfully` condition is never met, and `docker compose up`
+itself exits non-zero — so a deploy stops instead of bringing a backend up
+against a half-migrated schema.
+
 ### Health check
 
 The `HEALTHCHECK` calls `GET /health` every 30 s (with a 10 s start period) and

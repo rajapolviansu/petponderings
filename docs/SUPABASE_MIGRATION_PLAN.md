@@ -45,7 +45,7 @@ stay mostly unchanged — only the data layer changes.
 | 3 | Image storage (Storage replacement) | ✅ Done |
 | 4 | Realtime (WebSocket) | ✅ Done (frontend reconnect/backoff landed as part of phase 5.4) |
 | 5 | Move frontend to the in-house API | ⏳ Split into issues [#100](https://github.com/Rosakai-Labs/pet-ponderings/issues/100)–[#105](https://github.com/Rosakai-Labs/pet-ponderings/issues/105) |
-| 6 | Deploy and run migrations | ⏳ In progress — [#118](https://github.com/Rosakai-Labs/pet-ponderings/issues/118) (backend image) and [#119](https://github.com/Rosakai-Labs/pet-ponderings/issues/119) (`docker-compose.yml`) done |
+| 6 | Deploy and run migrations | ⏳ In progress — [#118](https://github.com/Rosakai-Labs/pet-ponderings/issues/118) (backend image), [#119](https://github.com/Rosakai-Labs/pet-ponderings/issues/119) (`docker-compose.yml`) and [#120](https://github.com/Rosakai-Labs/pet-ponderings/issues/120) (migrations on deploy) done |
 
 So the frontend still uses Supabase normally for now — `server/` has been
 built and tested alongside it, but isn't wired up yet.
@@ -241,8 +241,8 @@ the order below (5.2–5.5 depend on issue 5.1):
   `backend-uploads`, a Postgres healthcheck gating the backend, and
   `VITE_API_URL` passed as a build argument. Notes:
   - Drizzle migrations run as a one-shot `migrate` service that reuses the
-    backend image and must exit 0 before `backend` starts, which covers the
-    "run migrations at startup" item below. Without it a fresh
+    backend image and must exit 0 before `backend` starts, which is the
+    mechanism 6.3 below builds on. Without it a fresh
     `postgres-data` volume has no tables and the first login fails.
   - `nginx.conf` was **not** turned into an `/api` reverse proxy: the
     frontend keeps calling the backend directly at `VITE_API_URL`, so both
@@ -258,8 +258,45 @@ the order below (5.2–5.5 depend on issue 5.1):
     write succeed with the correct `Access-Control-Allow-Origin`, an image
     upload lands on the volume, and both the database rows and the uploaded
     file survive a `down`/`up` cycle.
-- [x] Run migrations at startup/in CI (Drizzle Kit migrate) — the `migrate`
-  service in `docker-compose.yml` (see 6.2)
+- [x] [#120](https://github.com/Rosakai-Labs/pet-ponderings/issues/120) —
+  Phase 6.3: Run migrations at startup/in CI (Drizzle Kit migrate). The
+  mechanism landed with 6.2 as the one-shot `migrate` service; this issue
+  settled the remaining decisions and hardened the two unsafe paths. Notes:
+  - **Where they run**: a deploy step, not the backend's entrypoint. The
+    `migrate` service applies them once per deploy regardless of replica count,
+    and a schema change is complete before any code depending on it serves
+    traffic. An entrypoint would re-run them per replica and couple every
+    restart to a database write.
+  - **tsx**: solved in 6.1 by compiling the CLI — `tsc` emits
+    `dist/db/migrate-cli.js`, run with plain `node`, so `tsx` stays a
+    devDependency and out of the `--omit=dev` runtime image
+    (`npm run db:migrate:prod` wraps the same command).
+  - **`drizzle/` in the image**: `COPY drizzle ./drizzle` in
+    `server/Dockerfile`; `runMigrations` reads `migrationsFolder: "./drizzle"`
+    relative to the `/app` WORKDIR.
+  - **Concurrency**: `runMigrations` now takes a Postgres advisory lock
+    (`pg_try_advisory_lock`) before migrating. Drizzle reads the last applied
+    migration *outside* its transaction and takes no lock of its own, so
+    concurrent runners all conclude the same migration still needs applying.
+    Verified: four concurrent runs against an empty database on the old code
+    left three failed (`CREATE SCHEMA`/`CREATE TABLE` races on
+    `drizzle.__drizzle_migrations`); with the lock all four exit 0, one applies
+    and three wait then no-op, and exactly two `__drizzle_migrations` rows
+    exist. Losers wait up to 5 minutes, then fail with a message naming the
+    lock rather than hanging the deploy forever. The lock is session-scoped, so
+    a killed runner releases it on disconnect.
+  - **Failure**: `migrate-cli.ts` catches, prints `Migration failed: …` and
+    exits 1 instead of relying on an unhandled top-level-await rejection, and
+    `runMigrations` closes its connection in a `finally`. Verified that
+    `backend` then stays in `created` (never `running`) and `docker compose up`
+    exits 1 — a half-migrated schema never gets served.
+  - **Verified** against an empty database (both `0000_many_cable.sql` and
+    `0001_sudden_albert_cleary.sql` apply; all five tables plus the `food_lists`
+    column and the two partial unique indexes present) and against an
+    up-to-date one (clean no-op, still two migration rows, existing rows kept
+    across a `down`/`up`). Full stack from `down -v`: migrate exits 0, backend
+    healthy, register + login succeed. `server` suite: 70 tests pass — its
+    `globalSetup` calls the same `runMigrations`.
 - [ ] Update `Dockerfile`/`nginx.conf` as needed — deliberately left as is in
   6.2; revisit only if the frontend and backend have to share one origin
 - [ ] Update `.env.example` with the new variables (`DATABASE_URL`,
