@@ -1,8 +1,11 @@
 # pet-ponderings backend (phases 1-4)
 
-Fastify + TypeScript + Drizzle ORM backend that will replace Supabase.
-See `docs/SUPABASE_MIGRATION_PLAN.md`. The backend is not yet wired to the
-frontend (phase 5) — it can be tested directly with HTTP calls.
+Fastify + TypeScript + Drizzle ORM backend that replaces Supabase.
+See `docs/SUPABASE_MIGRATION_PLAN.md`. The frontend talks to this backend
+already: REST through `src/apiClient.ts` and realtime through
+`src/realtimeClient.ts` (phase 5; only offline sync, 5.5, is still open).
+`@supabase/supabase-js` is gone from the frontend. The endpoints can of course
+still be exercised directly with HTTP calls when developing or debugging.
 
 ## Development
 
@@ -46,8 +49,8 @@ may edit, all members may read, and only an `owner` manages memberships.
 - `DELETE /pets/:petId` — `owner` only
 - `POST /pet-memberships/claim` — attaches pending email invitations to the
   caller's account when the caller's own email matches — equivalent to the
-  `claim_pet_memberships_for_current_user` RPC; the frontend should call this
-  on login / when fetching pets
+  `claim_pet_memberships_for_current_user` RPC; the frontend calls this when
+  loading pets (`src/App.tsx`)
 - `GET /pets/:petId/members` — the member list
 - `POST /pets/:petId/members` — `{ email, role? }` (defaults to `viewer`),
   `owner` only; 409 if that email is already a member
@@ -79,8 +82,8 @@ client-declared Content-Type, which can always be forged.
   `{ entry, path, url }`, where `url` is an immediately usable signed link.
 - `GET /pets/:petId/entries/:entryId/images/signed-url?path=...` — returns a
   fresh `{ url }` for an existing path belonging to that entry (valid for one
-  hour, see `src/lib/imageSigning.ts`); equivalent to the frontend's
-  `createSignedUrl` call in `resolveStorageImageUrl.ts`
+  hour, see `src/lib/imageSigning.ts`); this is what the frontend's
+  `resolveStorageImageUrl.ts` calls, in place of Supabase's `createSignedUrl`
 - `DELETE /pets/:petId/entries/:entryId/images` — `{ path }`, requires the
   `owner`/`editor` role; deletes the file from disk and the path from the
   `imagePaths` list
@@ -112,14 +115,15 @@ member of that pet, otherwise with
 `{ "type": "error", "message": ..., "petId": ... }`.
 Room members are sent `{ "type": "change", "table": ..., "petId": ... }`
 whenever that pet's `entries`, `pets`, `pet_members` or `food_guide` rows change
-(it does not include the data itself, the same way the current Supabase realtime
-listeners work — after receiving the message the client fetches fresh data with
-an ordinary REST call). Implementation: `server/src/realtime/rooms.ts` (the room
+(it does not include the data itself — after receiving the message the client
+fetches fresh data with an ordinary REST call). Implementation: `server/src/realtime/rooms.ts` (the room
 registry and broadcast) and `server/src/realtime/websocket.ts` (connection
 authentication and the join protocol).
 
-Wiring the frontend to this (including reconnect/backoff) happens in phase 5, in
-place of the current Supabase channels.
+The frontend side of this is in place (phase 5.4): `src/realtimeClient.ts` holds
+one shared socket per tab with ref-counted per-pet rooms and reconnect/backoff
+(exponential with jitter, rejoining its rooms on reconnect), and components
+subscribe through the `src/hooks/useRealtimeChange.ts` hook.
 
 ## Docker
 
@@ -137,14 +141,59 @@ the `node` user (uid 1000), not as root.
 ```bash
 cd server
 docker build -t pet-ponderings-server .
+docker network create pet-ponderings-net          # once, unless the DB is external
+docker run -d --name pet-ponderings-db \
+  --network pet-ponderings-net \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=pet_ponderings \
+  postgres:16-alpine
 docker run -d --name pet-ponderings-server \
+  --network pet-ponderings-net \
   -p 3001:3001 \
   -v pet-ponderings-uploads:/app/uploads \
-  -e DATABASE_URL=postgres://postgres:postgres@postgres:5432/pet_ponderings \
+  -e DATABASE_URL=postgres://postgres:postgres@pet-ponderings-db:5432/pet_ponderings \
   -e JWT_SECRET=<at-least-16-characters> \
   -e CORS_ORIGIN=https://pets.busydays.fi \
   -e COOKIE_SECURE=true \
   pet-ponderings-server
+```
+
+A fresh database has no tables yet, so run the migrations before using the
+server — see "Migrations" below. The Compose stack does that for you; `docker
+run` does not.
+
+### Reaching the database (`DATABASE_URL`)
+
+The host in `DATABASE_URL` has to be resolvable **from inside the container**, and
+`docker run` gives you no name resolution for free: on the default bridge
+network a container cannot resolve any other container's name. Pick one:
+
+- **Its own network** (as above): create a user-defined network, put the database
+  and the backend on it, and use the *container* name as the host —
+  `postgres://...@pet-ponderings-db:5432/...`. Docker's embedded DNS resolves
+  container names only on user-defined networks, never on the default bridge.
+- **An external / managed database:** use its real DNS name or IP, e.g.
+  `postgres://user:pass@db.example.com:5432/pet_ponderings`. No `--network`
+  needed. A database on the Docker host itself is `host.docker.internal` on
+  Docker Desktop, and needs
+  `--add-host=host.docker.internal:host-gateway` on Linux.
+- **The Compose stack's Postgres:** join its network with
+  `--network pet-ponderings_default`, and only then does the host `postgres`
+  work — that is the Compose *service* name, and it exists only on that network.
+  Note that `docker-compose.yml` deliberately publishes no host port for
+  Postgres, so `localhost:5432` is not a way in.
+
+Getting this wrong is not a startup failure: `src/index.ts` connects lazily, so
+the container starts, `GET /health` returns `{"status":"ok"}` and the
+`HEALTHCHECK` reports *healthy* — and then the first request that touches the
+database returns a 500 with `getaddrinfo ENOTFOUND <host>` in the logs. Check
+with a real query, not with `/health`:
+
+```bash
+curl -X POST http://localhost:3001/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"smoke@example.com","password":"password123"}'
 ```
 
 ### Port
@@ -170,10 +219,16 @@ production the migrations are run from the same image without `tsx`:
 
 ```bash
 docker run --rm \
-  -e DATABASE_URL=postgres://... \
+  --network pet-ponderings-net \
+  -e DATABASE_URL=postgres://postgres:postgres@pet-ponderings-db:5432/pet_ponderings \
   -e JWT_SECRET=<same-as-on-the-server> \
   pet-ponderings-server npm run db:migrate:prod
 ```
+
+The same host rule as above applies — drop `--network` for an external database,
+or use `--network pet-ponderings_default` with the host `postgres` to migrate the
+Compose stack's database. Unlike the server, this command surfaces an unreachable
+host immediately: it prints `Migration failed: ...` and exits `1`.
 
 `src/db/migrate.ts` reads the SQL migrations from `./drizzle` relative to the
 working directory, so the `drizzle/` directory is copied into the image.

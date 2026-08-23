@@ -54,9 +54,8 @@ export default defineConfig(() => {
         }
       })
     ],
-    // Allow both VITE_* and SUPABASE_* (.env) — by default Vite only exposes VITE_ variables.
-    envPrefix: ['VITE_', 'SUPABASE_'],
-    test: {
+    // Allow VITE_* variables — by default Vite only exposes VITE_ variables.
+    envPrefix: 'VITE_',    test: {
       globals: true,
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',

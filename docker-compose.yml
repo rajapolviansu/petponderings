@@ -17,8 +17,7 @@ name: pet-ponderings
 # as the literal strings "true"/"false".
 x-backend-env: &backend-env
   # `postgres` is the service name on the compose network, not localhost.
-  DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-pet_ponderings}
-  # Dev fallback only, and long enough to pass the >=16 char check in env.ts.
+  DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-pet_ponderings}}  # Dev fallback only, and long enough to pass the >=16 char check in env.ts.
   # Production MUST override this: the value signs every session cookie.
   JWT_SECRET: ${JWT_SECRET:-local-dev-secret-not-for-production}
   PORT: "3001"
