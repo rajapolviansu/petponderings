@@ -71,6 +71,19 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
   const initialImagePathsRef = useRef(getEntryImagePaths(editingEntry || {}))
   const sessionUploadedPathsRef = useRef<string[]>([])
+  /**
+   * The pet the draft row and this session's uploads actually live under,
+   * captured when the row is written rather than read back at cleanup time.
+   *
+   * `petId` is a prop and can change while this form stays mounted — App.tsx
+   * renders it in the same position, so a reshuffle of the active pet (a
+   * co-owner revoking access to it, say) re-renders rather than remounts it.
+   * Neither the mount-time value nor the current one is reliably the right
+   * cleanup target: a draft created before such a switch belongs to the old
+   * pet, one created after it to the new. Only the value that was current when
+   * the row was created identifies it.
+   */
+  const draftPetIdRef = useRef(petId)
 
   const imagePaths = getEntryImagePaths(formData)
   const isUploadingImage = uploadingCount > 0
@@ -78,8 +91,9 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
   const cleanupSessionUploads = () => {
     const pendingPaths = [...sessionUploadedPathsRef.current]
+    const draftPetId = draftPetIdRef.current
     sessionUploadedPathsRef.current = []
-    return petId ? removeStorageImagePaths(petId, entryIdRef.current, pendingPaths) : Promise.resolve()
+    return draftPetId ? removeStorageImagePaths(draftPetId, entryIdRef.current, pendingPaths) : Promise.resolve()
   }
 
   useEffect(() => {
@@ -91,11 +105,14 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         // a photo leaves a near-empty phantom entry behind. entryExistsRef
         // is only ever left `true` here for an entry this form instance
         // never finished saving: a successful save always resets it via
-        // resetForNextEntry (see handleSubmit). Reads entryIdRef/petId fresh
-        // here (not via closure) so this still targets the right entry after
-        // such a reset regenerated the id.
-        if (!editingEntry && entryExistsRef.current && petId) {
-          void entriesApi.remove(petId, entryIdRef.current).catch(() => {})
+        // resetForNextEntry (see handleSubmit). Both ids come from refs, not
+        // from this effect's mount-time closure, so this still targets the
+        // right row after a reset regenerated the id — and after a `petId`
+        // prop change, which would otherwise aim the delete at a pet the
+        // draft was never created under (see draftPetIdRef).
+        const draftPetId = draftPetIdRef.current
+        if (!editingEntry && entryExistsRef.current && draftPetId) {
+          void entriesApi.remove(draftPetId, entryIdRef.current).catch(() => {})
         }
       })
     }
@@ -109,6 +126,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       ensureEntryPromiseRef.current = (async () => {
         if (!petId) throw new Error("Valitse lemmikki ennen kuvien lisäämistä.")
         await entriesApi.create(petId, { ...formData, id: entryIdRef.current } as DiaryEntry)
+        // Pin the pet the row was created under, for the cleanup paths.
+        draftPetIdRef.current = petId
         entryExistsRef.current = true
       })().catch((err) => {
         ensureEntryPromiseRef.current = null

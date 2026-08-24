@@ -185,8 +185,14 @@ see the note above about the address having to match the backend's
 
 Create an account from the app's login screen ("Ei vielä tiliä? Rekisteröidy" /
 "No account yet? Sign up"). The account is stored in the backend's own `users`
-table (local Postgres). Reset it with `npm run db:migrate` in the `server/`
-directory (see [`server/README.md`](server/README.md)).
+table (local Postgres).
+
+`npm run db:migrate` does **not** clear it: it only applies migrations that
+haven't run yet, and is a no-op against an up-to-date database. To start from a
+clean slate, drop the account row (`delete from users where email = '…'` —
+pets and entries cascade with it), or drop and recreate the database and run
+`npm run db:migrate` again. On the compose stack the equivalent is
+`docker compose down -v`, which discards the `postgres-data` volume.
 
 ---
 
@@ -322,7 +328,7 @@ with a JWT in an httpOnly cookie and bcrypt-hashed passwords.
 | 5.4 | Frontend realtime to the backend WebSocket | ✅ Done |
 | 5.5 | Offline sync for image mutations | ⏳ Not started |
 | 5.6 | Remove `@supabase/supabase-js` and Supabase test mocks | ✅ Done |
-| 6 | Deploy and migrations | ⏳ Not started |
+| 6 | Deploy and migrations | ⏳ In progress |
 
 The frontend now uses our own backend exclusively for signing in and for
 fetching and saving pets, entries, images, the food guide and realtime
@@ -374,6 +380,15 @@ a second compile) and runs `dist/db/migrate-cli.js`. `Exited (0)` is its normal
 end state — `backend` starts only once it has succeeded, and only once
 `postgres` reports healthy, because the backend exits rather than retrying if it
 connects to a database that isn't accepting connections yet.
+
+Migrations are a deploy step, not something the backend does on startup: it runs
+once per deploy no matter how many backend replicas there are, and a schema
+change is finished before any code that depends on it serves traffic. If the
+migration fails, `migrate` exits `1`, `backend` never starts, and `docker
+compose up` itself exits non-zero, so the deploy fails loudly rather than
+serving from a half-migrated schema. Should more than one runner ever start at
+once anyway, an advisory lock serializes them — see "Migrations" in
+[`server/README.md`](server/README.md).
 
 Postgres deliberately has no published port: 5432 is normally taken by the local
 Postgres used for `npm run dev` and the server tests. Reach the container's one
