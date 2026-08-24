@@ -323,9 +323,30 @@ the order below (5.2–5.5 depend on issue 5.1):
     target the old `/rest/v1/`/`/storage/v1/object/` Supabase paths and match
     nothing against the new `/api/*` paths — tracked separately as phase 6.5,
     [#122](https://github.com/Rosakai-Labs/pet-ponderings/issues/122).
-- [ ] Update `.env.example` with the new variables (`DATABASE_URL`,
+- [x] [#122](https://github.com/Rosakai-Labs/pet-ponderings/issues/122) —
+  Phase 6.5: Update `.env.example` with the new variables (`DATABASE_URL`,
   `JWT_SECRET`, storage path/S3 credentials); remove the old
-  `VITE_SUPABASE_*` ones
+  `VITE_SUPABASE_*` ones. Notes:
+  - The backend variables were already documented in `server/.env.example`;
+    the root `.env.example` now only lists `VITE_API_URL` and points at
+    `server/.env.example` for the rest instead of duplicating them.
+  - Root `Dockerfile`: dropped the unused `VITE_SUPABASE_URL`/
+    `VITE_SUPABASE_ANON_KEY` `ARG`/`ENV` lines, fixed the stale "Sliplane"
+    comment (deployment target is Coolify), and added a build-time check
+    that fails the build when `VITE_API_URL` is empty instead of silently
+    baking in `""` (which falls back to `http://localhost:3001` at
+    runtime — this was live on `pets.busydays.fi`).
+  - `vite.config.ts`: `envPrefix` was already just `'VITE_'` (no
+    `SUPABASE_` to drop). Removed the `workbox.runtimeCaching` rules for
+    the old `/rest/v1/`/`/storage/v1/object/` Supabase paths — they had
+    matched nothing since 5.2/5.3, and there's no equivalent single path
+    convention across our own API routes to replace them with (this is
+    the behaviour change 5.6 deliberately left out).
+  - `README.md` updated to match: the `.env.example`/`Dockerfile`
+    paragraphs no longer describe unused Supabase variables, and the
+    Coolify section now documents that `VITE_API_URL` must be marked
+    **Available at Buildtime** and that a **Redeploy** (not a restart) is
+    required for a changed value to reach the bundle.
 - [ ] Shut down the old Supabase project only once everything is
   confirmed working in production
 

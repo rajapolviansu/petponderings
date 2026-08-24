@@ -26,31 +26,7 @@ export default defineConfig(() => {
           ]
         },
         workbox: {
-          navigateFallback: '/index.html',
-          runtimeCaching: [
-            {
-              // NOTE: urlPattern functions are serialized via Function#toString() by workbox-build,
-              // so they must be self-contained — no references to outer-scope variables (closures
-              // are silently dropped, turning any captured value into `undefined` at runtime).
-              urlPattern: ({ url }) => url.pathname.includes('/rest/v1/'),
-              handler: 'NetworkFirst',
-              options: {
-                cacheName: 'supabase-api',
-                networkTimeoutSeconds: 4,
-                expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 3 },
-                cacheableResponse: { statuses: [0, 200] }
-              }
-            },
-            {
-              urlPattern: ({ url }) => url.pathname.includes('/storage/v1/object/'),
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'supabase-images',
-                expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
-                cacheableResponse: { statuses: [0, 200] }
-              }
-            }
-          ]
+          navigateFallback: '/index.html'
         }
       })
     ],
