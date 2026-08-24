@@ -17,16 +17,32 @@ export interface ApiUser {
 
 const rawApiUrl = import.meta.env.VITE_API_URL?.trim()
 
-/** When false, auth cannot work — set VITE_API_URL in .env and restart the dev server. */
+/**
+ * When false, auth cannot work — set VITE_API_URL in .env and restart the dev
+ * server. A relative same-origin base (e.g. "/api", see nginx.conf) counts as
+ * configured too — it just isn't an absolute origin.
+ */
 export const isApiConfigured = Boolean(rawApiUrl)
 
 const API_BASE_URL = (rawApiUrl || "http://localhost:3001").replace(/\/+$/, "")
 
+const isAbsoluteApiUrl = /^https?:\/\//i.test(API_BASE_URL)
+
 /** Prefixes a server-relative path (e.g. a signed image URL) with the API origin. */
 export const apiUrl = (path: string) => `${API_BASE_URL}${path}`
 
-/** Same as apiUrl, but for the WebSocket endpoint (http(s) -> ws(s)). */
-export const apiWsUrl = (path: string) => `${API_BASE_URL.replace(/^http/, "ws")}${path}`
+/**
+ * Same as apiUrl, but for the WebSocket endpoint. API_BASE_URL is either an
+ * absolute origin (http(s) -> ws(s)) or a relative same-origin base such as
+ * "/api" (nginx.conf reverse-proxies both) — in the latter case there's no
+ * scheme/host to rewrite, so they're taken from the page itself.
+ */
+export const apiWsUrl = (path: string) => {
+  if (isAbsoluteApiUrl) return `${API_BASE_URL.replace(/^http/, "ws")}${path}`
+
+  const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:"
+  return `${wsProtocol}//${window.location.host}${API_BASE_URL}${path}`
+}
 
 function parseJson(text: string): unknown {
   if (!text) return null

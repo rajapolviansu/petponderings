@@ -411,14 +411,20 @@ redeploy.
 Vite inlines `import.meta.env.VITE_API_URL` into the bundle at build time
 ([src/apiClient.ts](src/apiClient.ts#L18)), so setting it at runtime has no
 effect on the finished JavaScript — the compose file passes it under
-`build.args`. It is also the URL the **browser** resolves, so it must be the
-backend's publicly reachable origin, never the `backend` service name.
+`build.args`. The default is `/api`, a same-origin relative base:
+[`nginx.conf`](nginx.conf) reverse-proxies `/api/*` (stripping the prefix) to
+the `backend` service on the compose network, including the `/api/realtime`
+WebSocket endpoint, so the browser never needs the backend's own origin.
 
 Building the frontend image on its own works the same way:
 
 ```bash
-docker build --build-arg VITE_API_URL=https://api.example.com -t pet-ponderings .
+docker build --build-arg VITE_API_URL=/api -t pet-ponderings .
 ```
+
+Pass an absolute URL instead only if the frontend and backend are ever
+deployed on two separate public origins — see "Production values" below for
+why that also brings the `SameSite=Lax` cookie constraint back into play.
 
 The root `Dockerfile` still declares `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`
 build args left over from the migration; they're unused by the app and can be
@@ -434,17 +440,19 @@ overridden in production:
 | `JWT_SECRET`    | `local-dev-secret-…`     | **A long random secret.** It signs every session cookie.                    |
 | `POSTGRES_PASSWORD` | `postgres`           | A generated password.                                                       |
 | `COOKIE_SECURE` | `false`                  | `true` behind HTTPS. Left false locally because a browser drops a `Secure` cookie served over plain `http://localhost` — login appears to succeed and every following request is a 401. |
-| `CORS_ORIGIN`   | `http://localhost:8080`  | The frontend's public origin, e.g. `https://pets.busydays.fi`. This is the only origin `@fastify/cors` accepts; the `env.ts` default (`http://localhost:5173`) rejects every request from a deployed frontend. |
-| `VITE_API_URL`  | `http://localhost:3001`  | The backend's public origin, e.g. `https://api.busydays.fi`.                |
+| `CORS_ORIGIN`   | `http://localhost:8080`  | The frontend's public origin, e.g. `https://pets.busydays.fi`. Not load-bearing for the browser any more (see below) — only still checked by non-browser/cross-origin callers. |
+| `VITE_API_URL`  | `/api`                   | Leave as `/api` for the normal same-origin setup. Only set a backend origin, e.g. `https://api.busydays.fi`, if frontend and backend are deployed on two separate public origins. |
 | `EXPOSE_PASSWORD_RESET_TOKEN` | `false`    | `false`, always. `true` hands a usable password-reset token to anyone who can name a registered email address. |
 
-`CORS_ORIGIN` and `VITE_API_URL` have to agree with the ports: if you change
-`FRONTEND_PORT` or `BACKEND_PORT`, change these with them.
-
-Because the session cookie is `SameSite=Lax`, the frontend and backend origins
-must stay on the same registrable domain in production (`pets.busydays.fi` +
-`api.busydays.fi` is fine; two unrelated domains are not — the browser would not
-send the cookie).
+nginx now reverse-proxies `/api/*` to the `backend` service on the compose
+network ([nginx.conf](nginx.conf)), so the browser only ever talks to one
+origin — the frontend's. That also sidesteps a cookie footgun: the session
+cookie is `SameSite=Lax` with no environment override
+([server/src/plugins/auth.ts](server/src/plugins/auth.ts)), so if the
+frontend and backend ever go back to separate origins, those origins must
+share a registrable domain (`pets.busydays.fi` + `api.busydays.fi` is fine,
+two unrelated domains are not) or the browser silently drops the cookie and
+login will appear to fail for no visible reason.
 
 ### Deployment target: Coolify consumes this file
 
@@ -461,8 +469,10 @@ What that implies when working on Coolify:
   (`${JWT_SECRET:-…}` etc.), so a value set in Coolify overrides the dev
   default. Set `VITE_API_URL` there too: interpolation happens before the build,
   so the value reaches `build.args` and gets baked into the bundle.
-- **Domains** attach to `nginx` and `backend`. Both need a public URL, since the
-  browser calls the backend directly.
+- **Domain** attaches to `nginx` only now — the browser no longer calls
+  `backend` directly, nginx proxies `/api/*` to it on the compose network. A
+  public URL on `backend` is only needed if you deploy it on a separate
+  origin from the frontend (see `VITE_API_URL` above).
 - **Volumes are tracked by name.** Renaming `postgres-data` or
   `backend-uploads` in this file orphans the live data; treat those names as
   fixed.
