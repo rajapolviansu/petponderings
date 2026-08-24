@@ -13,6 +13,7 @@ export interface MigrateEntryDeps {
   isAllowedMimeType: (mimeType: string) => boolean
   buildImageStoragePath: (petId: string, entryId: string, mimeType: string) => string | null
   saveImageFile: (relativePath: string, data: Buffer) => Promise<void>
+  deleteImageFile: (relativePath: string) => Promise<void>
 }
 
 export interface MigrateEntryResult {
@@ -31,12 +32,21 @@ export interface MigrateEntryResult {
  * New-shape and unknown-shape paths pass through unchanged - unknown
  * shapes aren't safe to guess at, and are reported separately by the
  * caller (see migrateSupabaseStorageImages.ts).
+ *
+ * Downloads for every image in the row happen first, before any disk
+ * write - the row's DB update only ever happens after this function
+ * returns, so writing image 1 and then throwing on image 2's *download*
+ * would leave a file on disk that nothing points at yet, for no benefit
+ * (a retry re-downloads everything anyway). If a *write* itself fails after
+ * an earlier one in the same row already succeeded - rarer, but still
+ * possible - the ones already written are rolled back so a retry starts
+ * from a clean slate instead of leaking untracked files.
  */
 export const migrateEntryImagePaths = async (row: EntryImageRow, deps: MigrateEntryDeps): Promise<MigrateEntryResult> => {
   const newImagePaths: string[] = []
-  const migrated: { oldPath: string; newPath: string }[] = []
   const dangling: string[] = []
   const unsupported: string[] = []
+  const planned: { oldPath: string; newPath: string; data: Buffer }[] = []
 
   for (const storagePath of row.imagePaths) {
     if (classifyImagePath(storagePath) !== "old-flat") {
@@ -59,9 +69,21 @@ export const migrateEntryImagePaths = async (row: EntryImageRow, deps: MigrateEn
       continue
     }
 
-    await deps.saveImageFile(newPath, downloaded.data)
-    migrated.push({ oldPath: storagePath, newPath })
+    planned.push({ oldPath: storagePath, newPath, data: downloaded.data })
     newImagePaths.push(newPath)
+  }
+
+  const migrated: { oldPath: string; newPath: string }[] = []
+  const written: string[] = []
+  try {
+    for (const plan of planned) {
+      await deps.saveImageFile(plan.newPath, plan.data)
+      written.push(plan.newPath)
+      migrated.push({ oldPath: plan.oldPath, newPath: plan.newPath })
+    }
+  } catch (error) {
+    await Promise.all(written.map((writtenPath) => deps.deleteImageFile(writtenPath).catch(() => {})))
+    throw error
   }
 
   const changed = migrated.length > 0 || dangling.length > 0

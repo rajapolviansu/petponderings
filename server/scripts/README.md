@@ -22,14 +22,9 @@ The script needs the **old** Supabase project's URL and `service_role` key
 (Project Settings -> API). Those stopped being part of the app's own
 configuration back in migration phase 5.6/6.5 and deliberately aren't going
 back in as environment variables - there's no `SUPABASE_URL`/`SUPABASE_KEY` in
-`.env.example` for this. Instead, pass them directly to the script:
-
-```bash
-npm run migrate:supabase-storage -- --supabase-url=https://xxxx.supabase.co --supabase-key=<service_role_key>
-```
-
-or, to avoid a secret sitting in your shell history, put them in a local,
-gitignored JSON file and point at it instead:
+`.env.example` for this. Instead, pass them directly to the script - preferably
+via a local, gitignored JSON file, since a `--supabase-key=...` flag usually
+ends up sitting in your shell history and in `ps`/process-listing output:
 
 ```json
 { "url": "https://xxxx.supabase.co", "serviceRoleKey": "..." }
@@ -37,6 +32,12 @@ gitignored JSON file and point at it instead:
 
 ```bash
 npm run migrate:supabase-storage -- --credentials-file=./old-supabase-creds.json
+```
+
+or, if that's not convenient, the two flags directly:
+
+```bash
+npm run migrate:supabase-storage -- --supabase-url=https://xxxx.supabase.co --supabase-key=<service_role_key>
 ```
 
 Run `npm run migrate:supabase-storage -- --help` for the full flag list.

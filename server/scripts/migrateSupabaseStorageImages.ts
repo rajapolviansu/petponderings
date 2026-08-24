@@ -107,9 +107,10 @@ const printHelp = (): void => {
   console.log(`Migrate pre-migration Supabase Storage images into STORAGE_DIR.
 
 Options:
+  --credentials-file=<path>     JSON file {"url": "...", "serviceRoleKey": "..."} - preferred over the two flags
+                                 below, which usually end up in shell history / process listings
   --supabase-url=<url>          Old Supabase project URL (Project Settings -> API)
   --supabase-key=<key>          Old Supabase project's service_role key (same page)
-  --credentials-file=<path>     JSON file {"url": "...", "serviceRoleKey": "..."} instead of the two flags above
   --bucket=<name>                Storage bucket to read (default: entry_images)
   --pet-id=<uuid>                 Limit the migration - including orphan quarantine - to one pet (for a scoped test run)
   --apply                        Actually write files and update the database (default: dry-run/survey only)
@@ -245,6 +246,7 @@ const applyMigration = async (
     isAllowedMimeType: (mimeType) => (server.ALLOWED_IMAGE_MIME_TYPES as string[]).includes(mimeType),
     buildImageStoragePath: server.buildImageStoragePath,
     saveImageFile: server.saveImageFile,
+    deleteImageFile: server.deleteImageFile,
   }
 
   const report: ApplyReport = { migrated: [], dangling: [], unsupported: [], quarantinedOrphans: [], errors: [] }
@@ -319,15 +321,20 @@ const main = async (): Promise<void> => {
           (options.petId ? ` for pet ${options.petId}` : "") +
           `. Re-run with --apply (against a copy of the database!) to perform the migration.`
       )
+      // `survey` below is the unscoped, whole-bucket picture; everything
+      // else in this report reflects --pet-id when it's set. Spreading
+      // `stats` wholesale here would leak the *global* candidateRows/counts
+      // into what's meant to read as a scoped-run preview.
+      const { referenced: _referenced, orphans: _orphans, candidateRows: _candidateRows, ...survey } = stats
       await writeFile(
         path.resolve(options.report),
         JSON.stringify(
           {
             mode: "dry-run",
-            ...stats,
-            referenced: undefined,
-            orphans: scopedOrphans.map((o) => o.path),
-            candidateEntryIds: scopedCandidateRows.map((row) => row.id),
+            petId: options.petId ?? null,
+            survey,
+            scopedCandidateEntryIds: scopedCandidateRows.map((row) => row.id),
+            scopedOrphans: scopedOrphans.map((o) => o.path),
           },
           null,
           2

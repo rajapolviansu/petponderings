@@ -10,6 +10,7 @@ const buildDeps = (overrides: Partial<MigrateEntryDeps> = {}): MigrateEntryDeps 
   isAllowedMimeType: vi.fn(() => true),
   buildImageStoragePath: vi.fn((petId, entryId) => `${petId}/${entryId}/new-uuid.jpg`),
   saveImageFile: vi.fn(async () => {}),
+  deleteImageFile: vi.fn(async () => {}),
   ...overrides,
 })
 
@@ -102,5 +103,34 @@ describe("migrateEntryImagePaths", () => {
     expect(result.newImagePaths).toEqual(["pet-1/entry-1/already-new.jpg", "pet-1/entry-1/new-uuid.jpg"])
     expect(result.migrated.map((m) => m.oldPath)).toEqual(["pet-1/present.jpg"])
     expect(result.dangling).toEqual(["pet-1/missing.jpg"])
+  })
+
+  it("doesn't write any files if a later download in the same row fails", async () => {
+    const downloadObject = vi.fn(async (_bucket: string, storagePath: string) => {
+      if (storagePath === "pet-1/b.jpg") throw new Error("network error")
+      return { data: JPEG_BYTES, contentType: "image/jpeg" }
+    })
+    const deps = buildDeps({ downloadObject })
+    const row = { id: "entry-1", petId: "pet-1", imagePaths: ["pet-1/a.jpg", "pet-1/b.jpg"] }
+
+    await expect(migrateEntryImagePaths(row, deps)).rejects.toThrow("network error")
+    expect(deps.saveImageFile).not.toHaveBeenCalled()
+  })
+
+  it("rolls back files already written in the same row if a later write fails", async () => {
+    let calls = 0
+    const buildImageStoragePath = vi.fn((petId: string, entryId: string) => `${petId}/${entryId}/new-${++calls}.jpg`)
+    const saveImageFile = vi.fn(async (relativePath: string) => {
+      if (relativePath.endsWith("new-2.jpg")) throw new Error("disk full")
+    })
+    const deleteImageFile = vi.fn(async () => {})
+    const deps = buildDeps({ buildImageStoragePath, saveImageFile, deleteImageFile })
+    const row = { id: "entry-1", petId: "pet-1", imagePaths: ["pet-1/a.jpg", "pet-1/b.jpg"] }
+
+    await expect(migrateEntryImagePaths(row, deps)).rejects.toThrow("disk full")
+
+    expect(saveImageFile).toHaveBeenCalledTimes(2)
+    expect(deleteImageFile).toHaveBeenCalledTimes(1)
+    expect(deleteImageFile).toHaveBeenCalledWith("pet-1/entry-1/new-1.jpg")
   })
 })
