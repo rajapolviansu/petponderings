@@ -57,8 +57,10 @@ Once you're confident:
 1. Point `DATABASE_URL` (and `STORAGE_DIR`, if you want the migrated files
    somewhere specific) at a **copy** of the database, not production.
 2. Re-run with `--apply` (add `--pet-id=<uuid>` first if you want to try it
-   on a single pet). You'll get an interactive confirmation naming what's
-   about to be written, unless you pass `--yes`.
+   on a single pet - this scopes both the entry rewrites *and* the orphan
+   quarantine below to that pet's own storage prefix, not just the entries).
+   You'll get an interactive confirmation naming what's about to be written,
+   unless you pass `--yes`.
 3. Check the JSON report it writes (`--report`, defaults to
    `./storage-migration-report.json`) and spot-check a few migrated images
    in the UI - both the entry list and the lightbox - before doing the same
@@ -94,8 +96,9 @@ an entry; they're most likely uploads whose entry save never completed, or
 leftovers from a delete that removed the DB row but not the storage object.
 
 Rather than inventing a fake entry for them or silently dropping them, `--apply`
-downloads each one into `STORAGE_DIR/_unmigrated-orphans/` (flat filenames,
-sanitized from the original path) and lists them in the JSON report, so a
-human can look them over and decide - restore one onto a real entry by hand,
-or just delete it - once the old Supabase project is otherwise ready to shut
-down.
+downloads each one into `STORAGE_DIR/_unmigrated-orphans/` (a flat filename: a
+short hash of the original path plus a sanitized, still-readable version of
+it, so two different original paths can never collide into the same saved
+file) and lists them in the JSON report, so a human can look them over and
+decide - restore one onto a real entry by hand, or just delete it - once the
+old Supabase project is otherwise ready to shut down.

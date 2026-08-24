@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { classifyImagePath, parseOldFlatPath } from "./pathClassification.js"
+import { buildQuarantineFilename, classifyImagePath, parseOldFlatPath } from "./pathClassification.js"
 
 describe("classifyImagePath", () => {
   it("classifies the current server-written shape as new", () => {
@@ -39,5 +39,23 @@ describe("parseOldFlatPath", () => {
   it("returns null for shapes other than old-flat", () => {
     expect(parseOldFlatPath("pet-1/entry-1/uuid.jpg")).toBeNull()
     expect(parseOldFlatPath("just-a-filename.jpg")).toBeNull()
+  })
+})
+
+describe("buildQuarantineFilename", () => {
+  it("produces different filenames for paths that sanitize to the same string", () => {
+    // Both normalize to "a_b.png" once "/" becomes "_" - the hash prefix is
+    // what keeps saveImageFile from silently overwriting one with the other.
+    const first = buildQuarantineFilename("a/b.png")
+    const second = buildQuarantineFilename("a_b.png")
+    expect(first).not.toBe(second)
+  })
+
+  it("is deterministic for the same input", () => {
+    expect(buildQuarantineFilename("pet-1/orphan.jpg")).toBe(buildQuarantineFilename("pet-1/orphan.jpg"))
+  })
+
+  it("keeps the sanitized path readable in the result", () => {
+    expect(buildQuarantineFilename("pet-1/orphan.jpg")).toMatch(/pet-1_orphan\.jpg$/)
   })
 })

@@ -34,9 +34,10 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import readline from "node:readline/promises"
 import { parseArgs } from "node:util"
-import { classifyImagePath } from "./lib/pathClassification.js"
+import { buildQuarantineFilename, classifyImagePath } from "./lib/pathClassification.js"
 import { migrateEntryImagePaths, type EntryImageRow, type MigrateEntryDeps } from "./lib/migrateEntryImages.js"
 import { createSupabaseStorageClient, type SupabaseStorageCredentials, type StorageObject } from "./lib/supabaseStorageClient.js"
+import { filterOrphansForPet, filterRowsForPet } from "./lib/scopeToPet.js"
 
 // Loaded lazily (after the --help check below) so `--help` doesn't require a
 // working DATABASE_URL/JWT_SECRET just to import src/env.ts, which validates
@@ -110,7 +111,7 @@ Options:
   --supabase-key=<key>          Old Supabase project's service_role key (same page)
   --credentials-file=<path>     JSON file {"url": "...", "serviceRoleKey": "..."} instead of the two flags above
   --bucket=<name>                Storage bucket to read (default: entry_images)
-  --pet-id=<uuid>                 Limit the migration to one pet (for a scoped test run)
+  --pet-id=<uuid>                 Limit the migration - including orphan quarantine - to one pet (for a scoped test run)
   --apply                        Actually write files and update the database (default: dry-run/survey only)
   --yes                          Skip the interactive confirmation prompt before --apply writes anything
   --report=<path>                 Where to write the JSON report (default: ./storage-migration-report.json)
@@ -137,12 +138,6 @@ const loadCredentials = (options: CliOptions): SupabaseStorageCredentials => {
   }
   return { url: options.supabaseUrl, serviceRoleKey: options.supabaseKey }
 }
-
-// Keeps quarantined orphan files inside STORAGE_DIR/_unmigrated-orphans/ as a
-// single flat, readable filename instead of trying to preserve them as
-// sub-folders (saveImageFile's traversal guard only cares that the resolved
-// path stays under STORAGE_DIR, but a flat name is easier to eyeball later).
-const sanitizeForQuarantineFilename = (storagePath: string): string => storagePath.replace(/[^a-zA-Z0-9._-]/g, "_")
 
 interface SurveyStats {
   totalEntries: number
@@ -277,7 +272,7 @@ const applyMigration = async (
     try {
       const downloaded = await storage.downloadObject(bucket, object.path)
       if (!downloaded) continue // listed a moment ago but gone now; nothing to quarantine
-      const quarantinePath = `_unmigrated-orphans/${sanitizeForQuarantineFilename(object.path)}`
+      const quarantinePath = `_unmigrated-orphans/${buildQuarantineFilename(object.path)}`
       await server.saveImageFile(quarantinePath, downloaded.data)
       report.quarantinedOrphans.push({ originalPath: object.path, quarantinePath })
     } catch (error) {
@@ -312,7 +307,11 @@ const main = async (): Promise<void> => {
     const stats = surveyPaths(rows, storageObjects)
     printSurvey(stats)
 
-    const scopedCandidateRows = options.petId ? stats.candidateRows.filter((row) => row.petId === options.petId) : stats.candidateRows
+    // --pet-id is documented as a scoped test run, so every write it can
+    // trigger - entry rewrites *and* orphan quarantine - has to be scoped
+    // to that pet's own storage prefix, not just the entry rewrites.
+    const scopedCandidateRows = filterRowsForPet(stats.candidateRows, options.petId)
+    const scopedOrphans = filterOrphansForPet(stats.orphans, options.petId)
 
     if (!options.apply) {
       console.log(
@@ -327,7 +326,7 @@ const main = async (): Promise<void> => {
             mode: "dry-run",
             ...stats,
             referenced: undefined,
-            orphans: stats.orphans.map((o) => o.path),
+            orphans: scopedOrphans.map((o) => o.path),
             candidateEntryIds: scopedCandidateRows.map((row) => row.id),
           },
           null,
@@ -338,13 +337,13 @@ const main = async (): Promise<void> => {
       return
     }
 
-    const confirmed = await confirmApply(scopedCandidateRows.length, stats.orphans.length, options)
+    const confirmed = await confirmApply(scopedCandidateRows.length, scopedOrphans.length, options)
     if (!confirmed) {
       console.log("Aborted - nothing was written.")
       return
     }
 
-    const report = await applyMigration(scopedCandidateRows, stats.orphans, options.bucket, storage, server)
+    const report = await applyMigration(scopedCandidateRows, scopedOrphans, options.bucket, storage, server)
     await writeFile(path.resolve(options.report), JSON.stringify({ mode: "apply", ...report }, null, 2))
 
     console.log(
