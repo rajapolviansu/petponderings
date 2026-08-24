@@ -297,8 +297,32 @@ the order below (5.2–5.5 depend on issue 5.1):
     across a `down`/`up`). Full stack from `down -v`: migrate exits 0, backend
     healthy, register + login succeed. `server` suite: 70 tests pass — its
     `globalSetup` calls the same `runMigrations`.
-- [ ] Update `Dockerfile`/`nginx.conf` as needed — deliberately left as is in
-  6.2; revisit only if the frontend and backend have to share one origin
+- [x] Update `Dockerfile`/`nginx.conf` as needed — deliberately left as is in
+  6.2; revisit only if the frontend and backend have to share one origin.
+  Notes:
+  - `nginx.conf` now reverse-proxies `/api/*` (stripping the prefix, since
+    backend routes are registered at the root — `/auth/login`, `/pets`,
+    `/health`, ...) to the `backend` compose service, including
+    `/api/realtime` with the `Upgrade`/`Connection` headers WebSocket needs.
+    `client_max_body_size` raised to 50m to match the backend's own upload
+    limit (`MAX_IMAGE_UPLOAD_BYTES`) — nginx's 1MB default would 413 a larger
+    image before it ever reached Fastify.
+  - `docker-compose.yml`'s `VITE_API_URL` build arg default changed from the
+    backend's own public origin to `/api`, a same-origin relative base.
+    `src/apiClient.ts`'s `apiWsUrl` was extended to derive `ws(s)://` +
+    host from `window.location` when the base is relative, since there's no
+    longer an absolute origin to rewrite the scheme of.
+  - This closes the `SameSite=Lax` cookie gap `server/src/plugins/auth.ts`
+    has: frontend and backend are now one browser-visible origin, so the
+    cross-origin case (different registrable domains silently dropping the
+    cookie) can't occur through the compose stack any more. `CORS_ORIGIN`
+    is kept (still needed for `npm run dev`, where frontend and backend run
+    on separate ports with no nginx in front) but is no longer load-bearing
+    for the browser path.
+  - Not changed: `vite.config.ts`'s PWA `workbox.runtimeCaching` rules still
+    target the old `/rest/v1/`/`/storage/v1/object/` Supabase paths and match
+    nothing against the new `/api/*` paths — tracked separately as phase 6.5,
+    [#122](https://github.com/Rosakai-Labs/pet-ponderings/issues/122).
 - [ ] Update `.env.example` with the new variables (`DATABASE_URL`,
   `JWT_SECRET`, storage path/S3 credentials); remove the old
   `VITE_SUPABASE_*` ones

@@ -11,6 +11,10 @@ COPY . .
 # Sliplane's Environment Variables are received as build arguments.
 # VITE_API_URL points at the in-house backend — without it the build falls back
 # to http://localhost:3001 and login will not work in the published bundle.
+# "/api" (the docker-compose.yml default) is a same-origin, relative base:
+# nginx.conf reverse-proxies /api/* to the backend, so no separate public
+# backend origin is needed. Use an absolute URL only if frontend and backend
+# are deployed on separate origins.
 ARG VITE_API_URL
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
