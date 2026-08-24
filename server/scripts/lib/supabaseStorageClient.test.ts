@@ -114,6 +114,20 @@ describe("downloadObject", () => {
   })
 })
 
+describe("request timeout", () => {
+  it("aborts a call that never resolves once the configured timeout elapses", async () => {
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("The operation was aborted.", "AbortError")))
+      })
+    })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const client = createSupabaseStorageClient(creds, 20)
+    await expect(client.downloadObject("entry_images", "pet-1/old.jpg")).rejects.toThrow(/aborted/i)
+  })
+})
+
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } })
 }

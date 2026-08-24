@@ -32,6 +32,7 @@ interface ListEntry {
 }
 
 const LIST_PAGE_SIZE = 1000
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
 
 const authHeaders = (creds: SupabaseStorageCredentials): Record<string, string> => ({
   Authorization: `Bearer ${creds.serviceRoleKey}`,
@@ -45,7 +46,10 @@ export interface SupabaseStorageClient {
   downloadObject(bucket: string, storagePath: string): Promise<DownloadedObject | null>
 }
 
-export const createSupabaseStorageClient = (creds: SupabaseStorageCredentials): SupabaseStorageClient => {
+export const createSupabaseStorageClient = (
+  creds: SupabaseStorageCredentials,
+  requestTimeoutMs: number = DEFAULT_REQUEST_TIMEOUT_MS
+): SupabaseStorageClient => {
   const baseUrl = creds.url.replace(/\/$/, "")
 
   const listFolder = async (bucket: string, prefix: string): Promise<ListEntry[]> => {
@@ -61,6 +65,9 @@ export const createSupabaseStorageClient = (creds: SupabaseStorageCredentials): 
           offset,
           sortBy: { column: "name", order: "asc" },
         }),
+        // A migration run is unattended for long stretches - a request that
+        // never resolves (rather than erroring) would hang it forever.
+        signal: AbortSignal.timeout(requestTimeoutMs),
       })
       if (!response.ok) {
         throw new Error(`Supabase Storage list failed for prefix "${prefix}": ${response.status} ${await response.text()}`)
@@ -99,6 +106,7 @@ export const createSupabaseStorageClient = (creds: SupabaseStorageCredentials): 
   const downloadObject = async (bucket: string, storagePath: string): Promise<DownloadedObject | null> => {
     const response = await fetch(`${baseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeObjectPath(storagePath)}`, {
       headers: authHeaders(creds),
+      signal: AbortSignal.timeout(requestTimeoutMs),
     })
     if (response.status === 404) return null
     if (!response.ok) {
