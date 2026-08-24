@@ -8,7 +8,7 @@ RUN npm ci
 
 COPY . .
 
-# Sliplane's Environment Variables are received as build arguments.
+# Coolify's Environment Variables are received as build arguments.
 # VITE_API_URL points at the in-house backend — without it the build falls back
 # to http://localhost:3001 and login will not work in the published bundle.
 # "/api" (the docker-compose.yml default) is a same-origin, relative base:
@@ -16,13 +16,12 @@ COPY . .
 # backend origin is needed. Use an absolute URL only if frontend and backend
 # are deployed on separate origins.
 ARG VITE_API_URL
-ARG VITE_SUPABASE_URL
-ARG VITE_SUPABASE_ANON_KEY
 
-# Turn the arguments into environment variables that Vite can read
+# Turn the argument into an environment variable that Vite can read. Fail loudly
+# instead of silently building a bundle whose API base is baked in as "" (which
+# falls back to http://localhost:3001 at runtime) — see VITE_API_URL above.
+RUN test -n "$VITE_API_URL" || (echo "VITE_API_URL build argument is required" >&2 && exit 1)
 ENV VITE_API_URL=$VITE_API_URL
-ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
-ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
 
 RUN npm run build
 

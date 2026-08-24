@@ -167,9 +167,9 @@ VITE_API_URL=http://localhost:3001
 ```
 
 `VITE_API_URL` points at our own backend; without it the login form is
-disabled. (`.env.example` still lists unused `VITE_SUPABASE_*` variables left
-over from the migration — see [Moving away from Supabase](#-moving-away-from-supabase);
-they can be ignored.)
+disabled. It is the only frontend variable in `.env.example` — the backend's
+variables (`DATABASE_URL`, `JWT_SECRET`, storage path, etc.) live in
+[`server/.env.example`](server/.env.example) instead.
 
 ##### 3) Start the dev server
 
@@ -426,9 +426,16 @@ Pass an absolute URL instead only if the frontend and backend are ever
 deployed on two separate public origins — see "Production values" below for
 why that also brings the `SameSite=Lax` cookie constraint back into play.
 
-The root `Dockerfile` still declares `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`
-build args left over from the migration; they're unused by the app and can be
-omitted.
+The root `Dockerfile` fails the build if `VITE_API_URL` is empty, rather than
+silently baking in an empty string that falls back to `http://localhost:3001`
+at runtime — set it explicitly for every build.
+
+On Coolify specifically: mark `VITE_API_URL` **Available at Buildtime** in the
+service's environment variables, or it never reaches `build.args` and the
+build fails the check above. And because Vite inlines the value into the
+compiled bundle rather than reading it at container startup, changing it and
+restarting the running container has no effect — you must trigger a
+**Redeploy** so the image is rebuilt with the new value baked in.
 
 ### Production values that differ from the local defaults
 
