@@ -347,8 +347,23 @@ the order below (5.2–5.5 depend on issue 5.1):
     Coolify section now documents that `VITE_API_URL` must be marked
     **Available at Buildtime** and that a **Redeploy** (not a restart) is
     required for a changed value to reach the bundle.
-- [ ] Shut down the old Supabase project only once everything is
-  confirmed working in production
+- [x] Image migration script: `server/scripts/migrateSupabaseStorageImages.ts`
+  (see `server/scripts/README.md`). Moves pre-migration flat-shaped
+  (`petId/file`) Supabase Storage images into `STORAGE_DIR` under the current
+  `petId/entryId/uuid.ext` layout and rewrites `entries.image_paths`
+  accordingly; dangling references (object no longer in storage) are cleared
+  rather than left unresolvable; storage objects that don't belong to any
+  entry are quarantined under `STORAGE_DIR/_unmigrated-orphans/` for manual
+  review rather than guessed at. Defaults to a dry-run survey; takes the old
+  Supabase project's credentials as CLI flags/a local credentials file, never
+  as environment variables. Verified against a seeded local database and a
+  stubbed Storage server (migrated/dangling/orphan/already-migrated paths all
+  behaved as designed) - still needs to be **run for real** by whoever holds
+  the old Supabase project's credentials, against a copy of the production
+  database first, with the results spot-checked in the UI (entry list and
+  lightbox) before running it against production.
+- [ ] Shut down the old Supabase project only once the above has been run
+  against production and everything is confirmed working there
 
 ## Risks / considerations
 
@@ -359,6 +374,8 @@ the order below (5.2–5.5 depend on issue 5.1):
   the interplay between WebSocket disconnects and offline sync needs
   thorough testing.
 - Image migration: existing images in Supabase Storage need to be moved
-  to the new storage location before shutting down the old project.
+  to the new storage location before shutting down the old project. The
+  script for this now exists (`server/scripts/migrateSupabaseStorageImages.ts`,
+  phase 6) but still needs to be run against production data.
 - Running both in parallel (via a feature flag or a separate
   environment) is recommended before fully cutting over to production.
