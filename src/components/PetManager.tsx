@@ -61,13 +61,13 @@ const PetManager = ({
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
-            Yhteinen lemmikki
+            Lemmikit
           </p>
           <h2 className="mt-1 text-xl font-black tracking-tight text-stone-900 dark:text-white">
-            Valitse tai luo lemmikki
+            Valitse tai lisää lemmikki
           </h2>
           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            Saman lemmikin omistajat näkevät ja voivat muokata yhteisiä merkintöjä.
+            Lemmikki voi olla vain sinun, tai voit halutessasi jakaa sen toisen omistajan kanssa alla.
           </p>
         </div>
         {isLoading && (
@@ -129,7 +129,7 @@ const PetManager = ({
           </label>
 
           <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            Omistajat sähköpostilla
+            Muut omistajat sähköpostilla (valinnainen)
             <input
               type="text"
               value={memberEmails}
@@ -144,7 +144,7 @@ const PetManager = ({
             disabled={isCreating || !name.trim()}
             className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
           >
-            {isCreating ? "Luodaan..." : "Luo yhteinen"}
+            {isCreating ? "Luodaan..." : "Luo lemmikki"}
           </button>
         </div>
         <p className="text-[11px] font-medium text-stone-400 dark:text-stone-500">
