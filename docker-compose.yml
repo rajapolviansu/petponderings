@@ -145,6 +145,22 @@ services:
       # No longer required to match CORS_ORIGIN above (the browser only ever
       # talks to nginx, same-origin) — kept as the default for consistency.
       - "${FRONTEND_PORT:-8080}:80"
+    networks:
+      # `default` for reaching `backend` by service name (nginx.conf's
+      # proxy_pass); `coolify` so Coolify's own Traefik proxy (`coolify-proxy`,
+      # which owns host ports 80/443/8080 and is where FQDN routing happens)
+      # can reach this container at all. Without this, Coolify's "Domains for
+      # nginx" FQDN routing resolves to a Traefik router with zero reachable
+      # backends ("no available server") even though nginx itself is healthy,
+      # because this compose project's containers otherwise live on their own
+      # isolated project network that coolify-proxy was never attached to.
+      - default
+      - coolify
+
+networks:
+  default:
+  coolify:
+    external: true
 
 volumes:
   postgres-data-v2:
