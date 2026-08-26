@@ -53,7 +53,20 @@ services:
     volumes:
       # Named volume, so the database survives `docker compose down` and a
       # Coolify redeploy. Only `down -v` discards it.
-      - postgres-data:/var/lib/postgresql/data
+      #
+      # Renamed from postgres-data to postgres-data-v2: the original volume
+      # on production was initialized (via `postgres`'s own initdb, which
+      # only runs once against an empty data directory) with a stale
+      # POSTGRES_PASSWORD from an earlier misconfigured deploy, before the
+      # Coolify resource had any of the backend env vars set correctly. Every
+      # later deploy kept failing auth against that already-initialized
+      # cluster no matter what POSTGRES_PASSWORD/DATABASE_URL were set to,
+      # since changing the env var doesn't rewrite an already-initialized
+      # Postgres user's password. Renaming forces Compose to create a fresh
+      # empty volume, which lets initdb run again against the current
+      # (correct) POSTGRES_PASSWORD. The orphaned old postgres-data volume
+      # held no real user data and can be deleted manually later.
+      - postgres-data-v2:/var/lib/postgresql/data
     # `migrate` and `backend` both wait on this. A Postgres container reports
     # "running" long before it accepts connections, and the backend exits on a
     # failed connection instead of retrying (server/src/index.ts).
@@ -134,5 +147,5 @@ services:
       - "${FRONTEND_PORT:-8080}:80"
 
 volumes:
-  postgres-data:
+  postgres-data-v2:
   backend-uploads:
