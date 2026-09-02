@@ -38,6 +38,14 @@ COPY --from=build /app/dist ./dist
 #   docker run --rm --env-file server/.env <image> npm run db:migrate:prod
 COPY drizzle ./drizzle
 
+# Applies those migrations on startup and then execs the CMD below. Needed
+# because a standalone Coolify resource has no one-shot `migrate` sibling to
+# gate on the way docker-compose.yml does; see the script's own header. chmod
+# here rather than relying on the checked-in file mode, which does not survive
+# a clone on Windows.
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
 # Entry images are written to the local filesystem (src/lib/imageStorage.ts).
 # Mount a volume here — without one every uploaded image is lost on redeploy.
 ENV STORAGE_DIR=/app/uploads
@@ -60,6 +68,10 @@ EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/health').then(r=>r.json()).then(b=>process.exit(b.status==='ok'?0:1)).catch(()=>process.exit(1))"
 
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+
 # Equivalent to `npm start`, but exec'd directly: npm as PID 1 would not
 # forward SIGTERM to node, so the container would never shut down cleanly.
+# The entrypoint's final `exec "$@"` preserves that — node still ends up as
+# PID 1, with no shell left in between to swallow signals.
 CMD ["node", "dist/index.js"]

@@ -1,0 +1,7 @@
+# core.autocrlf is on for this repo, which rewrites checked-out text files to
+# CRLF on Windows. A shell script that reaches a Linux container that way fails
+# with a bewildering "not found" — the kernel reads "#!/bin/sh\r" as the
+# interpreter path. server/docker-entrypoint.sh is COPY'd into the backend
+# image and run there, so it has to stay LF in the working tree too, not just
+# in the index.
+*.sh text eol=lf

@@ -19,8 +19,9 @@ const rawApiUrl = import.meta.env.VITE_API_URL?.trim()
 
 /**
  * When false, auth cannot work — set VITE_API_URL in .env and restart the dev
- * server. A relative same-origin base (e.g. "/api", see nginx.conf) counts as
- * configured too — it just isn't an absolute origin.
+ * server. A relative same-origin base (e.g. "/api", see
+ * nginx.conf.template) counts as configured too — it just isn't an absolute
+ * origin.
  */
 export const isApiConfigured = Boolean(rawApiUrl)
 
@@ -34,8 +35,8 @@ export const apiUrl = (path: string) => `${API_BASE_URL}${path}`
 /**
  * Same as apiUrl, but for the WebSocket endpoint. API_BASE_URL is either an
  * absolute origin (http(s) -> ws(s)) or a relative same-origin base such as
- * "/api" (nginx.conf reverse-proxies both) — in the latter case there's no
- * scheme/host to rewrite, so they're taken from the page itself.
+ * "/api" (nginx.conf.template reverse-proxies both) — in the latter case
+ * there's no scheme/host to rewrite, so they're taken from the page itself.
  */
 export const apiWsUrl = (path: string) => {
   if (isAbsoluteApiUrl) return `${API_BASE_URL.replace(/^http/, "ws")}${path}`
