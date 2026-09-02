@@ -30,8 +30,9 @@ x-backend-env: &backend-env
   # would appear to succeed and then every following request would be a 401.
   COOKIE_SECURE: "${COOKIE_SECURE:-false}"
   # The only origin @fastify/cors accepts (server/src/app.ts). Since nginx
-  # now reverse-proxies /api/* to this service same-origin (nginx.conf), the
-  # browser's own requests never hit this check — it only still matters for
+  # now reverse-proxies /api/* to this service same-origin
+  # (nginx.conf.template), the browser's own requests never hit this check —
+  # it only still matters for
   # `npm run dev` (frontend and backend on different ports) and any other
   # cross-origin caller. Left matching FRONTEND_PORT as a sane default.
   CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:8080}"
@@ -100,7 +101,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # The image's entrypoint migrates before exec'ing its command
+      # (server/docker-entrypoint.sh) — needed when the backend is deployed on
+      # its own, without this gate service. Here the command *is* the
+      # migration, so letting the entrypoint do it too would just run it twice.
+      RUN_MIGRATIONS: "false"
     command: ["node", "dist/db/migrate-cli.js"]
 
   backend:
@@ -120,8 +127,9 @@ services:
       - backend-uploads:/app/uploads
     ports:
       # No longer needed by the browser — nginx reverse-proxies /api/* to this
-      # service on the compose network (nginx.conf). Published only so it can
-      # still be reached directly from the host (e.g. `curl localhost:3001/health`).
+      # service on the compose network (nginx.conf.template). Published only
+      # so it can still be reached directly from the host
+      # (e.g. `curl localhost:3001/health`).
       - "${BACKEND_PORT:-3001}:3001"
     # HEALTHCHECK comes from the image (GET /health), which is what nginx's
     # depends_on condition below waits for.
@@ -132,8 +140,8 @@ services:
       args:
         # Build arg, not `environment`: Vite inlines import.meta.env.VITE_API_URL
         # into the bundle at build time (src/apiClient.ts). "/api" is a
-        # same-origin, relative base — nginx.conf proxies /api/* to `backend`
-        # on the compose network, so the browser never needs the backend's own
+        # same-origin, relative base — nginx.conf.template proxies /api/* to
+        # `backend` on the compose network, so the browser never needs its own
         # origin. Override with an absolute URL only if the two are ever split
         # back onto separate public origins.
         VITE_API_URL: ${VITE_API_URL:-/api}
@@ -146,11 +154,13 @@ services:
       # talks to nginx, same-origin) — kept as the default for consistency.
       - "${FRONTEND_PORT:-8080}:80"
     networks:
-      # `default` for reaching `backend` by service name (nginx.conf's
-      # proxy_pass); `coolify` so Coolify's own Traefik proxy (`coolify-proxy`,
-      # which owns host ports 80/443/8080 and is where FQDN routing happens)
-      # can reach this container at all. Without this, Coolify's "Domains for
-      # nginx" FQDN routing resolves to a Traefik router with zero reachable
+      # `default` for reaching `backend` by service name
+      # (nginx.conf.template's proxy_pass, via the BACKEND_URL default baked
+      # into the frontend image); `coolify` so Coolify's own Traefik proxy
+      # (`coolify-proxy`, which owns host ports 80/443/8080 and is where FQDN
+      # routing happens) can reach this container at all. Without this,
+      # Coolify's "Domains for nginx" FQDN routing resolves to a Traefik
+      # router with zero reachable
       # backends ("no available server") even though nginx itself is healthy,
       # because this compose project's containers otherwise live on their own
       # isolated project network that coolify-proxy was never attached to.

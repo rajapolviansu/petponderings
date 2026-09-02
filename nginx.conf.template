@@ -1,3 +1,14 @@
+# Rendered at container startup, not at build time: nginx's own entrypoint runs
+# envsubst over /etc/nginx/templates/*.template and writes the result to
+# /etc/nginx/conf.d/ (see the root Dockerfile). Only BACKEND_URL and
+# BACKEND_HOST are substituted — NGINX_ENVSUBST_FILTER restricts it to
+# BACKEND_*, so nginx's own $host / $http_upgrade / $uri survive untouched.
+#
+# The point of templating: the backend's address is a deploy-time decision.
+# In the compose stack it is the `backend` service on the project network; as a
+# separate Coolify resource it is that resource's own public FQDN. Same image
+# either way.
+
 # Used by the /api/realtime location below: an Upgrade request gets
 # "Connection: upgrade" forwarded, a plain HTTP request gets "close" instead
 # of nginx defaulting to "Connection: upgrade" for every request.
@@ -18,13 +29,26 @@ server {
     client_max_body_size 50m;
 
     # Same-origin API: apiClient.ts calls /api/* (VITE_API_URL=/api), stripped
-    # here before reaching the `backend` compose service. Routes are
-    # registered at the root there (/auth/login, /pets, /health, ... —
-    # server/src/app.ts), so the prefix must be stripped, not forwarded.
+    # here before reaching the backend. Routes are registered at the root
+    # there (/auth/login, /pets, /health, … — server/src/app.ts), so the
+    # prefix must be stripped, not forwarded.
+    #
+    # The Host header comes from BACKEND_HOST rather than $host. When
+    # BACKEND_URL is a public FQDN the request goes back out through Coolify's
+    # Traefik, which routes *by Host header* — forwarding the frontend's own
+    # hostname there matches no router and 404s every API call.
+    # proxy_ssl_server_name sends that same name as SNI so the TLS handshake
+    # picks up the right certificate; over plain http it does nothing, which is
+    # why the compose default can share this one config.
+    #
+    # BACKEND_URL contains no nginx variables after substitution, so the
+    # hostname is resolved once at config load. A backend that changes IP needs
+    # a restart of this container, not just a redeploy of itself.
     location /api/ {
-        proxy_pass http://backend:3001/;
+        proxy_pass ${BACKEND_URL}/;
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${BACKEND_HOST};
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -35,11 +59,12 @@ server {
     # the plain proxy above, plus a long read timeout so nginx's 60s default
     # doesn't drop an otherwise-idle connection.
     location /api/realtime {
-        proxy_pass http://backend:3001/realtime;
+        proxy_pass ${BACKEND_URL}/realtime;
         proxy_http_version 1.1;
+        proxy_ssl_server_name on;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
-        proxy_set_header Host $host;
+        proxy_set_header Host ${BACKEND_HOST};
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;

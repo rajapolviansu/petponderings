@@ -412,7 +412,7 @@ Vite inlines `import.meta.env.VITE_API_URL` into the bundle at build time
 ([src/apiClient.ts](src/apiClient.ts#L18)), so setting it at runtime has no
 effect on the finished JavaScript — the compose file passes it under
 `build.args`. The default is `/api`, a same-origin relative base:
-[`nginx.conf`](nginx.conf) reverse-proxies `/api/*` (stripping the prefix) to
+[`nginx.conf.template`](nginx.conf.template) reverse-proxies `/api/*` (stripping the prefix) to
 the `backend` service on the compose network, including the `/api/realtime`
 WebSocket endpoint, so the browser never needs the backend's own origin.
 
@@ -452,7 +452,7 @@ overridden in production:
 | `EXPOSE_PASSWORD_RESET_TOKEN` | `false`    | `false`, always. `true` hands a usable password-reset token to anyone who can name a registered email address. |
 
 nginx now reverse-proxies `/api/*` to the `backend` service on the compose
-network ([nginx.conf](nginx.conf)), so the browser only ever talks to one
+network ([nginx.conf.template](nginx.conf.template)), so the browser only ever talks to one
 origin — the frontend's. That also sidesteps a cookie footgun: the session
 cookie is `SameSite=Lax` with no environment override
 ([server/src/plugins/auth.ts](server/src/plugins/auth.ts)), so if the
@@ -461,13 +461,20 @@ share a registrable domain (`pets.busydays.fi` + `api.busydays.fi` is fine,
 two unrelated domains are not) or the browser silently drops the cookie and
 login will appear to fail for no visible reason.
 
-### Deployment target: Coolify consumes this file
+### Deployment target: one Coolify resource, or three
 
-**This compose file is the deployment artifact, not local-only documentation.**
-Production runs it as a **single Coolify "Docker Compose" resource** pointed at
-this repository, rather than as three separate Coolify resources. One definition
-means the stack that gets deployed is the stack that was tested locally —
-service names, volumes, healthchecks and startup order included.
+There are two supported topologies, and both build from the same two
+Dockerfiles:
+
+1. **One Coolify "Docker Compose" resource** pointed at this repository — the
+   compose file below *is* the deployment artifact. One definition means the
+   stack that gets deployed is the stack that was tested locally: service
+   names, volumes, healthchecks and startup order included.
+2. **Three separate Coolify resources** — a managed Postgres, the backend, the
+   frontend — deployed and scaled independently. See "Split into separate
+   Coolify resources" below.
+
+The rest of this section describes topology 1.
 
 What that implies when working on Coolify:
 
@@ -488,6 +495,112 @@ What that implies when working on Coolify:
   from looping.
 - **Changing this file changes production.** Test with
   `docker compose up --build` from a clean state before merging.
+
+### Split into separate Coolify resources
+
+The alternative to the single compose resource: three resources that deploy on
+their own schedules. Nothing is rebuilt or forked to get there — the same
+[`Dockerfile`](Dockerfile) and [`server/Dockerfile`](server/Dockerfile) are
+used, configured differently.
+
+Two things in the compose stack assumed a shared project network, and both are
+now runtime settings instead:
+
+- **nginx's upstream.** [`nginx.conf.template`](nginx.conf.template) is a
+  template rendered at container startup (nginx's own entrypoint runs
+  `envsubst` over `/etc/nginx/templates/`), so the backend's address comes from
+  `BACKEND_URL` / `BACKEND_HOST` rather than being baked in. The defaults in
+  the `Dockerfile` point at the compose service, so topology 1 needs no
+  configuration at all.
+- **Migrations.** [`server/docker-entrypoint.sh`](server/docker-entrypoint.sh)
+  applies them before starting the server, because a standalone backend has no
+  one-shot `migrate` sibling to gate on. Running twice is safe —
+  `runMigrations()` takes a Postgres advisory lock and Drizzle skips what is
+  already applied ([server/src/db/migrate.ts](server/src/db/migrate.ts)) — so
+  the compose stack's `migrate` service and this entrypoint cannot corrupt each
+  other's work.
+
+#### 1) Postgres — a Coolify managed database
+
+Create it as a **PostgreSQL** resource, not from a Dockerfile: backups,
+version upgrades and the connection string come from Coolify's UI. Copy its
+**internal** connection URL for the next step; the backend reaches it inside
+Coolify's network, so it needs no public port.
+
+#### 2) Backend — Dockerfile resource, base directory `/server`
+
+| Setting | Value |
+| ------- | ----- |
+| Build pack | Dockerfile |
+| Base directory | `/server` |
+| Port | `3001` |
+| Domain | e.g. `https://api.example.com` |
+
+Environment variables (all runtime — none of these are build arguments):
+
+| Variable | Value |
+| -------- | ----- |
+| `DATABASE_URL` | The managed Postgres internal URL from step 1 |
+| `JWT_SECRET` | A long random secret — it signs every session cookie |
+| `COOKIE_SECURE` | `true` |
+| `CORS_ORIGIN` | The frontend's public origin, e.g. `https://pets.example.com` |
+| `EXPOSE_PASSWORD_RESET_TOKEN` | `false`, always |
+| `RUN_MIGRATIONS` | Leave unset (defaults to `true`). Set `false` only if something else applies migrations |
+
+Add a **persistent volume mounted at `/app/uploads`**. Entry images are written
+to the filesystem ([server/src/lib/imageStorage.ts](server/src/lib/imageStorage.ts));
+without the volume every uploaded image is lost on redeploy.
+
+The image ships a `HEALTHCHECK` against `GET /health`, so Coolify's own health
+gate works without extra configuration.
+
+#### 3) Frontend — Dockerfile resource, repository root
+
+| Setting | Value |
+| ------- | ----- |
+| Build pack | Dockerfile |
+| Base directory | `/` |
+| Port | `80` |
+| Domain | e.g. `https://pets.example.com` |
+
+| Variable | Value | When |
+| -------- | ----- | ---- |
+| `VITE_API_URL` | `/api` | **Build time** — mark it *Available at Buildtime*, or the build fails its own required-argument check |
+| `BACKEND_URL` | `https://api.example.com` | Runtime — scheme included, no trailing slash |
+| `BACKEND_HOST` | `api.example.com` | Runtime — hostname only, no scheme |
+
+`VITE_API_URL` stays `/api`: nginx does the crossing to the backend, so the
+browser still sees a single origin. That keeps CORS irrelevant to the browser
+and keeps the `SameSite=Lax` session cookie working, which an absolute
+`VITE_API_URL` would not (see "Production values" above).
+
+`BACKEND_URL` and `BACKEND_HOST` must agree. `BACKEND_HOST` becomes the `Host`
+header, which is how Coolify's Traefik picks the router for the backend —
+send the frontend's own hostname there and every `/api` call 404s while the
+backend itself looks perfectly healthy.
+
+#### Things worth knowing before you split
+
+- **`BACKEND_URL` must resolve when the frontend container starts.** nginx
+  resolves the upstream at config load, so a frontend pointed at a domain that
+  is not attached to the backend yet fails to start with
+  `host not found in upstream` in its logs. Deploy the backend and attach its
+  domain first.
+- **API traffic leaves and re-enters through Traefik.** nginx proxies to the
+  backend's public FQDN, not to a container on a shared network — Coolify gives
+  application containers deploy-specific names, so there is no stable internal
+  hostname to target. The extra hop is one local round trip through
+  `coolify-proxy`.
+- **`VITE_API_URL` is inlined at build time.** Changing it and restarting the
+  frontend does nothing; trigger a **Redeploy**.
+- **The volume moves with the backend.** If you are migrating from the compose
+  resource, copy `backend-uploads`' contents to the new resource's
+  `/app/uploads` volume before pointing the domain at it, or previously
+  uploaded images 404.
+- **`docker-compose.yml` still needs the external `coolify` network** — it
+  declares one for topology 1. Running the stack locally therefore wants a
+  `docker network create coolify` once, unless you drop that network from the
+  file after committing to the split.
 
 ---
 
