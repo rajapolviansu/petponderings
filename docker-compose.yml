@@ -119,7 +119,19 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # The dedicated `migrate` service above already gates this container's
+      # startup on a successful migration run — that's what `depends_on:
+      # migrate: condition: service_completed_successfully` does. Without this
+      # override the image's entrypoint (server/docker-entrypoint.sh) would
+      # additionally re-run the migration check itself on every start/restart,
+      # which is harmless (advisory lock + idempotent) but redundant and
+      # changes startup timing for no benefit here. Left unset — i.e. `true` —
+      # only when the backend is deployed as its own Coolify resource, with no
+      # `migrate` sibling to depend on (README.md, "Split into separate
+      # Coolify resources").
+      RUN_MIGRATIONS: "false"
     volumes:
       # Entry images are written to disk, not to Postgres
       # (server/src/lib/imageStorage.ts). Without this volume every uploaded
