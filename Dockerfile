@@ -1,7 +1,7 @@
 # Frontend resource: builds the Vite bundle and serves it with nginx, which
 # also reverse-proxies /api/* to the backend so the browser only ever talks to
-# one origin. Deployable on its own — see "Split into separate Coolify
-# resources" in README.md — or as the `nginx` service of docker-compose.yml.
+# one origin. Deployable as its own Coolify resource — see "Deployment
+# (Coolify)" in README.md.
 
 # Stage 1: build
 FROM node:20-alpine AS build
@@ -16,13 +16,12 @@ COPY . .
 # Coolify's Environment Variables are received as build arguments.
 # VITE_API_URL points at the in-house backend — without it the build falls back
 # to http://localhost:3001 and login will not work in the published bundle.
-# "/api" (the docker-compose.yml default) is a same-origin, relative base:
-# nginx.conf.template reverse-proxies /api/* to the backend, so no separate
-# public backend origin is needed — that stays true when the backend is its own
-# Coolify resource, because nginx does the crossing, not the browser. Use an
-# absolute URL only if you deliberately want the browser to call the backend
-# directly, which brings CORS_ORIGIN and the SameSite=Lax cookie constraint
-# back into play (README.md).
+# "/api" is a same-origin, relative base: nginx.conf.template reverse-proxies
+# /api/* to the backend, so no separate public backend origin is needed — that
+# stays true when the backend is its own Coolify resource, because nginx does
+# the crossing, not the browser. Use an absolute URL only if you deliberately
+# want the browser to call the backend directly, which brings CORS_ORIGIN and
+# the SameSite=Lax cookie constraint back into play (README.md).
 ARG VITE_API_URL
 
 # Turn the argument into an environment variable that Vite can read. Fail loudly
@@ -49,11 +48,9 @@ COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 # rewrite any coincidentally-named environment variable in the config.
 ENV NGINX_ENVSUBST_FILTER=BACKEND_
 
-# Where /api/* is proxied. Defaults to the docker-compose.yml service so a
-# local `docker compose up --build` needs no configuration at all.
-#
-# As a standalone Coolify resource, point it at the backend resource's public
-# FQDN, e.g. BACKEND_URL=https://api.example.com. BACKEND_HOST must then be
+# Where /api/* is proxied. The defaults below are placeholders only — as a
+# Coolify resource, point it at the backend resource's public FQDN, e.g.
+# BACKEND_URL=https://api.example.com. BACKEND_HOST must then be
 # that FQDN's hostname *without scheme or path* — it becomes the Host header,
 # which is how Coolify's Traefik picks the right router (see
 # nginx.conf.template). Keep the two in sync; a mismatch shows up as every

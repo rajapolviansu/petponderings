@@ -4,10 +4,9 @@
 # BACKEND_HOST are substituted — NGINX_ENVSUBST_FILTER restricts it to
 # BACKEND_*, so nginx's own $host / $http_upgrade / $uri survive untouched.
 #
-# The point of templating: the backend's address is a deploy-time decision.
-# In the compose stack it is the `backend` service on the project network; as a
-# separate Coolify resource it is that resource's own public FQDN. Same image
-# either way.
+# The point of templating: the backend's address is a deploy-time decision —
+# as a separate Coolify resource it is that resource's own public FQDN. Same
+# image regardless of what BACKEND_URL / BACKEND_HOST are set to.
 
 # Used by the /api/realtime location below: an Upgrade request gets
 # "Connection: upgrade" forwarded, a plain HTTP request gets "close" instead
@@ -38,8 +37,7 @@ server {
     # Traefik, which routes *by Host header* — forwarding the frontend's own
     # hostname there matches no router and 404s every API call.
     # proxy_ssl_server_name sends that same name as SNI so the TLS handshake
-    # picks up the right certificate; over plain http it does nothing, which is
-    # why the compose default can share this one config.
+    # picks up the right certificate; over plain http it does nothing.
     #
     # BACKEND_URL contains no nginx variables after substitution, so the
     # hostname is resolved once at config load. A backend that changes IP needs
