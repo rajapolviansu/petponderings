@@ -1,0 +1,189 @@
+# The whole app in one stack: Postgres + the Fastify backend (server/) + the
+# built frontend bundle served by nginx (root Dockerfile).
+#
+# This file is also the deployment artifact: production runs it as a single
+# Coolify "Docker Compose" resource, with the values below overridden from
+# Coolify's environment-variable UI. See "Docker Compose stack" in README.md
+# before renaming a service, a volume or a published port — Coolify tracks
+# services and volumes by these names.
+#
+# Local: `docker compose up --build`, then open http://localhost:8080
+
+name: pet-ponderings
+
+# Shared by `backend` and the one-shot `migrate` service — both parse the same
+# schema (server/src/env.ts), so a value missing here fails startup for both.
+# Values are quoted because env.ts reads COOKIE_SECURE / EXPOSE_PASSWORD_RESET_TOKEN
+# as the literal strings "true"/"false".
+x-backend-env: &backend-env
+  # `postgres` is the service name on the compose network, not localhost.
+  # A full DATABASE_URL wins when set (e.g. a managed database in production);
+  # otherwise it is assembled from the POSTGRES_* values the `postgres` service
+  # itself uses, so the two cannot drift apart in a local stack.
+  DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-pet_ponderings}}
+  # Dev fallback only, and long enough to pass the >=16 char check in env.ts.
+  # Production MUST override this: the value signs every session cookie.
+  JWT_SECRET: ${JWT_SECRET:-local-dev-secret-not-for-production}
+  PORT: "3001"
+  # Production behind HTTPS: "true". Left false locally because the browser
+  # drops a Secure cookie served over plain http://localhost, i.e. login
+  # would appear to succeed and then every following request would be a 401.
+  COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+  # The only origin @fastify/cors accepts (server/src/app.ts). Since nginx
+  # now reverse-proxies /api/* to this service same-origin
+  # (nginx.conf.template), the browser's own requests never hit this check —
+  # it only still matters for
+  # `npm run dev` (frontend and backend on different ports) and any other
+  # cross-origin caller. Left matching FRONTEND_PORT as a sane default.
+  CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:8080}"
+  # Matches the backend-uploads volume mount, i.e. the VOLUME the image
+  # declares (server/Dockerfile).
+  STORAGE_DIR: /app/uploads
+  # Never "true" in production: it returns a usable password-reset token to
+  # anyone who can name a registered email address.
+  EXPOSE_PASSWORD_RESET_TOKEN: "${EXPOSE_PASSWORD_RESET_TOKEN:-false}"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-pet_ponderings}
+    volumes:
+      # Named volume, so the database survives `docker compose down` and a
+      # Coolify redeploy. Only `down -v` discards it.
+      #
+      # Renamed from postgres-data to postgres-data-v2: the original volume
+      # on production was initialized (via `postgres`'s own initdb, which
+      # only runs once against an empty data directory) with a stale
+      # POSTGRES_PASSWORD from an earlier misconfigured deploy, before the
+      # Coolify resource had any of the backend env vars set correctly. Every
+      # later deploy kept failing auth against that already-initialized
+      # cluster no matter what POSTGRES_PASSWORD/DATABASE_URL were set to,
+      # since changing the env var doesn't rewrite an already-initialized
+      # Postgres user's password. Renaming forces Compose to create a fresh
+      # empty volume, which lets initdb run again against the current
+      # (correct) POSTGRES_PASSWORD. The orphaned old postgres-data volume
+      # held no real user data and can be deleted manually later.
+      - postgres-data-v2:/var/lib/postgresql/data
+    # `migrate` and `backend` both wait on this. A Postgres container reports
+    # "running" long before it accepts connections, and the backend exits on a
+    # failed connection instead of retrying (server/src/index.ts).
+    # pg_isready needs -U/-d explicitly, otherwise it probes a "root" role.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-pet_ponderings}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    # No published port on purpose: 5432 is usually taken by the local Postgres
+    # used for `npm run dev` and the server tests. Reach this one from inside:
+    #   docker compose exec postgres psql -U postgres -d pet_ponderings
+    expose:
+      - "5432"
+
+  # One-shot job: applies the Drizzle SQL migrations from server/drizzle and
+  # exits 0. Without it a fresh postgres-data volume has no tables, so the very
+  # first login fails on a missing "users" relation. Reuses the backend image
+  # (identical build context -> cache hit, not a second compile) because
+  # dist/db/migrate-cli.js runs without tsx, which is a devDependency.
+  migrate:
+    build: ./server
+    image: pet-ponderings-server:local
+    # A completed job must not be restarted into a loop.
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *backend-env
+      # The image's entrypoint migrates before exec'ing its command
+      # (server/docker-entrypoint.sh) — needed when the backend is deployed on
+      # its own, without this gate service. Here the command *is* the
+      # migration, so letting the entrypoint do it too would just run it twice.
+      RUN_MIGRATIONS: "false"
+    command: ["node", "dist/db/migrate-cli.js"]
+
+  backend:
+    build: ./server
+    image: pet-ponderings-server:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *backend-env
+      # The dedicated `migrate` service above already gates this container's
+      # startup on a successful migration run — that's what `depends_on:
+      # migrate: condition: service_completed_successfully` does. Without this
+      # override the image's entrypoint (server/docker-entrypoint.sh) would
+      # additionally re-run the migration check itself on every start/restart,
+      # which is harmless (advisory lock + idempotent) but redundant and
+      # changes startup timing for no benefit here. Left unset — i.e. `true` —
+      # only when the backend is deployed as its own Coolify resource, with no
+      # `migrate` sibling to depend on (README.md, "Split into separate
+      # Coolify resources").
+      RUN_MIGRATIONS: "false"
+    volumes:
+      # Entry images are written to disk, not to Postgres
+      # (server/src/lib/imageStorage.ts). Without this volume every uploaded
+      # image is lost on redeploy.
+      - backend-uploads:/app/uploads
+    ports:
+      # No longer needed by the browser — nginx reverse-proxies /api/* to this
+      # service on the compose network (nginx.conf.template). Published only
+      # so it can still be reached directly from the host
+      # (e.g. `curl localhost:3001/health`).
+      - "${BACKEND_PORT:-3001}:3001"
+    # HEALTHCHECK comes from the image (GET /health), which is what nginx's
+    # depends_on condition below waits for.
+
+  nginx:
+    build:
+      context: .
+      args:
+        # Build arg, not `environment`: Vite inlines import.meta.env.VITE_API_URL
+        # into the bundle at build time (src/apiClient.ts). "/api" is a
+        # same-origin, relative base — nginx.conf.template proxies /api/* to
+        # `backend` on the compose network, so the browser never needs its own
+        # origin. Override with an absolute URL only if the two are ever split
+        # back onto separate public origins.
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # No longer required to match CORS_ORIGIN above (the browser only ever
+      # talks to nginx, same-origin) — kept as the default for consistency.
+      - "${FRONTEND_PORT:-8080}:80"
+    networks:
+      # `default` for reaching `backend` by service name
+      # (nginx.conf.template's proxy_pass, via the BACKEND_URL default baked
+      # into the frontend image); `coolify` so Coolify's own Traefik proxy
+      # (`coolify-proxy`, which owns host ports 80/443/8080 and is where FQDN
+      # routing happens) can reach this container at all. Without this,
+      # Coolify's "Domains for nginx" FQDN routing resolves to a Traefik
+      # router with zero reachable
+      # backends ("no available server") even though nginx itself is healthy,
+      # because this compose project's containers otherwise live on their own
+      # isolated project network that coolify-proxy was never attached to.
+      - default
+      - coolify
+
+networks:
+  default:
+  coolify:
+    external: true
+
+volumes:
+  postgres-data-v2:
+  backend-uploads:

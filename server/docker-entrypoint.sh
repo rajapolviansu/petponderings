@@ -1,13 +1,16 @@
 #!/bin/sh
 # Applies the Drizzle migrations, then hands off to the container's command.
 #
-# Why this exists: a fresh database with no tables fails the very first login
-# on a missing "users" relation. Running the migrations here means "deploy the
-# backend" is a single action, with no separate migration step to remember.
+# Why this exists: docker-compose.yml gates `backend` on a one-shot `migrate`
+# service, but a standalone Coolify resource has no such sibling — and a fresh
+# database with no tables fails the very first login on a missing "users"
+# relation. Running them here means "deploy the backend" is a single action in
+# every environment.
 #
-# Running on every startup (including every replica) is safe: runMigrations()
-# takes a Postgres advisory lock and Drizzle skips what is already applied
-# (src/db/migrate.ts) — a concurrent run is a no-op.
+# Running twice is safe: runMigrations() takes a Postgres advisory lock and
+# Drizzle skips what is already applied (src/db/migrate.ts), so the compose
+# stack's `migrate` service and this entrypoint cannot corrupt each other's
+# work — the second run is a no-op.
 set -e
 
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then

@@ -38,9 +38,11 @@ COPY --from=build /app/dist ./dist
 #   docker run --rm --env-file server/.env <image> npm run db:migrate:prod
 COPY drizzle ./drizzle
 
-# Applies those migrations on startup and then execs the CMD below — see the
-# script's own header. chmod here rather than relying on the checked-in file
-# mode, which does not survive a clone on Windows.
+# Applies those migrations on startup and then execs the CMD below. Needed
+# because a standalone Coolify resource has no one-shot `migrate` sibling to
+# gate on the way docker-compose.yml does; see the script's own header. chmod
+# here rather than relying on the checked-in file mode, which does not survive
+# a clone on Windows.
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
