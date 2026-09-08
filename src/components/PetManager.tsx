@@ -108,7 +108,7 @@ const PetManager = ({
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Esim. Aamos Loki"
+              placeholder="Esim. Irma"
               className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </label>
