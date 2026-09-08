@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest"
+import { envSchema } from "../src/env.js"
+
+const baseEnv = {
+  DATABASE_URL: "postgres://user:pass@localhost:5432/db",
+  JWT_SECRET: "a-secret-that-is-long-enough",
+}
+
+describe("envSchema", () => {
+  it("rejects a missing RESEND_API_KEY when EXPOSE_PASSWORD_RESET_TOKEN is false", () => {
+    const result = envSchema.safeParse({ ...baseEnv, EXPOSE_PASSWORD_RESET_TOKEN: "false" })
+    expect(result.success).toBe(false)
+  })
+
+  it("accepts a missing RESEND_API_KEY when EXPOSE_PASSWORD_RESET_TOKEN is true", () => {
+    const result = envSchema.safeParse({ ...baseEnv, EXPOSE_PASSWORD_RESET_TOKEN: "true" })
+    expect(result.success).toBe(true)
+  })
+
+  it("accepts a configured RESEND_API_KEY when EXPOSE_PASSWORD_RESET_TOKEN is false", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      EXPOSE_PASSWORD_RESET_TOKEN: "false",
+      RESEND_API_KEY: "re_test_key",
+    })
+    expect(result.success).toBe(true)
+  })
+})

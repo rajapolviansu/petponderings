@@ -110,7 +110,14 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
           resetTokenForDevResponse = resetToken
         } else {
           const resetUrl = `${env.CORS_ORIGIN}/?reset_token=${resetToken}`
-          await sendPasswordResetEmail(user.email, resetUrl)
+          try {
+            await sendPasswordResetEmail(user.email, resetUrl)
+          } catch (error) {
+            // Never let a provider outage/misconfiguration change this
+            // endpoint's response shape - that would leak whether the email
+            // is registered. Log and fall through to the generic {ok: true}.
+            request.log.error({ err: error, userId: user.id }, "Failed to send password reset email")
+          }
         }
       }
 
