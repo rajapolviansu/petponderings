@@ -1,7 +1,7 @@
 import "dotenv/config"
 import { z } from "zod"
 
-const envSchema = z.object({
+export const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
   PORT: z.coerce.number().int().positive().default(3001),
@@ -21,6 +21,18 @@ const envSchema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
+  // Resend API key used to deliver password-reset emails. Only required when
+  // EXPOSE_PASSWORD_RESET_TOKEN is false, i.e. outside local dev/tests.
+  RESEND_API_KEY: z.string().default(""),
+  // "From" address for outgoing emails. Must be a verified sender/domain in
+  // the Resend account, or the default Resend sandbox address for testing.
+  EMAIL_FROM: z
+    .string()
+    .default("Pet Ponderings <onboarding@resend.dev>")
+    .refine((value) => value.includes("@"), "EMAIL_FROM must contain an email address"),
+}).refine((value) => value.EXPOSE_PASSWORD_RESET_TOKEN || value.RESEND_API_KEY.length > 0, {
+  message: "RESEND_API_KEY is required unless EXPOSE_PASSWORD_RESET_TOKEN is true",
+  path: ["RESEND_API_KEY"],
 })
 
 export const env = envSchema.parse(process.env)

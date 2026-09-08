@@ -92,10 +92,12 @@ client-declared Content-Type, which can always be forged.
   expires automatically
 
 The reset token is never logged or stored in plain text anywhere — only its
-bcrypt hash reaches the database. Email delivery is still missing (phase 3+);
-for local development and tests, `EXPOSE_PASSWORD_RESET_TOKEN=true` makes the
-`/auth/reset-password` response echo the token back to the caller. Keep this
-turned off in production.
+bcrypt hash reaches the database. Reset emails are delivered via
+[Resend](https://resend.com) (`RESEND_API_KEY`, `EMAIL_FROM`); the link points
+back at `CORS_ORIGIN` with a `reset_token` query parameter. For local
+development and tests, `EXPOSE_PASSWORD_RESET_TOKEN=true` skips the email and
+makes the `/auth/reset-password` response echo the token back to the caller
+instead. Keep this turned off in production.
 
 ### Realtime (phase 4)
 

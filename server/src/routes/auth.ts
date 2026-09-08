@@ -6,6 +6,7 @@ import { db } from "../db/client.js"
 import { users } from "../db/schema.js"
 import { env } from "../env.js"
 import { isUniqueViolation } from "../lib/dbErrors.js"
+import { sendPasswordResetEmail } from "../lib/email.js"
 import { hashPassword, verifyPassword } from "../lib/password.js"
 import { clearAuthCookie, readUserIdFromRequest, requireAuth, setAuthCookie, signAuthToken } from "../plugins/auth.js"
 
@@ -101,12 +102,23 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
           .set({ passwordResetTokenHash, passwordResetExpiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) })
           .where(eq(users.id, user.id))
 
-        // TODO(phase 3+): deliver resetToken via an actual email provider.
-        // Until then it is never logged or persisted in plaintext anywhere;
-        // EXPOSE_PASSWORD_RESET_TOKEN only echoes it back to the caller of
-        // this request, and must stay off outside local dev/tests.
+        // The token is never logged or persisted in plaintext anywhere.
+        // EXPOSE_PASSWORD_RESET_TOKEN echoes it back to the caller instead of
+        // emailing it, for local dev/tests where no email provider is
+        // configured; it must stay off outside those environments.
         if (env.EXPOSE_PASSWORD_RESET_TOKEN) {
           resetTokenForDevResponse = resetToken
+        } else {
+          const resetUrl = new URL(env.CORS_ORIGIN)
+          resetUrl.searchParams.set("reset_token", resetToken)
+          try {
+            await sendPasswordResetEmail(user.email, resetUrl.toString())
+          } catch (error) {
+            // Never let a provider outage/misconfiguration change this
+            // endpoint's response shape - that would leak whether the email
+            // is registered. Log and fall through to the generic {ok: true}.
+            request.log.error({ err: error, userId: user.id }, "Failed to send password reset email")
+          }
         }
       }
 
