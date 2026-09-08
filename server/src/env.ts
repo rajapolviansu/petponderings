@@ -21,18 +21,19 @@ export const envSchema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
-  // Resend API key used to deliver password-reset emails. Only required when
+  // Brevo API key used to deliver password-reset emails. Only required when
   // EXPOSE_PASSWORD_RESET_TOKEN is false, i.e. outside local dev/tests.
-  RESEND_API_KEY: z.string().default(""),
-  // "From" address for outgoing emails. Must be a verified sender/domain in
-  // the Resend account, or the default Resend sandbox address for testing.
+  BREVO_API_KEY: z.string().default(""),
+  // "From" address for outgoing emails, either a bare address or the RFC 5322
+  // "Name <address>" form. Must be a verified sender/domain in the Brevo
+  // account.
   EMAIL_FROM: z
     .string()
-    .default("Pet Ponderings <onboarding@resend.dev>")
+    .default("Pet Ponderings <pets@busydays.fi>")
     .refine((value) => value.includes("@"), "EMAIL_FROM must contain an email address"),
-}).refine((value) => value.EXPOSE_PASSWORD_RESET_TOKEN || value.RESEND_API_KEY.length > 0, {
-  message: "RESEND_API_KEY is required unless EXPOSE_PASSWORD_RESET_TOKEN is true",
-  path: ["RESEND_API_KEY"],
+}).refine((value) => value.EXPOSE_PASSWORD_RESET_TOKEN || value.BREVO_API_KEY.length > 0, {
+  message: "BREVO_API_KEY is required unless EXPOSE_PASSWORD_RESET_TOKEN is true",
+  path: ["BREVO_API_KEY"],
 })
 
 export const env = envSchema.parse(process.env)

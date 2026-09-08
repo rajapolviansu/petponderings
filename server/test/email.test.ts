@@ -1,34 +1,43 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const send = vi.fn()
+const sendTransacEmail = vi.fn()
 
-vi.mock("resend", () => ({
-  Resend: vi.fn().mockImplementation(() => ({ emails: { send } })),
+vi.mock("@getbrevo/brevo", () => ({
+  BrevoClient: vi.fn().mockImplementation(() => ({ transactionalEmails: { sendTransacEmail } })),
 }))
 
 const { sendPasswordResetEmail } = await import("../src/lib/email.js")
 
 describe("sendPasswordResetEmail", () => {
   beforeEach(() => {
-    send.mockReset()
+    sendTransacEmail.mockReset()
   })
 
   it("sends the reset link to the given address", async () => {
-    send.mockResolvedValue({ data: { id: "email_123" }, error: null })
+    sendTransacEmail.mockResolvedValue({ messageId: "email_123" })
 
     await sendPasswordResetEmail("user@example.com", "http://localhost:5173/?reset_token=abc123")
 
-    expect(send).toHaveBeenCalledTimes(1)
-    const [payload] = send.mock.calls[0]
-    expect(payload.to).toBe("user@example.com")
-    expect(payload.html).toContain("http://localhost:5173/?reset_token=abc123")
+    expect(sendTransacEmail).toHaveBeenCalledTimes(1)
+    const [payload] = sendTransacEmail.mock.calls[0]
+    expect(payload.to).toEqual([{ email: "user@example.com" }])
+    expect(payload.htmlContent).toContain("http://localhost:5173/?reset_token=abc123")
   })
 
-  it("throws when the provider reports an error", async () => {
-    send.mockResolvedValue({ data: null, error: { message: "invalid API key" } })
+  it("propagates an error thrown by the provider", async () => {
+    sendTransacEmail.mockRejectedValue(new Error("invalid API key"))
 
     await expect(sendPasswordResetEmail("user@example.com", "http://localhost:5173/?reset_token=abc123")).rejects.toThrow(
       "invalid API key"
     )
+  })
+
+  it("splits a \"Name <address>\" EMAIL_FROM into Brevo's sender shape", async () => {
+    sendTransacEmail.mockResolvedValue({ messageId: "email_123" })
+
+    await sendPasswordResetEmail("user@example.com", "http://localhost:5173/?reset_token=abc123")
+
+    const [payload] = sendTransacEmail.mock.calls[0]
+    expect(payload.sender).toEqual({ name: "Pet Ponderings", email: "pets@busydays.fi" })
   })
 })
