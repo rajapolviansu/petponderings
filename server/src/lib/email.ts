@@ -1,26 +1,32 @@
-import { Resend } from "resend"
+import { BrevoClient } from "@getbrevo/brevo"
 import { env } from "../env.js"
 
-let resendClient: Resend | undefined
+let brevoClient: BrevoClient | undefined
 
-const getResendClient = (): Resend => {
-  resendClient ??= new Resend(env.RESEND_API_KEY)
-  return resendClient
+const getBrevoClient = (): BrevoClient => {
+  brevoClient ??= new BrevoClient({ apiKey: env.BREVO_API_KEY })
+  return brevoClient
+}
+
+// EMAIL_FROM is either a bare address ("pets@busydays.fi") or the RFC 5322
+// "Name <address>" form; Brevo's sender field wants them split apart.
+const parseSender = (value: string): { name?: string; email: string } => {
+  const match = value.match(/^(.*)<(.+)>$/)
+  if (!match) return { email: value.trim() }
+
+  const name = match[1].trim().replace(/^"|"$/g, "")
+  return { name: name || undefined, email: match[2].trim() }
 }
 
 export const sendPasswordResetEmail = async (to: string, resetUrl: string): Promise<void> => {
-  const { error } = await getResendClient().emails.send({
-    from: env.EMAIL_FROM,
-    to,
+  await getBrevoClient().transactionalEmails.sendTransacEmail({
+    sender: parseSender(env.EMAIL_FROM),
+    to: [{ email: to }],
     subject: "Reset your Pet Ponderings password",
-    html: `
+    htmlContent: `
       <p>Someone requested a password reset for this email address.</p>
       <p><a href="${resetUrl}">Click here to choose a new password</a>. This link expires in 1 hour.</p>
       <p>If you didn't request this, you can safely ignore this email.</p>
     `,
   })
-
-  if (error) {
-    throw new Error(`Failed to send password reset email: ${error.message}`)
-  }
 }

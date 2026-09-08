@@ -93,7 +93,7 @@ client-declared Content-Type, which can always be forged.
 
 The reset token is never logged or stored in plain text anywhere — only its
 bcrypt hash reaches the database. Reset emails are delivered via
-[Resend](https://resend.com) (`RESEND_API_KEY`, `EMAIL_FROM`); the link points
+[Brevo](https://www.brevo.com) (`BREVO_API_KEY`, `EMAIL_FROM`); the link points
 back at `CORS_ORIGIN` with a `reset_token` query parameter. For local
 development and tests, `EXPOSE_PASSWORD_RESET_TOKEN=true` skips the email and
 makes the `/auth/reset-password` response echo the token back to the caller
