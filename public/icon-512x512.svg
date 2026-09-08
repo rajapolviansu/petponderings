@@ -6,11 +6,9 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="64" fill="url(#grad)"/>
-  <circle cx="256" cy="210" r="72" fill="white" opacity="0.9"/>
-  <path d="M180 210 Q198 188 218 192 Q238 196 256 210 Q274 224 292 222 Q310 220 326 220 Q326 240 318 246 Q290 250 256 250 Q222 250 206 246 Q188 240 180 210 Z" fill="white" opacity="0.9"/>
-  <circle cx="218" cy="206" r="8" fill="#1f2937"/>
-  <circle cx="292" cy="206" r="8" fill="#1f2937"/>
-  <path d="M230 216 Q236 218 242 216" stroke="#1f2937" stroke-width="4" fill="none"/>
-  <text x="256" y="360" font-family="Arial, sans-serif" font-size="36" font-weight="bold" fill="white" text-anchor="middle">Aamos</text>
-  <text x="256" y="400" font-family="Arial, sans-serif" font-size="24" fill="white" text-anchor="middle" opacity="0.8">Agama Tracker</text>
+  <ellipse cx="256" cy="316" rx="96" ry="76" fill="white"/>
+  <circle cx="160" cy="192" r="40" fill="white"/>
+  <circle cx="226" cy="150" r="44" fill="white"/>
+  <circle cx="292" cy="150" r="44" fill="white"/>
+  <circle cx="356" cy="192" r="40" fill="white"/>
 </svg>
