@@ -153,7 +153,7 @@ export default function Login({
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#FDF8F3] p-6 transition-colors dark:bg-stone-950">
+    <div className="relative flex min-h-dvh flex-col bg-[#FDF8F3] p-6 transition-colors dark:bg-stone-950">
       {/* Koristeelementti taustalla */}
       <div
         aria-hidden="true"
