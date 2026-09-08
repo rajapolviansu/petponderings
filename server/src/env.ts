@@ -21,6 +21,12 @@ const envSchema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
+  // Resend API key used to deliver password-reset emails. Only required when
+  // EXPOSE_PASSWORD_RESET_TOKEN is false, i.e. outside local dev/tests.
+  RESEND_API_KEY: z.string().default(""),
+  // "From" address for outgoing emails. Must be a verified sender/domain in
+  // the Resend account, or the default Resend sandbox address for testing.
+  EMAIL_FROM: z.string().default("Pet Ponderings <onboarding@resend.dev>"),
 })
 
 export const env = envSchema.parse(process.env)
