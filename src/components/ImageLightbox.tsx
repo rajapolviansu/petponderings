@@ -81,7 +81,7 @@ const ImageLightbox = ({ images, initialIndex = 0, onClose }: Props) => {
       <img
         src={currentImage}
         alt="Merkinnän kuva suurennettuna"
-        className="max-h-[90vh] max-w-full object-contain"
+        className="max-h-[90dvh] max-w-full object-contain"
         onClick={(event) => event.stopPropagation()}
       />
     </div>

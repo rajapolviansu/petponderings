@@ -702,7 +702,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
+    <div className="min-h-dvh bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
       <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
         <OfflineBanner isOnline={isOnline} pendingSyncCount={pendingSyncCount} />
 
@@ -977,7 +977,7 @@ function App() {
           onClick={() => setIsEntryFormOpen(false)}
         >
           <section
-            className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-[2.5rem] border border-white bg-white p-5 shadow-2xl shadow-stone-900/35 sm:p-8 dark:border-stone-700 dark:bg-stone-900"
+            className="w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-[2.5rem] border border-white bg-white p-5 shadow-2xl shadow-stone-900/35 sm:p-8 dark:border-stone-700 dark:bg-stone-900"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-6 flex items-center justify-between gap-3">
