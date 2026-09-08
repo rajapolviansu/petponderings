@@ -129,12 +129,6 @@ subscribe through the `src/hooks/useRealtimeChange.ts` hook.
 
 ## Docker
 
-> The whole application (Postgres + backend + nginx/frontend) comes up at once
-> from the root `docker-compose.yml`: `docker compose up --build`. That also
-> handles migrations, volumes and startup order — see the root `README.md`,
-> section "Docker Compose stack". The following describes running the image on
-> its own.
-
 `server/Dockerfile` is multi-stage: the build stage runs `npm ci` +
 `npm run build` (tsc), and the runtime stage installs production dependencies
 only (`npm ci --omit=dev`) and copies the finished `dist/`. The process runs as
@@ -161,9 +155,8 @@ docker run -d --name pet-ponderings-server \
   pet-ponderings-server
 ```
 
-A fresh database has no tables yet, so run the migrations before using the
-server — see "Migrations" below. The Compose stack does that for you; `docker
-run` does not.
+A fresh database has no tables yet, but the entrypoint applies migrations
+before the server starts (see "Migrations" below) — no separate step needed.
 
 ### Reaching the database (`DATABASE_URL`)
 
@@ -180,11 +173,6 @@ network a container cannot resolve any other container's name. Pick one:
   needed. A database on the Docker host itself is `host.docker.internal` on
   Docker Desktop, and needs
   `--add-host=host.docker.internal:host-gateway` on Linux.
-- **The Compose stack's Postgres:** join its network with
-  `--network pet-ponderings_default`, and only then does the host `postgres`
-  work — that is the Compose *service* name, and it exists only on that network.
-  Note that `docker-compose.yml` deliberately publishes no host port for
-  Postgres, so `localhost:5432` is not a way in.
 
 Getting this wrong is not a startup failure: `src/index.ts` connects lazily, so
 the container starts, `GET /health` returns `{"status":"ok"}` and the
@@ -227,17 +215,16 @@ docker run --rm \
   pet-ponderings-server npm run db:migrate:prod
 ```
 
-The same host rule as above applies — drop `--network` for an external database,
-or use `--network pet-ponderings_default` with the host `postgres` to migrate the
-Compose stack's database. Unlike the server, this command surfaces an unreachable
-host immediately: it prints `Migration failed: ...` and exits `1`.
+The same host rule as above applies — drop `--network` for an external database.
+Unlike the server, this command surfaces an unreachable host immediately: it
+prints `Migration failed: ...` and exits `1`.
 
 `src/db/migrate.ts` reads the SQL migrations from `./drizzle` relative to the
 working directory, so the `drizzle/` directory is copied into the image.
 
-In the Compose stack you do not have to do this by hand: the `migrate` service
-runs the same command once, and `backend` only starts after it has exited
-successfully.
+You do not normally have to do this by hand: `docker-entrypoint.sh` runs the
+same command on every container start (unless `RUN_MIGRATIONS=false`), and the
+server only starts serving once it has exited successfully.
 
 **Concurrency.** `runMigrations` takes a Postgres advisory lock before applying
 anything, so two runners started together (two replicas, or a retried deploy
@@ -249,11 +236,10 @@ the loser fails on whatever isn't idempotent. Runners that lose the race wait
 The lock is session-scoped: a killed runner releases it when its connection
 drops, so there is never a stale lock to clear by hand.
 
-**Failures.** A failed migration prints `Migration failed: ...` and exits `1`.
-In Compose that fails the `migrate` service, `backend`'s
-`service_completed_successfully` condition is never met, and `docker compose up`
-itself exits non-zero — so a deploy stops instead of bringing a backend up
-against a half-migrated schema.
+**Failures.** A failed migration prints `Migration failed: ...` and exits `1`
+(after the retries `docker-entrypoint.sh` performs while waiting for Postgres
+to accept connections) — the container never execs its `CMD`, so a deploy
+stops instead of bringing a backend up against a half-migrated schema.
 
 ### Health check
 
