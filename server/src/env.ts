@@ -26,7 +26,10 @@ export const envSchema = z.object({
   RESEND_API_KEY: z.string().default(""),
   // "From" address for outgoing emails. Must be a verified sender/domain in
   // the Resend account, or the default Resend sandbox address for testing.
-  EMAIL_FROM: z.string().default("Pet Ponderings <onboarding@resend.dev>"),
+  EMAIL_FROM: z
+    .string()
+    .default("Pet Ponderings <onboarding@resend.dev>")
+    .refine((value) => value.includes("@"), "EMAIL_FROM must contain an email address"),
 }).refine((value) => value.EXPOSE_PASSWORD_RESET_TOKEN || value.RESEND_API_KEY.length > 0, {
   message: "RESEND_API_KEY is required unless EXPOSE_PASSWORD_RESET_TOKEN is true",
   path: ["RESEND_API_KEY"],

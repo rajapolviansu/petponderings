@@ -25,4 +25,13 @@ describe("envSchema", () => {
     })
     expect(result.success).toBe(true)
   })
+
+  it("rejects an EMAIL_FROM without an email address", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      EXPOSE_PASSWORD_RESET_TOKEN: "true",
+      EMAIL_FROM: "not-an-email",
+    })
+    expect(result.success).toBe(false)
+  })
 })
