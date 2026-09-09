@@ -1,9 +1,13 @@
+import { useTranslation } from "../i18n/useTranslation"
+
 interface Props {
   isOnline: boolean
   pendingSyncCount: number
 }
 
 const OfflineBanner = ({ isOnline, pendingSyncCount }: Props) => {
+  const { t } = useTranslation()
+
   if (isOnline && pendingSyncCount === 0) return null
 
   return (
@@ -16,10 +20,14 @@ const OfflineBanner = ({ isOnline, pendingSyncCount }: Props) => {
       role="status"
     >
       {isOnline
-        ? `Synkronoidaan... ${pendingSyncCount} muutosta jäljellä`
+        ? pendingSyncCount === 1
+          ? t("offlineBanner.syncingOne")
+          : t("offlineBanner.syncingOther", { count: pendingSyncCount })
+        : pendingSyncCount === 1
+        ? t("offlineBanner.offlinePendingOne")
         : pendingSyncCount > 0
-        ? `Offline-tila — ${pendingSyncCount} muutosta odottaa synkronointia`
-        : "Offline-tila — muutokset synkronoituvat kun yhteys palautuu"}
+        ? t("offlineBanner.offlinePendingOther", { count: pendingSyncCount })
+        : t("offlineBanner.offlineNoPending")}
     </div>
   )
 }

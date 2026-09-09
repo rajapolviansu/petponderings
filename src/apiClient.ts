@@ -1,4 +1,5 @@
 import type { DiaryEntry, Pet, PetSpecies } from "./types"
+import { t } from "./i18n/language"
 
 export class ApiError extends Error {
   status: number
@@ -72,18 +73,18 @@ export const setUnauthorizedHandler = (handler: UnauthorizedHandler | null) => {
  * The server answers with English messages (e.g. "Pet not found"), so known
  * status codes are translated into the UI language.
  */
-export const describeApiError = (error: unknown, fallback = "Tuntematon virhe."): string => {
+export const describeApiError = (error: unknown, fallback = t("apiErrors.unknown")): string => {
   if (!(error instanceof ApiError)) return (error as Error)?.message || fallback
 
   switch (error.status) {
     case 0:
-      return "Palvelimeen ei saatu yhteyttä."
+      return t("apiErrors.noConnection")
     case 401:
-      return "Istunto vanheni. Kirjaudu uudelleen."
+      return t("apiErrors.sessionExpired")
     case 403:
-      return "Sinulla ei ole oikeutta tähän toimintoon."
+      return t("apiErrors.forbidden")
     case 404:
-      return "Kohdetta ei löytynyt — se on ehkä poistettu tai jaettu oikeus on peruttu."
+      return t("apiErrors.notFound")
     default:
       return error.message || fallback
   }
@@ -94,7 +95,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     response = await fetch(`${API_BASE_URL}${path}`, { ...init, credentials: "include" })
   } catch {
-    throw new ApiError("Palvelimeen ei saatu yhteyttä.", 0)
+    throw new ApiError(t("apiErrors.noConnection"), 0)
   }
 
   const body = parseJson(await response.text())
@@ -105,7 +106,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
     const message =
       (body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string"
         ? (body as { error: string }).error
-        : null) ?? `Pyyntö epäonnistui (${response.status}).`
+        : null) ?? t("apiErrors.requestFailed", { status: response.status })
     throw new ApiError(message, response.status)
   }
 

@@ -2,23 +2,27 @@ import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import EntryForm from "./EntryForm"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths } from "../utils/entryImages"
+import { useTranslation } from "../i18n/useTranslation"
+import { getLocale } from "../i18n/language"
 
 const formatEntryDate = (date: string) =>
-  new Date(date).toLocaleDateString("fi-FI", { day: "numeric", month: "long" })
+  new Date(date).toLocaleDateString(getLocale(), { day: "numeric", month: "long" })
 
 const formatEntryTime = (createdAt?: string) => {
   if (!createdAt) return null
   const parsed = new Date(createdAt)
   if (Number.isNaN(parsed.getTime())) return null
-  return parsed.toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit" })
+  return parsed.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" })
 }
 
 const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petSpecies }: any) => {
+  const { t } = useTranslation()
+
   if (!entries.length) {
     return (
       <div className="rounded-[2.5rem] border border-dashed border-stone-200 bg-white/70 p-6 text-center dark:border-stone-700 dark:bg-stone-900/60">
         <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-          Ei merkintoja valitulla suodatuksella.
+          {t("entryList.noEntries")}
         </p>
       </div>
     )
@@ -47,7 +51,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
                   </h4>
                   {entryTime && (
                     <span className="text-sm font-semibold text-stone-400 dark:text-stone-500">
-                      klo {entryTime}
+                      {t("entryList.at", { time: entryTime })}
                     </span>
                   )}
                 </div>
@@ -60,37 +64,37 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
               <div className="flex flex-wrap gap-2 mb-4">
                 {entry.hasPooped && (
                   <span className="rounded-full bg-orange-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-600 dark:bg-orange-900/30 dark:text-orange-300">
-                    💩 Uloste
+                    💩 {t("tags.poop")}
                   </span>
                 )}
                 {isReptile && entry.isShedding && (
                   <span className="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-blue-600 dark:bg-blue-900/30 dark:text-blue-300">
-                    🦎 Takin vaihto
+                    🦎 {t("tags.shed")}
                   </span>
                 )}
                 {isReptile && entry.calciumGiven && (
                   <span className="rounded-full bg-yellow-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
-                    🦴 Kalsium
+                    🦴 {t("tags.calcium")}
                   </span>
                 )}
                 {isReptile && entry.vitaminGiven && (
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                    💊 Vitamiini
+                    💊 {t("tags.vitamin")}
                   </span>
                 )}
                 {isReptile && entry.calciumD3Given && (
                   <span className="rounded-full bg-amber-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-                    ☀️ Kalsium D3
+                    ☀️ {t("tags.calciumD3")}
                   </span>
                 )}
                 {isReptile && entry.is_brumating && (
                   <span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
-                    ❄️ Lepo
+                    ❄️ {t("tags.brumating")}
                   </span>
                 )}
                 {entry.medicationGiven && (
                   <span className="rounded-full bg-rose-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
-                    💉 Lääke{entry.medicationName ? `: ${entry.medicationName}` : ""}{entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}
+                    💉 {t("tags.medicationSingular")}{entry.medicationName ? `: ${entry.medicationName}` : ""}{entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}
                   </span>
                 )}
                 {speciesCareCategories
@@ -100,18 +104,18 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
                       key={category.key}
                       className="rounded-full bg-stone-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-stone-600 dark:bg-stone-800 dark:text-stone-300"
                     >
-                      {category.icon} {category.label}
+                      {category.icon} {t(category.labelKey)}
                     </span>
                   ))}
                 {Number(entry.water) > 0 && (
                   <span className="rounded-full bg-cyan-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300">
-                    💧 Vesi {entry.water} ml
+                    💧 {t("tags.water")} {entry.water} ml
                   </span>
                 )}
               </div>
 
               <div className="space-y-1">
-                <p className="font-medium text-stone-700 dark:text-stone-200">{entry.food || "Ei ruokailua"}</p>
+                <p className="font-medium text-stone-700 dark:text-stone-200">{entry.food || t("entryList.noFood")}</p>
                 {entry.notes && <p className="text-sm italic text-stone-400 dark:text-stone-400">"{entry.notes}"</p>}
               </div>
 
@@ -121,8 +125,8 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
               
               {(entry.weight > 0 || entry.length > 0) && (
                 <div className="mt-4 flex gap-4 border-t border-stone-50 pt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:border-stone-700 dark:text-stone-400">
-                  {entry.weight > 0 && <span>Paino: {entry.weight}g</span>}
-                  {entry.length > 0 && <span>Pituus: {entry.length}cm</span>}
+                  {entry.weight > 0 && <span>{t("entryList.weight", { value: entry.weight })}</span>}
+                  {entry.length > 0 && <span>{t("entryList.length", { value: entry.length })}</span>}
                 </div>
               )}
             </div>

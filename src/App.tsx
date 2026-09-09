@@ -16,6 +16,7 @@ import { useRealtimeChange } from "./hooks/useRealtimeChange"
 import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./offline/cache"
 import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
 import { flushOutbox } from "./offline/syncOutbox"
+import { useTranslation } from "./i18n/useTranslation"
 import "./styles.css"
 
 type Theme = "light" | "dark"
@@ -55,6 +56,7 @@ const getInitialResetToken = (): string | null => {
 }
 
 function App() {
+  const { t, language } = useTranslation()
   const isOnline = useOnlineStatus()
   const [pendingSyncCount, setPendingSyncCount] = useState(0)
   const [session, setSession] = useState<Session>(null)
@@ -193,10 +195,7 @@ function App() {
       // Unrecoverable mutations are removed from the queue, so without a notice the
       // offline edit would just vanish without the user ever knowing.
       if (dropped > 0) {
-        const label = dropped === 1 ? "1 jonossa ollut muutos" : `${dropped} jonossa ollutta muutosta`
-        setPetNotice(
-          `${label} hylättiin synkronoinnissa (kohde poistettu, oikeudet muuttuneet tai muutos oli jo tallennettu).`
-        )
+        setPetNotice(dropped === 1 ? t("app.syncDroppedOne") : t("app.syncDroppedOther", { count: dropped }))
       }
 
       await loadPets(activePetId ?? undefined)
@@ -336,12 +335,12 @@ function App() {
       const cachedPets = await readCachedPets(userId)
       if (cachedPets.length > 0) {
         console.warn("Lemmikkien haku epäonnistui, näytetään välimuistista:", err.message)
-        if (isLatest()) setPetError("Ei yhteyttä palvelimeen — näytetään viimeksi tallennetut tiedot.")
+        if (isLatest()) setPetError(t("app.showingCachedData"))
         await applyCachedPets(userId, preferredPetId, isLatest)
       } else {
         console.error("Virhe lemmikkejä haettaessa:", err.message)
         if (isLatest()) {
-          setPetError(describeApiError(err, "Lemmikkien haku epäonnistui."))
+          setPetError(describeApiError(err, t("app.loadPetsFailed")))
           setPets([])
           setActivePetId(null)
           setEntries([])
@@ -392,7 +391,7 @@ function App() {
   const createPet = async (name: string, species: PetSpecies, memberEmails: string[]) => {
     const userId = session?.user?.id
     if (!userId) {
-      alert("Sessio vanhentui. Kirjaudu uudelleen.")
+      alert(t("app.sessionExpiredAlert"))
       return false
     }
 
@@ -410,16 +409,14 @@ function App() {
       // The invite activates when the invited person logs in with the same address:
       // /pet-memberships/claim attaches the pending membership to their account.
       if (invitedEmails.length > 0) {
-        setPetNotice(
-          `Kutsuttu: ${invitedEmails.join(", ")}. Kutsuttu näkee lemmikin kirjautumalla samalla sähköpostiosoitteella.`
-        )
+        setPetNotice(t("app.petInvitedNotice", { emails: invitedEmails.join(", ") }))
       }
 
       await loadPets(pet.id)
       return true
     } catch (err: any) {
       console.error("Lemmikin luonti epäonnistui:", err.message)
-      setPetError(describeApiError(err, "Lemmikin luonti epäonnistui."))
+      setPetError(describeApiError(err, t("app.createPetFailed")))
       return false
     } finally {
       setIsCreatingPet(false)
@@ -468,7 +465,7 @@ function App() {
   const addEntry = async (entry: DiaryEntry): Promise<boolean> => {
     const userId = session?.user?.id
     if (!userId || !activePetId) {
-      alert("Valitse lemmikki ennen merkinnän tallentamista.")
+      alert(t("app.selectPetBeforeSave"))
       return false
     }
 
@@ -487,7 +484,7 @@ function App() {
         await queueEntryInsert(entry, userId, activePetId)
         return true
       }
-      alert("Tallennus epäonnistui: " + describeApiError(err))
+      alert(t("app.saveFailedAlert", { message: describeApiError(err) }))
       return false
     }
   }
@@ -506,7 +503,7 @@ function App() {
   const updateEntry = async (updated: DiaryEntry): Promise<boolean> => {
     const userId = session?.user?.id
     if (!userId || !activePetId) {
-      alert("Valitse lemmikki ennen merkinnän päivittämistä.")
+      alert(t("app.selectPetBeforeUpdate"))
       return false
     }
 
@@ -532,7 +529,7 @@ function App() {
         await queueEntryUpdate(updated, userId, activePetId)
         return true
       }
-      alert("Päivitys epäonnistui: " + describeApiError(err))
+      alert(t("app.updateFailedAlert", { message: describeApiError(err) }))
       return false
     }
   }
@@ -548,11 +545,11 @@ function App() {
   const deleteEntry = async (id: string) => {
     const userId = session?.user?.id
     if (!userId || !activePetId) {
-      alert("Valitse lemmikki ennen merkinnän poistamista.")
+      alert(t("app.selectPetBeforeDelete"))
       return
     }
 
-    if (!window.confirm("Poistetaanko merkintä pysyvästi?")) return
+    if (!window.confirm(t("app.confirmDeleteEntry"))) return
 
     if (!isOnline) {
       await queueEntryDelete(id, userId, activePetId)
@@ -567,7 +564,7 @@ function App() {
         await queueEntryDelete(id, userId, activePetId)
         return
       }
-      alert("Poisto epäonnistui: " + describeApiError(err))
+      alert(t("app.deleteFailedAlert", { message: describeApiError(err) }))
     }
   }
 
@@ -596,7 +593,7 @@ function App() {
     .sort((a, b) => a.date.localeCompare(b.date))
   const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
   const speciesCareFilterOptions = (SPECIES_CARE_CATEGORIES[activePet?.species as PetSpecies] ?? []).map(
-    (category) => ({ id: `care:${category.key}` as const, label: category.label, icon: category.icon })
+    (category) => ({ id: `care:${category.key}` as const, label: t(category.labelKey), icon: category.icon })
   )
 
   const resetReportPreviewState = () => {
@@ -617,12 +614,12 @@ function App() {
     )
 
     if (!popupWindow) {
-      alert("Esikatseluikkunaa ei voitu avata. Tarkista selaimen ponnahdusikkuna-asetus.")
+      alert(t("app.previewWindowBlocked"))
       return null
     }
 
-    popupWindow.document.documentElement.lang = "fi"
-    popupWindow.document.title = "Elainlaakariraportti"
+    popupWindow.document.documentElement.lang = language
+    popupWindow.document.title = t("app.reportPopupTitle")
     popupWindow.document.head.innerHTML = ""
     popupWindow.document.body.innerHTML = ""
     popupWindow.document.body.className = "bg-[#FDF8F3] text-stone-800 dark:bg-stone-950 dark:text-stone-100"
@@ -717,22 +714,22 @@ function App() {
                 aria-haspopup="dialog"
                 aria-expanded={isPetManagerOpen}
               >
-                LEMMIKIT
+                {t("app.petsButton")}
               </button>
               <button
                 type="button"
                 onClick={toggleTheme}
                 className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-                aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
+                aria-label={theme === "dark" ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
               >
-                {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
+                {theme === "dark" ? t("common.themeToLight") : t("common.themeToDark")}
               </button>
             </div>
             <button
               onClick={() => void handleLogout()}
               className="text-[10px] bg-white/50 backdrop-blur-md text-stone-400 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
             >
-              LOGOUT
+              {t("app.logout")}
             </button>
           </div>
 
@@ -757,20 +754,20 @@ function App() {
             {/* FILTTERIT */}
             <section className="no-print space-y-2">
               <h3 className="flex items-center gap-1.5 px-2 text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
-                <span>🔍</span> Suodata merkintöjä
+                {t("app.filterHeading")}
               </h3>
               <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
-                    { id: 'all', label: 'Kaikki', icon: '✨' },
-                    { id: 'poop', label: 'Uloste', icon: '💩' },
-                    { id: 'shed', label: 'Takin vaihto', icon: '🦎', reptileOnly: true },
-                    { id: 'calcium', label: 'Kalsium', icon: '🦴', reptileOnly: true },
-                    { id: 'vitamin', label: 'Vitamiini', icon: '💊', reptileOnly: true },
-                    { id: 'calciumD3', label: 'Kalsium D3', icon: '☀️', reptileOnly: true },
-                    { id: 'brumating', label: 'Lepo', icon: '❄️', reptileOnly: true },
-                    { id: 'water', label: 'Vesi', icon: '💧' },
-                    { id: 'medication', label: 'Lääkkeet', icon: '💉' },
+                    { id: 'all', label: t("tags.all"), icon: '✨' },
+                    { id: 'poop', label: t("tags.poop"), icon: '💩' },
+                    { id: 'shed', label: t("tags.shed"), icon: '🦎', reptileOnly: true },
+                    { id: 'calcium', label: t("tags.calcium"), icon: '🦴', reptileOnly: true },
+                    { id: 'vitamin', label: t("tags.vitamin"), icon: '💊', reptileOnly: true },
+                    { id: 'calciumD3', label: t("tags.calciumD3"), icon: '☀️', reptileOnly: true },
+                    { id: 'brumating', label: t("tags.brumating"), icon: '❄️', reptileOnly: true },
+                    { id: 'water', label: t("tags.water"), icon: '💧' },
+                    { id: 'medication', label: t("tags.medication"), icon: '💉' },
                     ...speciesCareFilterOptions
                   ]
                   .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard' || activePet?.species === 'snake')
@@ -796,14 +793,14 @@ function App() {
             <section className="no-print space-y-4">
               <div className="flex justify-between items-end px-2">
                 <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
-                  {showAll ? "Kaikki merkinnät" : "Uusin merkintä"}
+                  {showAll ? t("app.allEntries") : t("app.latestEntry")}
                 </h3>
                 {filteredEntries.length > 1 && (
                   <button
                     onClick={() => setShowAll(!showAll)}
                     className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors dark:text-orange-400 dark:hover:text-orange-300"
                   >
-                    {showAll ? "Näytä uusin" : `Arkisto (${filteredEntries.length})`}
+                    {showAll ? t("app.showLatest") : t("app.archive", { count: filteredEntries.length })}
                   </button>
                 )}
               </div>
@@ -827,15 +824,15 @@ function App() {
             <section className="no-print rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
               <div className="flex flex-col gap-4">
                 <div>
-                  <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">Tulostettava raportti</h3>
+                  <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
                   <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                    Valitse aikaväli, esikatsele raportti ja tulosta tai tallenna PDF eläinlääkärikäyntiä varten.
+                    {t("app.reportIntro")}
                   </p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                    Alkaen
+                    {t("app.reportFrom")}
                     <input
                       type="date"
                       value={reportFrom}
@@ -844,7 +841,7 @@ function App() {
                     />
                   </label>
                   <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                    Asti
+                    {t("app.reportTo")}
                     <input
                       type="date"
                       value={reportTo}
@@ -859,14 +856,14 @@ function App() {
                     onClick={() => openReportPreview(false)}
                     className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
                   >
-                    Avaa esikatselu
+                    {t("app.openPreview")}
                   </button>
                   <button
                     onClick={printReport}
                     className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
                     disabled={reportEntries.length === 0}
                   >
-                    Tulosta / tallenna PDF
+                    {t("app.printReport")}
                   </button>
                 </div>
               </div>
@@ -903,7 +900,7 @@ function App() {
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
-            Paivakirja
+            {t("app.navDiary")}
           </button>
           <button
             type="button"
@@ -911,7 +908,7 @@ function App() {
             disabled={Boolean(editingId)}
             className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
           >
-            {editingId ? "Muokkaus käynnissä" : activePetId ? "Tee merkintä" : "Luo lemmikki"}
+            {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
           </button>
           <button
             type="button"
@@ -922,7 +919,7 @@ function App() {
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
-            Ruokaopas
+            {t("app.navFoodGuide")}
           </button>
         </div>
       </nav>
@@ -933,7 +930,7 @@ function App() {
           disabled={Boolean(editingId)}
           className="no-print fixed bottom-6 left-1/2 z-30 hidden -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-black uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:block"
         >
-          {editingId ? "Muokkaus käynnissä" : activePetId ? "Tee merkintä" : "Luo lemmikki"}
+          {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
         </button>
       )}
       {isPetManagerOpen && (
@@ -947,7 +944,7 @@ function App() {
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Lemmikkien hallinta"
+            aria-label={t("app.petManagerAriaLabel")}
           >
             <div className="mb-3 flex justify-end">
               <button
@@ -955,7 +952,7 @@ function App() {
                 onClick={() => setIsPetManagerOpen(false)}
                 className="rounded-full bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
-                Sulje
+                {t("common.close")}
               </button>
             </div>
             <PetManager
@@ -982,14 +979,14 @@ function App() {
           >
             <div className="mb-6 flex items-center justify-between gap-3">
               <h2 className="text-xl font-black italic tracking-tight text-stone-800 dark:text-stone-100">
-                Mitä lemmikille kuuluu?
+                {t("app.entryDialogTitle")}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsEntryFormOpen(false)}
                 className="rounded-full bg-stone-100 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
-                Sulje
+                {t("common.close")}
               </button>
             </div>
             <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} />

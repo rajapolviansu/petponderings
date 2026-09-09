@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ApiError, authApi, isApiConfigured } from '../apiClient'
+import { useTranslation } from '../i18n/useTranslation'
 
 type Theme = "light" | "dark"
 type LoginView = "login" | "register" | "forgot" | "reset"
@@ -21,6 +22,7 @@ export default function Login({
   onPasswordResetComplete,
   onAuthenticated,
 }: LoginProps) {
+  const { t, language, setLanguage } = useTranslation()
   const [view, setView] = useState<LoginView>(resetToken ? "reset" : "login")
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -52,7 +54,7 @@ export default function Login({
       const { user } = await authApi.login(email, password)
       onAuthenticated(user)
     } catch (err) {
-      setError(describeError(err, "Kirjautuminen epäonnistui."))
+      setError(describeError(err, t("login.loginFailed")))
     } finally {
       setLoading(false)
     }
@@ -63,12 +65,12 @@ export default function Login({
     if (!isApiConfigured) return
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Salasanan on oltava vähintään ${MIN_PASSWORD_LENGTH} merkkiä pitkä.`)
+      setError(t("login.passwordTooShort", { count: MIN_PASSWORD_LENGTH }))
       return
     }
 
     if (password !== registerConfirmPassword) {
-      setError("Salasanat eivät täsmää.")
+      setError(t("login.passwordsDoNotMatch"))
       return
     }
 
@@ -78,7 +80,7 @@ export default function Login({
       const { user } = await authApi.register(email, password)
       onAuthenticated(user)
     } catch (err) {
-      setError(describeError(err, "Rekisteröityminen epäonnistui."))
+      setError(describeError(err, t("login.registrationFailed")))
     } finally {
       setLoading(false)
     }
@@ -92,9 +94,9 @@ export default function Login({
     resetFeedback()
     try {
       await authApi.requestPasswordReset(email)
-      setNotice("Jos sähköpostiosoite on rekisteröity, palautuslinkki lähetettiin sinulle.")
+      setNotice(t("login.resetLinkSent"))
     } catch (err) {
-      setError(describeError(err, "Palautuslinkin lähetys epäonnistui."))
+      setError(describeError(err, t("login.resetLinkFailed")))
     } finally {
       setLoading(false)
     }
@@ -105,17 +107,17 @@ export default function Login({
     if (!isApiConfigured) return
 
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Salasanan on oltava vähintään ${MIN_PASSWORD_LENGTH} merkkiä pitkä.`)
+      setError(t("login.passwordTooShort", { count: MIN_PASSWORD_LENGTH }))
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setError("Salasanat eivät täsmää.")
+      setError(t("login.passwordsDoNotMatch"))
       return
     }
 
     if (!resetToken) {
-      setError("Palautuslinkki on virheellinen tai vanhentunut.")
+      setError(t("login.resetLinkInvalid"))
       return
     }
 
@@ -123,12 +125,12 @@ export default function Login({
     resetFeedback()
     try {
       await authApi.confirmPasswordReset(resetToken, newPassword)
-      setNotice("Salasana vaihdettu onnistuneesti. Voit nyt kirjautua sisään uudella salasanallasi.")
+      setNotice(t("login.passwordChanged"))
       setNewPassword("")
       setConfirmPassword("")
       onPasswordResetComplete?.()
     } catch (err) {
-      setError(describeError(err, "Salasanan vaihto epäonnistui."))
+      setError(describeError(err, t("login.passwordChangeFailed")))
     } finally {
       setLoading(false)
     }
@@ -160,26 +162,59 @@ export default function Login({
         className="pointer-events-none absolute top-[-10%] left-[-10%] h-64 w-64 rounded-full bg-orange-100 opacity-60 blur-3xl animate-pulse dark:bg-orange-900/30"
       ></div>
 
-      <div className="z-20 w-full max-w-sm mx-auto mb-6">
+      <div className="z-20 flex w-full max-w-sm mx-auto mb-6 items-center justify-between gap-2">
         <button
           type="button"
           onClick={onToggleTheme}
           className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-          aria-label={theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"}
+          aria-label={theme === "dark" ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
         >
-          {theme === "dark" ? "☀️ VAALEA" : "🌙 TUMMA"}
+          {theme === "dark" ? t("common.themeToLight") : t("common.themeToDark")}
         </button>
+
+        <div
+          className="flex items-center gap-0.5 rounded-2xl border border-stone-100 bg-white/60 p-1 shadow-sm backdrop-blur-md dark:border-stone-700 dark:bg-stone-800/80"
+          role="group"
+          aria-label="Language"
+        >
+          <button
+            type="button"
+            onClick={() => setLanguage("fi")}
+            aria-pressed={language === "fi"}
+            aria-label={t("login.languageAriaToFinnish")}
+            className={`rounded-xl px-3 py-1.5 text-[10px] font-bold transition-all ${
+              language === "fi"
+                ? "bg-stone-900 text-white dark:bg-orange-600"
+                : "text-stone-400 dark:text-stone-400"
+            }`}
+          >
+            FI
+          </button>
+          <button
+            type="button"
+            onClick={() => setLanguage("en")}
+            aria-pressed={language === "en"}
+            aria-label={t("login.languageAriaToEnglish")}
+            className={`rounded-xl px-3 py-1.5 text-[10px] font-bold transition-all ${
+              language === "en"
+                ? "bg-stone-900 text-white dark:bg-orange-600"
+                : "text-stone-400 dark:text-stone-400"
+            }`}
+          >
+            EN
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-1 w-full max-w-sm mx-auto flex-col justify-center relative">
         <div className="rounded-[3rem] border border-white bg-white/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
-          
+
           <header className="flex flex-col items-center mb-10">
             <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] shadow-xl shadow-orange-200 flex items-center justify-center text-4xl mb-4 transform -rotate-6">
               🐾
             </div>
             <h1 className="text-3xl font-black text-stone-900 tracking-tight dark:text-white">Pet Ponderings</h1>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-300">Kaikkien lemmikkien päiväkirja</p>
+            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("login.tagline")}</p>
           </header>
 
           {!isApiConfigured && (
@@ -187,9 +222,10 @@ export default function Login({
               role="alert"
               className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-[11px] font-bold leading-snug text-amber-900"
             >
-              API-osoitetta ei ole konfiguroitu. Lisää tiedostoon <code className="rounded bg-white/80 px-1">.env</code>{' '}
-              rivi <code className="rounded bg-white/80 px-1">VITE_API_URL</code>, sitten käynnistä{' '}
-              <code className="rounded bg-white/80 px-1">npm run dev</code> uudelleen.
+              {t("login.apiNotConfiguredLine1")} <code className="rounded bg-white/80 px-1">.env</code>{' '}
+              {t("login.apiNotConfiguredLine2")} <code className="rounded bg-white/80 px-1">VITE_API_URL</code>,{' '}
+              {t("login.apiNotConfiguredLine3")} <code className="rounded bg-white/80 px-1">npm run dev</code>{' '}
+              {t("login.apiNotConfiguredLine4")}
             </div>
           )}
 
@@ -214,36 +250,36 @@ export default function Login({
           {view === "login" && (
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Sähköposti</label>
-                <input 
-                  type="email" 
-                  value={email} 
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
+                <input
+                  type="email"
+                  value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nimi@esimerkki.com"
+                  placeholder={t("login.emailPlaceholder")}
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
-                  required 
+                  required
                 />
               </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between pr-4">
-                  <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Salasana</label>
+                  <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
                   <button
                     type="button"
                     onClick={switchToForgot}
                     disabled={!isApiConfigured}
                     className="text-[10px] font-bold text-orange-600 transition hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-400 dark:hover:text-orange-300"
                   >
-                    Unohditko salasanasi?
+                    {t("login.forgotPassword")}
                   </button>
                 </div>
-                <input 
-                  type="password" 
-                  value={password} 
+                <input
+                  type="password"
+                  value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
-                  required 
+                  required
                 />
               </div>
 
@@ -251,7 +287,7 @@ export default function Login({
                 disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
-                {loading ? 'HETKI...' : 'KIRJAUDU SISÄÄN'}
+                {loading ? t("login.loadingButton") : t("login.loginButton")}
               </button>
 
               <button
@@ -260,7 +296,7 @@ export default function Login({
                 disabled={!isApiConfigured}
                 className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-stone-500 dark:hover:text-stone-300"
               >
-                Ei vielä tiliä? Rekisteröidy
+                {t("login.noAccount")}
               </button>
             </form>
           )}
@@ -268,19 +304,19 @@ export default function Login({
           {view === "register" && (
             <form onSubmit={handleRegister} className="space-y-6">
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Sähköposti</label>
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nimi@esimerkki.com"
+                  placeholder={t("login.emailPlaceholder")}
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Salasana</label>
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
                 <input
                   type="password"
                   value={password}
@@ -293,7 +329,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Vahvista salasana</label>
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
                 <input
                   type="password"
                   value={registerConfirmPassword}
@@ -309,7 +345,7 @@ export default function Login({
                 disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
-                {loading ? "HETKI..." : "REKISTERÖIDY"}
+                {loading ? t("login.loadingButton") : t("login.registerButton")}
               </button>
 
               <button
@@ -317,7 +353,7 @@ export default function Login({
                 onClick={switchToLogin}
                 className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
               >
-                Onko sinulla jo tili? Kirjaudu sisään
+                {t("login.haveAccount")}
               </button>
             </form>
           )}
@@ -325,16 +361,16 @@ export default function Login({
           {view === "forgot" && (
             <form onSubmit={handleForgotPassword} className="space-y-6">
               <p className="text-center text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                Syötä sähköpostiosoitteesi, niin lähetämme sinulle linkin salasanan vaihtamiseen.
+                {t("login.forgotIntro")}
               </p>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Sähköposti</label>
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nimi@esimerkki.com"
+                  placeholder={t("login.emailPlaceholder")}
                   className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
@@ -344,7 +380,7 @@ export default function Login({
                 disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
-                {loading ? "HETKI..." : "LÄHETÄ PALAUTUSLINKKI"}
+                {loading ? t("login.loadingButton") : t("login.sendResetLink")}
               </button>
 
               <button
@@ -352,7 +388,7 @@ export default function Login({
                 onClick={switchToLogin}
                 className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
               >
-                Takaisin kirjautumiseen
+                {t("login.backToLogin")}
               </button>
             </form>
           )}
@@ -360,11 +396,11 @@ export default function Login({
           {view === "reset" && (
             <form onSubmit={handleResetPassword} className="space-y-6">
               <p className="text-center text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                Aseta uusi salasana tilillesi.
+                {t("login.resetIntro")}
               </p>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Uusi salasana</label>
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.newPasswordLabel")}</label>
                 <input
                   type="password"
                   value={newPassword}
@@ -377,7 +413,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">Vahvista salasana</label>
+                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -393,7 +429,7 @@ export default function Login({
                 disabled={loading || !isApiConfigured}
                 className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
-                {loading ? "HETKI..." : "VAIHDA SALASANA"}
+                {loading ? t("login.loadingButton") : t("login.changePasswordButton")}
               </button>
 
               {!resetToken && (
@@ -402,7 +438,7 @@ export default function Login({
                   onClick={switchToLogin}
                   className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
                 >
-                  Takaisin kirjautumiseen
+                  {t("login.backToLogin")}
                 </button>
               )}
             </form>
@@ -410,7 +446,7 @@ export default function Login({
 
           <footer className="mt-10 text-center">
             <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-300 dark:text-stone-500">
-              Pet Ponderings • 2026
+              {t("login.footer")}
             </p>
           </footer>
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import ImageLightbox from "./ImageLightbox"
 import { resolveStorageImageUrl } from "../utils/resolveStorageImageUrl"
+import { useTranslation } from "../i18n/useTranslation"
 
 interface Props {
   storagePaths: string[]
@@ -9,6 +10,7 @@ interface Props {
 }
 
 const EntryImages = ({ storagePaths, date = "", onRemove }: Props) => {
+  const { t } = useTranslation()
   const [resolvedUrls, setResolvedUrls] = useState<(string | null)[]>([])
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
@@ -51,11 +53,11 @@ const EntryImages = ({ storagePaths, date = "", onRemove }: Props) => {
                 type="button"
                 onClick={() => setLightboxIndex(displayIndex)}
                 className="block w-full cursor-zoom-in"
-                aria-label="Avaa kuva suurena"
+                aria-label={t("entryImages.openImage")}
               >
                 <img
                   src={item.url}
-                  alt={`Merkinnän kuva ${date}`}
+                  alt={t("entryImages.entryImageAlt", { date })}
                   className="aspect-square w-full object-cover"
                 />
               </button>
@@ -64,7 +66,7 @@ const EntryImages = ({ storagePaths, date = "", onRemove }: Props) => {
                   type="button"
                   onClick={() => onRemove(item.sourceIndex)}
                   className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-stone-950/60 text-sm font-bold text-white transition hover:bg-red-600"
-                  aria-label="Poista kuva"
+                  aria-label={t("entryImages.removeImage")}
                 >
                   ×
                 </button>

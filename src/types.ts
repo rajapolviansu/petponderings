@@ -1,19 +1,20 @@
 export type PetSpecies = "lizard" | "cat" | "dog" | "parrot" | "snake" | "rat" | "hamster" | "other";
 
-export const SPECIES_OPTIONS: { value: PetSpecies; label: string; icon: string }[] = [
-  { value: "lizard", label: "Lisko", icon: "🦎" },
-  { value: "cat", label: "Kissa", icon: "🐱" },
-  { value: "dog", label: "Koira", icon: "🐶" },
-  { value: "parrot", label: "Papukaija", icon: "🦜" },
-  { value: "snake", label: "Käärme", icon: "🐍" },
-  { value: "rat", label: "Rotta", icon: "🐀" },
-  { value: "hamster", label: "Hamsteri", icon: "🐹" },
-  { value: "other", label: "Muu", icon: "🐾" }
+/** labelKey is a dot path into the translations tree, e.g. "species.lizard" — resolve it with t(). */
+export const SPECIES_OPTIONS: { value: PetSpecies; labelKey: string; icon: string }[] = [
+  { value: "lizard", labelKey: "species.lizard", icon: "🦎" },
+  { value: "cat", labelKey: "species.cat", icon: "🐱" },
+  { value: "dog", labelKey: "species.dog", icon: "🐶" },
+  { value: "parrot", labelKey: "species.parrot", icon: "🦜" },
+  { value: "snake", labelKey: "species.snake", icon: "🐍" },
+  { value: "rat", labelKey: "species.rat", icon: "🐀" },
+  { value: "hamster", labelKey: "species.hamster", icon: "🐹" },
+  { value: "other", labelKey: "species.other", icon: "🐾" }
 ];
 
 export interface SpeciesCareCategory {
   key: string;
-  label: string;
+  labelKey: string;
   icon: string;
   color: string;
 }
@@ -27,43 +28,43 @@ export interface SpeciesCareCategory {
  */
 export const SPECIES_CARE_CATEGORIES: Partial<Record<PetSpecies, SpeciesCareCategory[]>> = {
   dog: [
-    { key: "vaccinated", label: "Rokote", icon: "💉", color: "bg-sky-500 text-white" },
-    { key: "tickTreatment", label: "Punkkilääke", icon: "🕷️", color: "bg-lime-600 text-white" },
-    { key: "dewormed", label: "Madotus", icon: "🪱", color: "bg-teal-600 text-white" },
-    { key: "teethBrushed", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
-    { key: "nailsTrimmed", label: "Kynnet", icon: "💅", color: "bg-pink-400 text-white" },
-    { key: "pawWaxed", label: "Tassuvaha", icon: "🐾", color: "bg-amber-600 text-white" },
-    { key: "groomed", label: "Turkinhoito", icon: "🪮", color: "bg-purple-500 text-white" },
-    { key: "walked", label: "Ulkoilu", icon: "🚶", color: "bg-green-500 text-white" },
+    { key: "vaccinated", labelKey: "careCategories.vaccinated", icon: "💉", color: "bg-sky-500 text-white" },
+    { key: "tickTreatment", labelKey: "careCategories.tickTreatment", icon: "🕷️", color: "bg-lime-600 text-white" },
+    { key: "dewormed", labelKey: "careCategories.dewormed", icon: "🪱", color: "bg-teal-600 text-white" },
+    { key: "teethBrushed", labelKey: "careCategories.teethBrushed", icon: "🦷", color: "bg-cyan-500 text-white" },
+    { key: "nailsTrimmed", labelKey: "careCategories.nailsTrimmed", icon: "💅", color: "bg-pink-400 text-white" },
+    { key: "pawWaxed", labelKey: "careCategories.pawWaxed", icon: "🐾", color: "bg-amber-600 text-white" },
+    { key: "groomed", labelKey: "careCategories.groomed", icon: "🪮", color: "bg-purple-500 text-white" },
+    { key: "walked", labelKey: "careCategories.walked", icon: "🚶", color: "bg-green-500 text-white" },
   ],
   cat: [
-    { key: "litterBoxCleaned", label: "Hiekkalaatikko", icon: "🧹", color: "bg-stone-500 text-white" },
-    { key: "nailsTrimmed", label: "Kynnet", icon: "💅", color: "bg-pink-400 text-white" },
-    { key: "hairballPrevention", label: "Karvapallo", icon: "🧴", color: "bg-lime-500 text-white" },
-    { key: "vaccinated", label: "Rokote", icon: "💉", color: "bg-sky-500 text-white" },
-    { key: "dewormed", label: "Madotus", icon: "🪱", color: "bg-teal-600 text-white" },
-    { key: "teethChecked", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
+    { key: "litterBoxCleaned", labelKey: "careCategories.litterBoxCleaned", icon: "🧹", color: "bg-stone-500 text-white" },
+    { key: "nailsTrimmed", labelKey: "careCategories.nailsTrimmed", icon: "💅", color: "bg-pink-400 text-white" },
+    { key: "hairballPrevention", labelKey: "careCategories.hairballPrevention", icon: "🧴", color: "bg-lime-500 text-white" },
+    { key: "vaccinated", labelKey: "careCategories.vaccinated", icon: "💉", color: "bg-sky-500 text-white" },
+    { key: "dewormed", labelKey: "careCategories.dewormed", icon: "🪱", color: "bg-teal-600 text-white" },
+    { key: "teethChecked", labelKey: "careCategories.teethChecked", icon: "🦷", color: "bg-cyan-500 text-white" },
   ],
   parrot: [
-    { key: "molting", label: "Sulkasato", icon: "🪶", color: "bg-indigo-500 text-white" },
-    { key: "beakNailCheck", label: "Nokka & kynnet", icon: "✂️", color: "bg-amber-500 text-white" },
-    { key: "freshFood", label: "Tuoreruoka", icon: "🥦", color: "bg-green-500 text-white" },
-    { key: "cuttlebone", label: "Kalkkikivi", icon: "🦴", color: "bg-yellow-400 text-stone-800" },
-    { key: "uvLight", label: "UV-valo", icon: "☀️", color: "bg-orange-400 text-white" },
-    { key: "flightTime", label: "Lentoaika", icon: "🕊️", color: "bg-sky-400 text-white" },
-    { key: "bathing", label: "Kylpy", icon: "🛁", color: "bg-cyan-400 text-white" },
+    { key: "molting", labelKey: "careCategories.molting", icon: "🪶", color: "bg-indigo-500 text-white" },
+    { key: "beakNailCheck", labelKey: "careCategories.beakNailCheck", icon: "✂️", color: "bg-amber-500 text-white" },
+    { key: "freshFood", labelKey: "careCategories.freshFood", icon: "🥦", color: "bg-green-500 text-white" },
+    { key: "cuttlebone", labelKey: "careCategories.cuttlebone", icon: "🦴", color: "bg-yellow-400 text-stone-800" },
+    { key: "uvLight", labelKey: "careCategories.uvLight", icon: "☀️", color: "bg-orange-400 text-white" },
+    { key: "flightTime", labelKey: "careCategories.flightTime", icon: "🕊️", color: "bg-sky-400 text-white" },
+    { key: "bathing", labelKey: "careCategories.bathing", icon: "🛁", color: "bg-cyan-400 text-white" },
   ],
   rat: [
-    { key: "cageCleaned", label: "Häkin siivous", icon: "🧹", color: "bg-stone-500 text-white" },
-    { key: "enrichmentAdded", label: "Virikkeet", icon: "🧩", color: "bg-purple-500 text-white" },
-    { key: "teethChecked", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
-    { key: "tumorCheck", label: "Kasvaintarkistus", icon: "🔍", color: "bg-rose-500 text-white" },
-    { key: "breathingCheck", label: "Hengitys", icon: "🫁", color: "bg-sky-500 text-white" },
+    { key: "cageCleaned", labelKey: "careCategories.cageCleaned", icon: "🧹", color: "bg-stone-500 text-white" },
+    { key: "enrichmentAdded", labelKey: "careCategories.enrichmentAdded", icon: "🧩", color: "bg-purple-500 text-white" },
+    { key: "teethChecked", labelKey: "careCategories.teethChecked", icon: "🦷", color: "bg-cyan-500 text-white" },
+    { key: "tumorCheck", labelKey: "careCategories.tumorCheck", icon: "🔍", color: "bg-rose-500 text-white" },
+    { key: "breathingCheck", labelKey: "careCategories.breathingCheck", icon: "🫁", color: "bg-sky-500 text-white" },
   ],
   hamster: [
-    { key: "cageCleaned", label: "Häkin siivous", icon: "🧹", color: "bg-stone-500 text-white" },
-    { key: "enrichmentAdded", label: "Virikkeet", icon: "🧩", color: "bg-purple-500 text-white" },
-    { key: "teethChecked", label: "Hampaat", icon: "🦷", color: "bg-cyan-500 text-white" },
+    { key: "cageCleaned", labelKey: "careCategories.cageCleaned", icon: "🧹", color: "bg-stone-500 text-white" },
+    { key: "enrichmentAdded", labelKey: "careCategories.enrichmentAdded", icon: "🧩", color: "bg-purple-500 text-white" },
+    { key: "teethChecked", labelKey: "careCategories.teethChecked", icon: "🦷", color: "bg-cyan-500 text-white" },
   ],
 };
 

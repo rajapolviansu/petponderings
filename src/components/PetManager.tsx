@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react"
-import { Pet, PetSpecies } from "../types"
+import { Pet, PetSpecies, SPECIES_OPTIONS } from "../types"
+import { useTranslation } from "../i18n/useTranslation"
 
 interface PetManagerProps {
   pets: Pet[]
@@ -18,17 +19,6 @@ const parseEmails = (value: string) =>
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean)
 
-const SPECIES_OPTIONS = [
-  { value: "lizard", label: "Lisko", icon: "🦎" },
-  { value: "cat", label: "Kissa", icon: "🐱" },
-  { value: "dog", label: "Koira", icon: "🐶" },
-  { value: "parrot", label: "Papukaija", icon: "🦜" },
-  { value: "snake", label: "Käärme", icon: "🐍" },
-  { value: "rat", label: "Rotta", icon: "🐀" },
-  { value: "hamster", label: "Hamsteri", icon: "🐹" },
-  { value: "other", label: "Muu", icon: "🐾" }
-]
-
 const PetManager = ({
   pets,
   activePetId,
@@ -39,6 +29,7 @@ const PetManager = ({
   onSelectPet,
   onCreatePet
 }: PetManagerProps) => {
+  const { t } = useTranslation()
   const [name, setName] = useState("")
   const [species, setSpecies] = useState<PetSpecies>("lizard")
   const [memberEmails, setMemberEmails] = useState("")
@@ -61,18 +52,18 @@ const PetManager = ({
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
-            Lemmikit
+            {t("petManager.heading")}
           </p>
           <h2 className="mt-1 text-xl font-black tracking-tight text-stone-900 dark:text-white">
-            Valitse tai lisää lemmikki
+            {t("petManager.subheading")}
           </h2>
           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            Lemmikki voi olla vain sinun, tai voit halutessasi jakaa sen toisen omistajan kanssa alla.
+            {t("petManager.intro")}
           </p>
         </div>
         {isLoading && (
           <span className="rounded-full bg-stone-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-stone-500 dark:bg-stone-800 dark:text-stone-300">
-            Ladataan...
+            {t("common.loading")}
           </span>
         )}
       </div>
@@ -103,18 +94,18 @@ const PetManager = ({
       <form onSubmit={handleSubmit} className="grid gap-3 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end">
           <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            Lemmikin nimi
+            {t("petManager.petNameLabel")}
             <input
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Esim. Irma"
+              placeholder={t("petManager.petNamePlaceholder")}
               className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </label>
 
           <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            Laji
+            {t("petManager.speciesLabel")}
             <select
               value={species}
               onChange={(event) => setSpecies(event.target.value as PetSpecies)}
@@ -122,19 +113,19 @@ const PetManager = ({
             >
               {SPECIES_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.icon} {opt.label}
+                  {opt.icon} {t(opt.labelKey)}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            Muut omistajat sähköpostilla (valinnainen)
+            {t("petManager.membersLabel")}
             <input
               type="text"
               value={memberEmails}
               onChange={(event) => setMemberEmails(event.target.value)}
-              placeholder="toinen.omistaja@example.com"
+              placeholder={t("petManager.membersPlaceholder")}
               className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </label>
@@ -144,12 +135,11 @@ const PetManager = ({
             disabled={isCreating || !name.trim()}
             className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
           >
-            {isCreating ? "Luodaan..." : "Luo lemmikki"}
+            {isCreating ? t("petManager.creating") : t("common.createPet")}
           </button>
         </div>
         <p className="text-[11px] font-medium text-stone-400 dark:text-stone-500">
-          Kutsuttu omistaja saa sähköpostiin kirjautumislinkin. Kun hän kirjautuu samalla osoitteella, lemmikki ja
-          yhteiset merkinnät tulevat näkyviin.
+          {t("petManager.helperText")}
         </p>
       </form>
 
@@ -157,7 +147,7 @@ const PetManager = ({
       {notice && <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">{notice}</p>}
       {!isLoading && pets.length === 0 && (
         <p className="mt-4 rounded-2xl border border-dashed border-stone-200 bg-white px-4 py-5 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
-          Luo ensimmäinen lemmikki, jotta päiväkirjamerkintöjä voi tallentaa.
+          {t("petManager.emptyState")}
         </p>
       )}
     </section>
