@@ -56,6 +56,10 @@ async function renderAuthenticatedApp() {
   return { user }
 }
 
+async function openHeaderMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /avaa valikko|open menu/i }))
+}
+
 function getEntryFormOverlay() {
   const heading = screen.getByRole("heading", { name: /mitä lemmikille kuuluu/i })
   const section = heading.closest("section")
@@ -315,7 +319,8 @@ describe("App realtime + outbox interplay", () => {
       act(() => emitRealtimeChange({ table: "pets", petId: mockPet.id }))
       await screen.findByRole("heading", { level: 1, name: renamedPet.name })
 
-      await user.click(screen.getByRole("button", { name: /lemmikit/i }))
+      await openHeaderMenu(user)
+      await user.click(screen.getByRole("menuitem", { name: /lemmikit/i }))
       expect(screen.queryByText(/ei yhteyttä palvelimeen/i)).not.toBeInTheDocument()
     } finally {
       cachePetsSpy.mockRestore()
@@ -360,7 +365,8 @@ describe("App settings", () => {
   it("saves nickname, language, and time format, and reflects them immediately", async () => {
     const { user } = await renderAuthenticatedApp()
 
-    await user.click(screen.getByRole("button", { name: /^asetukset$/i }))
+    await openHeaderMenu(user)
+    await user.click(screen.getByRole("menuitem", { name: /^asetukset$/i }))
 
     await user.type(screen.getByLabelText(/nimimerkki/i), "Liskomestari")
     await user.click(screen.getByRole("button", { name: "EN" }))
@@ -376,7 +382,9 @@ describe("App settings", () => {
     })
 
     // The saved preferences take effect immediately, across the whole app.
-    expect(await screen.findByRole("button", { name: "SETTINGS" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /^close$/i }))
+    await openHeaderMenu(user)
+    expect(screen.getByRole("menuitem", { name: "SETTINGS" })).toBeInTheDocument()
     expect(screen.getByText("Liskomestari")).toBeInTheDocument()
   })
 })

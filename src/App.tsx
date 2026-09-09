@@ -111,6 +111,8 @@ function App() {
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isPetManagerOpen, setIsPetManagerOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -714,6 +716,28 @@ function App() {
   }, [reportPreviewWindow])
 
   useEffect(() => {
+    if (!isMenuOpen) return
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false)
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown)
+    document.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown)
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [isMenuOpen])
+
+  useEffect(() => {
     if (editingId) {
       setIsEntryFormOpen(false)
     }
@@ -741,41 +765,76 @@ function App() {
 
         {/* HEADER */}
         <header className="no-print mb-10 pt-8 flex flex-col items-center text-center">
-          <div className="mb-6 flex w-full items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mb-6 flex w-full items-center justify-end gap-2">
+            <div ref={menuRef} className="relative">
               <button
                 type="button"
-                onClick={() => setIsPetManagerOpen(true)}
-                className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-                aria-haspopup="dialog"
-                aria-expanded={isPetManagerOpen}
+                onClick={() => setIsMenuOpen((open) => !open)}
+                className="flex h-9 w-9 items-center justify-center gap-1 rounded-2xl border border-stone-100 bg-white/60 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200"
+                aria-haspopup="menu"
+                aria-expanded={isMenuOpen}
+                aria-label={t("app.menuAria")}
               >
-                {t("app.petsButton")}
+                <span className="sr-only">{t("app.menuAria")}</span>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+                  <line x1="4" y1="6" x2="20" y2="6" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="18" x2="20" y2="18" />
+                </svg>
               </button>
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-                aria-haspopup="dialog"
-                aria-expanded={isSettingsOpen}
-              >
-                {t("app.settingsButton")}
-              </button>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-                aria-label={theme === "dark" ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
-              >
-                {theme === "dark" ? t("common.themeToLight") : t("common.themeToDark")}
-              </button>
+              {isMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 z-20 mt-2 flex w-48 flex-col gap-1 rounded-2xl border border-stone-100 bg-white/95 p-2 text-left shadow-lg backdrop-blur-md dark:border-stone-700 dark:bg-stone-800/95"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMenuOpen(false)
+                      setIsPetManagerOpen(true)
+                    }}
+                    className="rounded-xl px-3 py-2 text-left text-[10px] font-bold text-stone-500 transition-all hover:bg-stone-100 active:scale-95 dark:text-stone-200 dark:hover:bg-stone-700"
+                  >
+                    {t("app.petsButton")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMenuOpen(false)
+                      setIsSettingsOpen(true)
+                    }}
+                    className="rounded-xl px-3 py-2 text-left text-[10px] font-bold text-stone-500 transition-all hover:bg-stone-100 active:scale-95 dark:text-stone-200 dark:hover:bg-stone-700"
+                  >
+                    {t("app.settingsButton")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMenuOpen(false)
+                      toggleTheme()
+                    }}
+                    className="rounded-xl px-3 py-2 text-left text-[10px] font-bold text-stone-500 transition-all hover:bg-stone-100 active:scale-95 dark:text-stone-200 dark:hover:bg-stone-700"
+                    aria-label={theme === "dark" ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
+                  >
+                    {theme === "dark" ? t("common.themeToLight") : t("common.themeToDark")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMenuOpen(false)
+                      void handleLogout()
+                    }}
+                    className="rounded-xl px-3 py-2 text-left text-[10px] font-bold text-stone-400 transition-all hover:bg-stone-100 active:scale-95 dark:text-stone-300 dark:hover:bg-stone-700"
+                  >
+                    {t("app.logout")}
+                  </button>
+                </div>
+              )}
             </div>
-            <button
-              onClick={() => void handleLogout()}
-              className="text-[10px] bg-white/50 backdrop-blur-md text-stone-400 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-            >
-              {t("app.logout")}
-            </button>
           </div>
 
           <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
