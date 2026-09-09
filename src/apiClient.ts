@@ -14,6 +14,15 @@ export class ApiError extends Error {
 export interface ApiUser {
   id: string
   email: string
+  nickname: string | null
+  language: "fi" | "en"
+  timeFormat: "24h" | "12h"
+}
+
+export interface UserSettingsPayload {
+  nickname?: string | null
+  language?: "fi" | "en"
+  timeFormat?: "24h" | "12h"
 }
 
 const rawApiUrl = import.meta.env.VITE_API_URL?.trim()
@@ -134,6 +143,8 @@ export const authApi = {
   logout: () => apiRequest<{ ok: true }>("/auth/logout", { method: "POST" }),
 
   getSession: () => apiRequest<{ user: ApiUser | null }>("/auth/session"),
+
+  updateSettings: (settings: UserSettingsPayload) => patchJson<{ user: ApiUser }>("/auth/me", settings),
 
   requestPasswordReset: (email: string) => postJson<{ ok: true }>("/auth/reset-password", { email }),
 

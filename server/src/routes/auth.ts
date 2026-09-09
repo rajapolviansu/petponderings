@@ -15,6 +15,18 @@ const credentialsSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 })
 
+const settingsSchema = z.object({
+  nickname: z
+    .string()
+    .trim()
+    .max(50, "Nickname must be 50 characters or fewer")
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value)),
+  language: z.enum(["fi", "en"]).optional(),
+  timeFormat: z.enum(["24h", "12h"]).optional(),
+})
+
 const resetPasswordSchema = z.union([
   z.object({ email: z.string().trim().toLowerCase().email() }),
   z.object({ token: z.string().min(1), password: z.string().min(8) }),
@@ -22,7 +34,13 @@ const resetPasswordSchema = z.union([
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000 // 1 hour
 
-const toPublicUser = (user: { id: string; email: string }) => ({ id: user.id, email: user.email })
+const toPublicUser = (user: { id: string; email: string; nickname: string | null; language: string; timeFormat: string }) => ({
+  id: user.id,
+  email: user.email,
+  nickname: user.nickname,
+  language: user.language,
+  timeFormat: user.timeFormat,
+})
 
 export const registerAuthRoutes = async (app: FastifyInstance) => {
   app.post("/auth/register", async (request, reply) => {
@@ -159,5 +177,16 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
   app.get("/auth/me", { preHandler: requireAuth }, async (request) => {
     const user = await db.query.users.findFirst({ where: eq(users.id, request.userId!) })
     return { user: user ? toPublicUser(user) : null }
+  })
+
+  app.patch("/auth/me", { preHandler: requireAuth }, async (request, reply) => {
+    const body = settingsSchema.safeParse(request.body)
+    if (!body.success) {
+      return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
+    }
+
+    const [user] = await db.update(users).set(body.data).where(eq(users.id, request.userId!)).returning()
+
+    return reply.send({ user: toPublicUser(user) })
   })
 }

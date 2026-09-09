@@ -6,6 +6,7 @@ import { cacheFoodGuide, readCachedFoodGuide } from "../offline/cache"
 import { enqueueMutation } from "../offline/outbox"
 import { t } from "../i18n/language"
 import { useTranslation } from "../i18n/useTranslation"
+import { useTimeFormat } from "../i18n/useTimeFormat"
 
 interface Props {
   userId: string
@@ -162,6 +163,7 @@ const parseFoodLists = (value: unknown): FoodLists => {
 
 const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
   const { t: tr, locale } = useTranslation()
+  const { timeFormat } = useTimeFormat()
   const isOnline = useOnlineStatus()
   const defaultGuide = createDefaultGuide(petName, petSpecies)
   const [guideText, setGuideText] = useState("")
@@ -399,7 +401,8 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         month: "2-digit",
         year: "numeric",
         hour: "2-digit",
-        minute: "2-digit"
+        minute: "2-digit",
+        hour12: timeFormat === "12h"
       })
     : null
 

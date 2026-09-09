@@ -7,6 +7,9 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   passwordResetTokenHash: text("password_reset_token_hash"),
   passwordResetExpiresAt: timestamp("password_reset_expires_at", { withTimezone: true }),
+  nickname: text("nickname"),
+  language: text("language").notNull().default("fi"),
+  timeFormat: text("time_format").notNull().default("24h"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 

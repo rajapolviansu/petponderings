@@ -115,6 +115,59 @@ describe("GET /auth/session and GET /auth/me", () => {
     expect(response.statusCode).toBe(200)
     expect(response.json().user).toMatchObject({ email: "me-user@example.com" })
   })
+
+  it("new users default to no nickname, Finnish, and 24h time", async () => {
+    const registered = await register("defaults-user@example.com")
+    expect(registered.json().user).toMatchObject({ nickname: null, language: "fi", timeFormat: "24h" })
+  })
+})
+
+describe("PATCH /auth/me", () => {
+  it("requires authentication", async () => {
+    const response = await app.inject({ method: "PATCH", url: "/auth/me", payload: { nickname: "Nope" } })
+    expect(response.statusCode).toBe(401)
+  })
+
+  it("updates nickname, language, and time format", async () => {
+    const registered = await register("settings-user@example.com")
+    const cookie = sessionCookie(registered)!
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/auth/me",
+      cookies: { pp_session: cookie.split("=")[1] },
+      payload: { nickname: "Lizardo", language: "en", timeFormat: "12h" },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().user).toMatchObject({ nickname: "Lizardo", language: "en", timeFormat: "12h" })
+  })
+
+  it("clears the nickname when set to an empty string", async () => {
+    const registered = await register("clear-nickname-user@example.com")
+    const cookie = sessionCookie(registered)!
+    const cookieHeader = { pp_session: cookie.split("=")[1] }
+
+    await app.inject({ method: "PATCH", url: "/auth/me", cookies: cookieHeader, payload: { nickname: "Temp" } })
+    const response = await app.inject({ method: "PATCH", url: "/auth/me", cookies: cookieHeader, payload: { nickname: "" } })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().user).toMatchObject({ nickname: null })
+  })
+
+  it("rejects an invalid language", async () => {
+    const registered = await register("invalid-language-user@example.com")
+    const cookie = sessionCookie(registered)!
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/auth/me",
+      cookies: { pp_session: cookie.split("=")[1] },
+      payload: { language: "de" },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
 })
 
 describe("POST /auth/logout", () => {

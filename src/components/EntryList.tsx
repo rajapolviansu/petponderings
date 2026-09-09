@@ -4,19 +4,21 @@ import EntryImages from "./EntryImages"
 import { getEntryImagePaths } from "../utils/entryImages"
 import { useTranslation } from "../i18n/useTranslation"
 import { getLocale } from "../i18n/language"
+import { useTimeFormat } from "../i18n/useTimeFormat"
 
 const formatEntryDate = (date: string) =>
   new Date(date).toLocaleDateString(getLocale(), { day: "numeric", month: "long" })
 
-const formatEntryTime = (createdAt?: string) => {
+const formatEntryTime = (createdAt: string | undefined, hour12: boolean) => {
   if (!createdAt) return null
   const parsed = new Date(createdAt)
   if (Number.isNaN(parsed.getTime())) return null
-  return parsed.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" })
+  return parsed.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit", hour12 })
 }
 
 const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petSpecies }: any) => {
   const { t } = useTranslation()
+  const { timeFormat } = useTimeFormat()
 
   if (!entries.length) {
     return (
@@ -31,7 +33,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
   return (
     <div className="space-y-6">
       {entries.map((entry: DiaryEntry) => {
-        const entryTime = formatEntryTime(entry.created_at)
+        const entryTime = formatEntryTime(entry.created_at, timeFormat === "12h")
         const imagePaths = getEntryImagePaths(entry)
         const isReptile = petSpecies === "lizard" || petSpecies === "snake"
         const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
