@@ -6,12 +6,12 @@ import type { Language } from "../i18n/translations"
 
 interface SettingsProps {
   nickname: string | null
-  onSave: (settings: UserSettingsPayload) => Promise<boolean>
+  onSave: (settings: UserSettingsPayload) => Promise<string | null>
 }
 
 const Settings = ({ nickname, onSave }: SettingsProps) => {
-  const { t, language, setLanguage } = useTranslation()
-  const { timeFormat, setTimeFormat } = useTimeFormat()
+  const { t, language } = useTranslation()
+  const { timeFormat } = useTimeFormat()
   const [nicknameInput, setNicknameInput] = useState(nickname ?? "")
   const [selectedLanguage, setSelectedLanguage] = useState<Language>(language)
   const [selectedTimeFormat, setSelectedTimeFormat] = useState(timeFormat)
@@ -25,19 +25,17 @@ const Settings = ({ nickname, onSave }: SettingsProps) => {
     setNotice(null)
     setError(null)
 
-    const wasSaved = await onSave({
+    const saveError = await onSave({
       nickname: nicknameInput.trim() || null,
       language: selectedLanguage,
       timeFormat: selectedTimeFormat
     })
 
     setIsSaving(false)
-    if (wasSaved) {
-      setLanguage(selectedLanguage)
-      setTimeFormat(selectedTimeFormat)
-      setNotice(t("settings.saveSuccess"))
+    if (saveError) {
+      setError(saveError)
     } else {
-      setError(t("settings.saveFailed"))
+      setNotice(t("settings.saveSuccess"))
     }
   }
 

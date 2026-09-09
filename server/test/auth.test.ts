@@ -168,6 +168,20 @@ describe("PATCH /auth/me", () => {
 
     expect(response.statusCode).toBe(400)
   })
+
+  it("rejects an empty body instead of issuing a no-op update", async () => {
+    const registered = await register("empty-patch-user@example.com")
+    const cookie = sessionCookie(registered)!
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/auth/me",
+      cookies: { pp_session: cookie.split("=")[1] },
+      payload: {},
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
 })
 
 describe("POST /auth/logout", () => {

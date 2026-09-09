@@ -179,13 +179,15 @@ function App() {
     }
   }
 
-  const handleSaveSettings = async (settings: UserSettingsPayload): Promise<boolean> => {
+  /** Returns null on success, or a message to show in the Settings modal on failure. */
+  const handleSaveSettings = async (settings: UserSettingsPayload): Promise<string | null> => {
     try {
       const { user } = await authApi.updateSettings(settings)
+      applyUserPreferences(user)
       setSession({ user })
-      return true
-    } catch {
-      return false
+      return null
+    } catch (err) {
+      return describeApiError(err, t("settings.saveFailed"))
     }
   }
 

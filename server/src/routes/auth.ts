@@ -15,17 +15,19 @@ const credentialsSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 })
 
-const settingsSchema = z.object({
-  nickname: z
-    .string()
-    .trim()
-    .max(50, "Nickname must be 50 characters or fewer")
-    .nullable()
-    .optional()
-    .transform((value) => (value === "" ? null : value)),
-  language: z.enum(["fi", "en"]).optional(),
-  timeFormat: z.enum(["24h", "12h"]).optional(),
-})
+const settingsSchema = z
+  .object({
+    nickname: z
+      .string()
+      .trim()
+      .max(50, "Nickname must be 50 characters or fewer")
+      .nullable()
+      .optional()
+      .transform((value) => (value === "" ? null : value)),
+    language: z.enum(["fi", "en"]).optional(),
+    timeFormat: z.enum(["24h", "12h"]).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, { message: "No settings provided" })
 
 const resetPasswordSchema = z.union([
   z.object({ email: z.string().trim().toLowerCase().email() }),
