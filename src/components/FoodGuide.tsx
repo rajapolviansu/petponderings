@@ -4,6 +4,8 @@ import { useOnlineStatus } from "../hooks/useOnlineStatus"
 import { useRealtimeChange } from "../hooks/useRealtimeChange"
 import { cacheFoodGuide, readCachedFoodGuide } from "../offline/cache"
 import { enqueueMutation } from "../offline/outbox"
+import { t } from "../i18n/language"
+import { useTranslation } from "../i18n/useTranslation"
 
 interface Props {
   userId: string
@@ -13,38 +15,17 @@ interface Props {
 }
 
 const createDefaultGuide = (petName?: string | null, petSpecies?: string | null) => {
-  const name = petName?.trim() || "lemmikki"
-  
+  const name = petName?.trim() || t("foodGuide.defaultPetName")
+
   if (petSpecies === "dog") {
-    return `Ruokaopas: ${name}
-
-- Laadukasta koiranruokaa 2 kertaa päivässä
-- Raikasta vettä aina saatavilla
-- Herkkuja kohtuudella koulutuksen yhteydessä
-- Vältä suklaata, sipulia ja viinirypäleitä
-
-Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
+    return t("foodGuide.defaultGuideDog", { name })
   }
 
   if (petSpecies === "cat") {
-    return `Ruokaopas: ${name}
-
-- Märkäruokaa tai raakaruokaa 2-3 kertaa päivässä
-- Pieni määrä kuivaruokaa tarvittaessa
-- Raikasta vettä aina saatavilla
-- Vältä maitotuotteita ja maustettua ruokaa
-
-Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
+    return t("foodGuide.defaultGuideCat", { name })
   }
 
-  return `Ruokaopas: ${name}
-
-- Hyönteisiä 3-5 kertaa viikossa
-- Tuoretta salaattia päivittäin
-- Kalsiumlisä 2-3 kertaa viikossa
-- Vitamiinit 1 kerran viikossa
-
-Kirjaa alle omat tarkemmat ohjeet ja annosmäärät.`
+  return t("foodGuide.defaultGuideOther", { name })
 }
 
 interface FoodItem {
@@ -64,10 +45,10 @@ const DEFAULT_FOOD_DATA: FoodLists = {
 
 const CATEGORY_META: Record<
   FoodCategory,
-  { title: string; emoji: string; cardClass: string; badgeClass: string; darkCardClass: string; darkBadgeClass: string }
+  { titleKey: string; emoji: string; cardClass: string; badgeClass: string; darkCardClass: string; darkBadgeClass: string }
 > = {
   safe: {
-    title: "Turvalliset",
+    titleKey: "foodGuide.categorySafe",
     emoji: "✅",
     cardClass: "border-emerald-200 bg-emerald-50/60",
     badgeClass: "bg-emerald-100 text-emerald-800",
@@ -75,7 +56,7 @@ const CATEGORY_META: Record<
     darkBadgeClass: "dark:bg-emerald-900/70 dark:text-emerald-200"
   },
   treats: {
-    title: "Herkut",
+    titleKey: "foodGuide.categoryTreats",
     emoji: "🍓",
     cardClass: "border-amber-200 bg-amber-50/60",
     badgeClass: "bg-amber-100 text-amber-800",
@@ -83,7 +64,7 @@ const CATEGORY_META: Record<
     darkBadgeClass: "dark:bg-amber-900/70 dark:text-amber-200"
   },
   danger: {
-    title: "Vältä",
+    titleKey: "foodGuide.categoryDanger",
     emoji: "⚠️",
     cardClass: "border-rose-200 bg-rose-50/60",
     badgeClass: "bg-rose-100 text-rose-800",
@@ -180,6 +161,7 @@ const parseFoodLists = (value: unknown): FoodLists => {
 }
 
 const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
+  const { t: tr, locale } = useTranslation()
   const isOnline = useOnlineStatus()
   const defaultGuide = createDefaultGuide(petName, petSpecies)
   const [guideText, setGuideText] = useState("")
@@ -315,7 +297,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
   const handleSave = async () => {
     if (!petId) {
-      setError("Valitse lemmikki ennen ruokaoppaan tallentamista.")
+      setError(tr("foodGuide.selectPetBeforeGuide"))
       return
     }
 
@@ -328,7 +310,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
     const saveError = await saveFoodGuide(petId, payloadText, foodLists, now)
 
     if (saveError) {
-      setError(describeApiError(saveError, "Ruokaoppaan tallennus epäonnistui."))
+      setError(describeApiError(saveError, tr("foodGuide.guideSaveFailed")))
       setIsSaving(false)
       return
     }
@@ -376,7 +358,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
   const handleFoodSave = async () => {
     if (!petId) {
-      setError("Valitse lemmikki ennen ruokalistojen tallentamista.")
+      setError(tr("foodGuide.selectPetBeforeLists"))
       return
     }
 
@@ -399,7 +381,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
     const saveError = await saveFoodGuide(petId, guideText, sanitized, now)
 
     if (saveError) {
-      setError(describeApiError(saveError, "Ruokalistojen tallennus epäonnistui."))
+      setError(describeApiError(saveError, tr("foodGuide.listsSaveFailed")))
       setIsFoodSaving(false)
       return
     }
@@ -412,7 +394,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
   }
 
   const updatedLabel = updatedAt
-    ? new Date(updatedAt).toLocaleString("fi-FI", {
+    ? new Date(updatedAt).toLocaleString(locale, {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -424,9 +406,9 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
   if (!petId) {
     return (
       <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
-        <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">Ruokaopas</h3>
+        <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.noPetHeading")}</h3>
         <p className="mt-2 rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-300">
-          Valitse tai luo lemmikki, jotta voit avata sen omistajien yhteisen ruokaoppaan.
+          {tr("foodGuide.noPetBody")}
         </p>
       </div>
     )
@@ -436,9 +418,9 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
     <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">Ruokaopas</h3>
+          <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.heading")}</h3>
           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            Muokkaa valitun lemmikin ruokintaohjetta. Kaikki omistajat näkevät muutokset reaaliajassa.
+            {tr("foodGuide.description")}
           </p>
         </div>
         {!isEditing ? (
@@ -450,7 +432,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
             }}
             className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
           >
-            Muokkaa
+            {tr("foodGuide.edit")}
           </button>
         ) : (
           <button
@@ -462,13 +444,13 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
             }}
             className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
           >
-            Peruuta
+            {tr("common.cancel")}
           </button>
         )}
       </div>
 
       {isLoading ? (
-        <p className="rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-300">Haetaan ruokaopasta...</p>
+        <p className="rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-300">{tr("foodGuide.loadingGuide")}</p>
       ) : isEditing ? (
         <div className="space-y-3">
           <textarea
@@ -484,7 +466,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
               disabled={isSaving}
               className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
             >
-              {isSaving ? "Tallennetaan..." : "Tallenna ruokaopas"}
+              {isSaving ? tr("common.saving") : tr("foodGuide.saveGuide")}
             </button>
           </div>
         </div>
@@ -500,13 +482,13 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
       {error && <p className="mt-3 text-xs font-semibold text-red-500">{error}</p>}
       {updatedLabel && !isEditing && (
-        <p className="mt-3 text-[11px] font-medium text-stone-400 dark:text-stone-500">Viimeksi päivitetty: {updatedLabel}</p>
+        <p className="mt-3 text-[11px] font-medium text-stone-400 dark:text-stone-500">{tr("foodGuide.lastUpdated", { date: updatedLabel })}</p>
       )}
 
       <div className="mt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-stone-500 dark:text-stone-400">
-            Nopea muistilista turvallisista ruoista, herkuista ja vältettävistä ruoka-aineista.
+            {tr("foodGuide.checklistIntro")}
           </p>
           {!isFoodEditing ? (
             <button
@@ -518,7 +500,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
               }}
               className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
             >
-              Muokkaa listoja
+              {tr("foodGuide.editLists")}
             </button>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -528,7 +510,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                 disabled={isFoodSaving}
                 className="rounded-xl bg-orange-600 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
               >
-                {isFoodSaving ? "Tallennetaan..." : "Tallenna listat"}
+                {isFoodSaving ? tr("common.saving") : tr("foodGuide.saveLists")}
               </button>
               <button
                 type="button"
@@ -539,7 +521,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                 }}
                 className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
               >
-                Peruuta
+                {tr("common.cancel")}
               </button>
             </div>
           )}
@@ -555,7 +537,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                   className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${meta.badgeClass} ${meta.darkBadgeClass}`}
                 >
                   <span className="mr-1">{meta.emoji}</span>
-                  {meta.title}
+                  {tr(meta.titleKey)}
                 </span>
 
                 <ul className="mt-3 space-y-2">
@@ -567,7 +549,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                             type="text"
                             value={item.name}
                             onChange={(event) => handleFoodChange(category, index, "name", event.target.value)}
-                            placeholder="Ruoka-aine"
+                            placeholder={tr("foodGuide.foodNamePlaceholder")}
                             className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                           />
                           <div className="flex gap-1">
@@ -575,7 +557,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                               type="text"
                               value={item.info}
                               onChange={(event) => handleFoodChange(category, index, "info", event.target.value)}
-                              placeholder="Lisätieto"
+                              placeholder={tr("foodGuide.foodInfoPlaceholder")}
                               className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                             />
                             <button
@@ -583,7 +565,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                               onClick={() => handleFoodRemove(category, index)}
                               className="rounded-lg bg-stone-200 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-stone-700 transition hover:bg-stone-300 dark:bg-stone-700 dark:text-stone-200 dark:hover:bg-stone-600"
                             >
-                              Poista
+                              {tr("foodGuide.removeFood")}
                             </button>
                           </div>
                         </li>
@@ -594,12 +576,12 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                           onClick={() => handleFoodAdd(category)}
                           className="w-full rounded-lg border border-dashed border-stone-300 bg-white/80 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-stone-600 transition hover:bg-white dark:border-stone-600 dark:bg-stone-900/70 dark:text-stone-300 dark:hover:bg-stone-800"
                         >
-                          + Lisää rivi
+                          {tr("foodGuide.addRow")}
                         </button>
                       </li>
                     </>
                   ) : foods.length === 0 ? (
-                    <li className="text-xs italic text-stone-400 dark:text-stone-500">Ei vielä ruokia — lisää muokkaamalla listaa.</li>
+                    <li className="text-xs italic text-stone-400 dark:text-stone-500">{tr("foodGuide.noFoodsYet")}</li>
                   ) : (
                     foods.map((item) => (
                       <li key={item.id}>

@@ -6,13 +6,18 @@ type Listener = () => void
 
 const listeners = new Set<Listener>()
 
+/**
+ * Defaults to Finnish rather than sniffing navigator.language: this is a
+ * Finnish-first product with an explicit FI/EN switcher on the login page,
+ * and browser-locale detection would flip the default language for anyone
+ * whose OS/browser is set to English (test environments included) even
+ * though they never asked for it.
+ */
 const detectInitialLanguage = (): Language => {
   if (typeof window === "undefined") return "fi"
 
   const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
-  if (saved === "fi" || saved === "en") return saved
-
-  return navigator.language?.toLowerCase().startsWith("en") ? "en" : "fi"
+  return saved === "en" ? "en" : "fi"
 }
 
 let currentLanguage: Language = detectInitialLanguage()
