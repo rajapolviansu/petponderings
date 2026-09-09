@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useTranslation } from "../i18n/useTranslation"
 
 interface Props {
   images: string[]
@@ -7,6 +8,7 @@ interface Props {
 }
 
 const ImageLightbox = ({ images, initialIndex = 0, onClose }: Props) => {
+  const { t } = useTranslation()
   const [index, setIndex] = useState(() =>
     Math.min(Math.max(initialIndex, 0), Math.max(images.length - 1, 0))
   )
@@ -39,9 +41,9 @@ const ImageLightbox = ({ images, initialIndex = 0, onClose }: Props) => {
         type="button"
         onClick={onClose}
         className="absolute right-4 top-4 z-10 rounded-full bg-white/10 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-white/20"
-        aria-label="Sulje kuva"
+        aria-label={t("imageLightbox.close")}
       >
-        Sulje
+        {t("imageLightbox.close")}
       </button>
 
       {hasMultiple && (
@@ -58,7 +60,7 @@ const ImageLightbox = ({ images, initialIndex = 0, onClose }: Props) => {
             setIndex((current) => current - 1)
           }}
           className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-lg text-white transition hover:bg-white/20"
-          aria-label="Edellinen kuva"
+          aria-label={t("imageLightbox.previousImage")}
         >
           ‹
         </button>
@@ -72,7 +74,7 @@ const ImageLightbox = ({ images, initialIndex = 0, onClose }: Props) => {
             setIndex((current) => current + 1)
           }}
           className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-lg text-white transition hover:bg-white/20"
-          aria-label="Seuraava kuva"
+          aria-label={t("imageLightbox.nextImage")}
         >
           ›
         </button>
@@ -80,7 +82,7 @@ const ImageLightbox = ({ images, initialIndex = 0, onClose }: Props) => {
 
       <img
         src={currentImage}
-        alt="Merkinnän kuva suurennettuna"
+        alt={t("imageLightbox.enlargedImageAlt")}
         className="max-h-[90dvh] max-w-full object-contain"
         onClick={(event) => event.stopPropagation()}
       />
