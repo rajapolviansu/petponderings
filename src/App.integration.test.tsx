@@ -145,6 +145,42 @@ describe("App expired session", () => {
   })
 })
 
+describe("App login language selection", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+    vi.mocked(authApi.getSession).mockResolvedValueOnce({ user: null })
+  })
+
+  afterEach(() => {
+    setLanguage("fi")
+  })
+
+  it("keeps the language picked on the login screen after logging in, and syncs it to the account", async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Switch to English" })).toBeInTheDocument()
+    })
+    await user.click(screen.getByRole("button", { name: "Switch to English" }))
+
+    // authApi.login resolves the account's stored language ("fi", from mockSession.user) —
+    // that must not override the "en" just picked here.
+    await user.type(screen.getByPlaceholderText("name@example.com"), "test@example.com")
+    await user.type(screen.getByPlaceholderText("••••••••"), "password123")
+    await user.click(screen.getByRole("button", { name: /log in/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /add entry/i })).toBeInTheDocument()
+    })
+    expect(screen.queryByText(/tee merkintä/i)).not.toBeInTheDocument()
+
+    await waitFor(() => {
+      expect(authApi.updateSettings).toHaveBeenCalledWith({ language: "en" })
+    })
+  })
+})
+
 describe("App offline sync", () => {
   beforeEach(async () => {
     window.localStorage.setItem("pp-theme", "light")

@@ -751,7 +751,15 @@ function App() {
         resetToken={resetToken}
         onPasswordResetComplete={clearResetToken}
         onAuthenticated={(user) => {
-          applyUserPreferences(user)
+          // Only apply the account's saved time format here. The language is left
+          // alone: the user may have just picked a different one on the login
+          // screen, and applyUserPreferences would immediately stomp that choice
+          // with the account's stored default. Instead, persist the login-screen
+          // choice to the account so it's the one loaded next time, too.
+          setTimeFormat(user.timeFormat)
+          if (user.language !== language) {
+            void authApi.updateSettings({ language })
+          }
           setSession({ user })
         }}
       />
