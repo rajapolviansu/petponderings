@@ -1,12 +1,14 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
-import { entriesApi, foodGuideApi, petsApi, setUnauthorizedHandler } from "./apiClient"
+import { authApi, entriesApi, foodGuideApi, petsApi, setUnauthorizedHandler } from "./apiClient"
 import * as realtimeClientMock from "./realtimeClient"
 import { mockPet } from "./test/createApiClientMock"
 import { resetOfflineDbForTests } from "./offline/db"
 import { cachePets } from "./offline/cache"
 import * as offlineCacheModule from "./offline/cache"
+import { setLanguage } from "./i18n/language"
+import { setTimeFormat } from "./i18n/timeFormat"
 import type { DiaryEntry } from "./types"
 
 const emitRealtimeChange = (realtimeClientMock as unknown as {
@@ -342,6 +344,40 @@ describe("App realtime + outbox interplay", () => {
       cacheEntriesSpy.mockRestore()
       consoleErrorSpy.mockRestore()
     }
+  })
+})
+
+describe("App settings", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  afterEach(() => {
+    setLanguage("fi")
+    setTimeFormat("24h")
+  })
+
+  it("saves nickname, language, and time format, and reflects them immediately", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: /^asetukset$/i }))
+
+    await user.type(screen.getByLabelText(/nimimerkki/i), "Liskomestari")
+    await user.click(screen.getByRole("button", { name: "EN" }))
+    await user.click(screen.getByRole("button", { name: /12 h/i }))
+    await user.click(screen.getByRole("button", { name: /^tallenna asetukset$/i }))
+
+    await waitFor(() => {
+      expect(authApi.updateSettings).toHaveBeenCalledWith({
+        nickname: "Liskomestari",
+        language: "en",
+        timeFormat: "12h"
+      })
+    })
+
+    // The saved preferences take effect immediately, across the whole app.
+    expect(await screen.findByRole("button", { name: "SETTINGS" })).toBeInTheDocument()
+    expect(screen.getByText("Liskomestari")).toBeInTheDocument()
   })
 })
 
