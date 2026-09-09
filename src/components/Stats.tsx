@@ -1,7 +1,9 @@
 import { useState } from "react"
 import { DiaryEntry } from "../types"
+import { useTranslation } from "../i18n/useTranslation"
 
 const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: string }) => {
+  const { t, locale } = useTranslation()
   const [isWeightChartOpen, setIsWeightChartOpen] = useState(false)
 
   if (entries.length === 0) return null
@@ -92,7 +94,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
         className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-white p-6 text-left shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 dark:border-stone-700 dark:bg-stone-900 dark:hover:shadow-stone-950/40"
       >
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-black text-orange-900">📈</div>
-        <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">Painokäyrä (6 kk)</span>
+        <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.weightChart")}</span>
 
         <div className="mt-3 rounded-2xl border border-stone-100 bg-stone-50/70 px-2 py-3 dark:border-stone-700 dark:bg-stone-800/80">
           {weightEntries.length > 0 ? (
@@ -100,7 +102,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
               viewBox="0 0 240 80"
               className="h-[72px] w-full"
               role="img"
-              aria-label="Painokäyrä"
+              aria-label={t("stats.weightChartAria")}
             >
               {smallChart.points.length > 1 && (
                 <polyline
@@ -118,7 +120,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
             </svg>
           ) : (
             <div className="flex h-[72px] items-center justify-center text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-300">
-              Ei punnituksia viimeisen 6 kk ajalta
+              {t("stats.noWeighInsRecent")}
             </div>
           )}
         </div>
@@ -131,29 +133,29 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
         </div>
         <p className="mt-1 text-[10px] font-bold uppercase text-stone-400 dark:text-stone-300">
           {firstWeightEntry && lastWeightEntry
-            ? `${new Date(firstWeightEntry.date).toLocaleDateString('fi-FI')} - ${new Date(lastWeightEntry.date).toLocaleDateString('fi-FI')}`
-            : "Ei mittauksia"}
+            ? `${new Date(firstWeightEntry.date).toLocaleDateString(locale)} - ${new Date(lastWeightEntry.date).toLocaleDateString(locale)}`
+            : t("stats.noMeasurements")}
         </p>
-        <p className="mt-1 text-[10px] font-bold text-orange-500 uppercase tracking-wider">Avaa suurempana</p>
+        <p className="mt-1 text-[10px] font-bold text-orange-500 uppercase tracking-wider">{t("stats.openLarger")}</p>
       </button>
 
       {/* ULOKORTTI (Uloste / brumaatio) */}
       <div className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-white p-6 shadow-sm dark:border-stone-700 dark:bg-stone-900">
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-black text-orange-900">💩</div>
-        <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">Suolisto</span>
+        <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.digestion")}</span>
         <div className="mt-2 flex items-baseline gap-1">
           <span className={`text-4xl font-black ${isBrumating ? 'text-indigo-400' : daysSince > 6 ? 'text-red-500' : 'text-stone-800 dark:text-stone-100'}`}>
             {isBrumating ? "Zzz" : daysSince}
           </span>
-          {!isBrumating && <span className="text-xs font-bold text-stone-400 dark:text-stone-300">pv</span>}
+          {!isBrumating && <span className="text-xs font-bold text-stone-400 dark:text-stone-300">{t("stats.days")}</span>}
         </div>
         <p className="mt-1 text-[10px] font-bold uppercase text-stone-400 dark:text-stone-300">
-          {isBrumating ? "Brumaatiossa" : "Viime ulosteesta"}
+          {isBrumating ? t("stats.brumating") : t("stats.sinceLastPoop")}
         </p>
         {isBrumating && brumationDurationDays !== null && (
           <div className="mt-3 rounded-xl bg-indigo-50 px-3 py-2 dark:bg-indigo-900/30">
-            <p className="text-[10px] font-black uppercase tracking-wider text-indigo-400 dark:text-indigo-200">Brumaation kesto</p>
-            <p className="text-lg font-black text-indigo-700">{brumationDurationDays} pv</p>
+            <p className="text-[10px] font-black uppercase tracking-wider text-indigo-400 dark:text-indigo-200">{t("stats.brumationDuration")}</p>
+            <p className="text-lg font-black text-indigo-700">{brumationDurationDays} {t("stats.days")}</p>
           </div>
         )}
       </div>
@@ -169,21 +171,21 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
         >
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">Painokäyrä</p>
-              <h3 className="text-xl font-black text-stone-900 dark:text-white">Viimeisen 6 kk mittaukset</h3>
+              <p className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.weightChartAria")}</p>
+              <h3 className="text-xl font-black text-stone-900 dark:text-white">{t("stats.last6MonthsMeasurements")}</h3>
             </div>
             <button
               type="button"
               onClick={() => setIsWeightChartOpen(false)}
               className="rounded-full bg-stone-100 px-3 py-1 text-xs font-black text-stone-600 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
             >
-              Sulje
+              {t("common.close")}
             </button>
           </div>
 
           <div className="rounded-2xl border border-stone-100 bg-stone-50 p-3 sm:p-4 dark:border-stone-700 dark:bg-stone-800">
             {weightEntries.length > 0 ? (
-              <svg viewBox="0 0 800 280" className="h-56 w-full" role="img" aria-label="Painokäyrä suurempana">
+              <svg viewBox="0 0 800 280" className="h-56 w-full" role="img" aria-label={t("stats.weightChartLargeAria")}>
                 {largeChart.points.length > 1 && (
                   <polyline
                     points={largeChart.polylinePoints}
@@ -200,17 +202,17 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
               </svg>
             ) : (
               <div className="flex h-56 items-center justify-center text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-300">
-                Ei punnituksia viimeisen 6 kk ajalta
+                {t("stats.noWeighInsRecent")}
               </div>
             )}
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-stone-300">
-            <span>Punnituksia: {weightEntries.length}</span>
+            <span>{t("stats.weighIns", { count: weightEntries.length })}</span>
             {weightEntries.length > 0 && (
               <>
-                <span>Min: {largeChart.minWeight}g</span>
-                <span>Max: {largeChart.maxWeight}g</span>
+                <span>{t("stats.min", { value: largeChart.minWeight })}</span>
+                <span>{t("stats.max", { value: largeChart.maxWeight })}</span>
               </>
             )}
           </div>

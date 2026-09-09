@@ -5,6 +5,7 @@ import EntryImages from "./EntryImages"
 import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
 import { removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
+import { useTranslation } from "../i18n/useTranslation"
 
 /**
  * `false` means the caller determined the save did not actually persist
@@ -25,6 +26,7 @@ interface Props {
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating" | "medicationGiven"
 
 const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies }: Props) => {
+  const { t } = useTranslation()
   const isOnline = useOnlineStatus()
   const [uploadingCount, setUploadingCount] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -124,7 +126,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     if (entryExistsRef.current) return Promise.resolve()
     if (!ensureEntryPromiseRef.current) {
       ensureEntryPromiseRef.current = (async () => {
-        if (!petId) throw new Error("Valitse lemmikki ennen kuvien lisäämistä.")
+        if (!petId) throw new Error(t("entryForm.selectPetBeforeImages"))
         await entriesApi.create(petId, { ...formData, id: entryIdRef.current } as DiaryEntry)
         // Pin the pet the row was created under, for the cleanup paths.
         draftPetIdRef.current = petId
@@ -161,14 +163,18 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     const remainingSlots = MAX_ENTRY_IMAGES - currentCount
 
     if (remainingSlots <= 0) {
-      setUploadError(`Enintään ${MAX_ENTRY_IMAGES} kuvaa per merkintä.`)
+      setUploadError(t("entryForm.imageLimitPerEntry", { max: MAX_ENTRY_IMAGES }))
       event.target.value = ""
       return
     }
 
     const filesToUpload = files.slice(0, remainingSlots)
     if (files.length > remainingSlots) {
-      setUploadError(`Vain ${remainingSlots} kuvaa mahtui. Loput ohitettiin.`)
+      setUploadError(
+        remainingSlots === 1
+          ? t("entryForm.imagesFitOne")
+          : t("entryForm.imagesFitOther", { count: remainingSlots })
+      )
     } else {
       setUploadError(null)
     }
@@ -178,7 +184,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       const uploadedPaths: string[] = []
 
       try {
-        if (!petId) throw new Error("Valitse lemmikki ennen kuvien lisäämistä.")
+        if (!petId) throw new Error(t("entryForm.selectPetBeforeImages"))
 
         await ensureEntryExists()
 
@@ -199,7 +205,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
             (path) => !uploadedPaths.includes(path)
           )
         }
-        const message = describeApiError(err, "Kuvan lataus epäonnistui.")
+        const message = describeApiError(err, t("entryForm.imageUploadFailed"))
         console.error("Kuvan lataus epäonnistui:", message)
         setUploadError(message)
       } finally {
@@ -270,7 +276,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (isUploadingImage) {
-      alert("Kuvat latautuvat vielä. Odota hetki ja yritä uudelleen.")
+      alert(t("entryForm.imagesStillUploading"))
       return
     }
 
@@ -351,17 +357,17 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-        <ToggleBox label="Uloste" icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
-        {isReptile && <ToggleBox label="Takin vaihto" icon="🦎" field="isShedding" color="bg-blue-500 text-white" />}
-        {isReptile && <ToggleBox label="Kalsium" icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />}
-        {isReptile && <ToggleBox label="Vitamiini" icon="💊" field="vitaminGiven" color="bg-emerald-500 text-white" />}
-        {isReptile && <ToggleBox label="Kalsium D3" icon="☀️" field="calciumD3Given" color="bg-amber-500 text-white" />}
-        {isReptile && <ToggleBox label="Lepo" icon="❄️" field="is_brumating" color="bg-indigo-500 text-white" />}
-        <ToggleBox label="Lääkkeet" icon="💉" field="medicationGiven" color="bg-rose-500 text-white" />
+        <ToggleBox label={t("tags.poop")} icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
+        {isReptile && <ToggleBox label={t("tags.shed")} icon="🦎" field="isShedding" color="bg-blue-500 text-white" />}
+        {isReptile && <ToggleBox label={t("tags.calcium")} icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />}
+        {isReptile && <ToggleBox label={t("tags.vitamin")} icon="💊" field="vitaminGiven" color="bg-emerald-500 text-white" />}
+        {isReptile && <ToggleBox label={t("tags.calciumD3")} icon="☀️" field="calciumD3Given" color="bg-amber-500 text-white" />}
+        {isReptile && <ToggleBox label={t("tags.brumating")} icon="❄️" field="is_brumating" color="bg-indigo-500 text-white" />}
+        <ToggleBox label={t("tags.medication")} icon="💉" field="medicationGiven" color="bg-rose-500 text-white" />
         {speciesCareCategories.map((category) => (
           <CareFlagToggle
             key={category.key}
-            label={category.label}
+            label={t(category.labelKey)}
             icon={category.icon}
             flagKey={category.key}
             color={category.color}
@@ -372,18 +378,18 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       {formData.medicationGiven && (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Lääke</label>
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.medicationLabel")}</label>
             <input
-              placeholder="Esim. Metacam"
+              placeholder={t("entryForm.medicationPlaceholder")}
               value={formData.medicationName ?? ""}
               onChange={(e) => setFormData({ ...formData, medicationName: e.target.value })}
               className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Annostus</label>
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dosageLabel")}</label>
             <input
-              placeholder="Esim. 0.5 ml, 2x pv"
+              placeholder={t("entryForm.dosagePlaceholder")}
               value={formData.medicationDosage ?? ""}
               onChange={(e) => setFormData({ ...formData, medicationDosage: e.target.value })}
               className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
@@ -394,7 +400,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
       <div className="space-y-4">
         <div>
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Päivämäärä</label>
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dateLabel")}</label>
           <input 
             type="date" 
             value={formData.date}
@@ -404,9 +410,9 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Ravinto</label>
-          <input 
-            placeholder="Esim. sirkkoja..." 
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
+          <input
+            placeholder={t("entryForm.foodPlaceholder")}
             value={formData.food}
             onChange={(e) => setFormData({...formData, food: e.target.value})}
             className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
@@ -414,11 +420,11 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Vesi (ml)</label>
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.waterLabel")}</label>
           <input
             type="number"
             min={0}
-            placeholder="Esim. 20"
+            placeholder={t("entryForm.waterPlaceholder")}
             value={formData.water ?? ''}
             onChange={(e) => {
               const rawValue = e.target.value
@@ -441,7 +447,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Paino (g)</label>
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel")}</label>
             <input 
               type="number" 
               value={formData.weight || ''}
@@ -450,7 +456,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Pituus (cm)</label>
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.lengthLabel")}</label>
             <input 
               type="number" 
               value={formData.length || ''}
@@ -461,9 +467,9 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">Muistiinpanot</label>
-          <textarea 
-            placeholder="Miten päivä sujui?" 
+          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.notesLabel")}</label>
+          <textarea
+            placeholder={t("entryForm.notesPlaceholder")}
             value={formData.notes}
             onChange={(e) => setFormData({...formData, notes: e.target.value})}
             className="w-full bg-stone-50 border-none rounded-2xl p-4 h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
@@ -472,7 +478,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
         <div className="space-y-2">
           <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">
-            Kuvat ({imagePaths.length}/{MAX_ENTRY_IMAGES})
+            {t("entryForm.imagesLabel", { count: imagePaths.length, max: MAX_ENTRY_IMAGES })}
           </label>
           <input
             type="file"
@@ -484,17 +490,17 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
           />
           {!isOnline && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-              Kuvia ei voi lisätä offline-tilassa. Lisää kuvat, kun yhteys palautuu.
+              {t("entryForm.imagesOfflineNotice")}
             </p>
           )}
           {isOnline && !canAddMoreImages && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
-              Kuvakiintiö täynnä ({MAX_ENTRY_IMAGES} kuvaa).
+              {t("entryForm.imageQuotaFull", { max: MAX_ENTRY_IMAGES })}
             </p>
           )}
           {isUploadingImage && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500">
-              Ladataan kuvia...
+              {t("entryForm.uploadingImages")}
             </p>
           )}
           {uploadError && (
@@ -519,11 +525,11 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
           disabled={isUploadingImage}
           className="w-full bg-orange-600 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isUploadingImage ? "Ladataan kuvia..." : editingEntry ? "Tallenna muutokset" : "Tallenna päivä"}
+          {isUploadingImage ? t("entryForm.uploadingImages") : editingEntry ? t("entryForm.saveChanges") : t("entryForm.saveEntry")}
         </button>
         {onCancelEdit && (
           <button type="button" onClick={handleCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
-            Peruuta
+            {t("common.cancel")}
           </button>
         )}
       </div>
