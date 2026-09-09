@@ -291,7 +291,9 @@ export const petsApi = {
   create: async (name: string, species: PetSpecies, memberEmails: string[]): Promise<Pet> => {
     const { pet } = await postJson<{ pet: ApiPet }>("/pets", { name, species, memberEmails })
     return toPet(pet)
-  }
+  },
+
+  remove: (petId: string) => apiRequest<{ ok: true }>(`/pets/${petId}`, { method: "DELETE" })
 }
 
 export const petMembershipsApi = {
