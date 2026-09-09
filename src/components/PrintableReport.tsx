@@ -1,6 +1,7 @@
 import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import { getLocale } from "../i18n/language"
 import { useTranslation } from "../i18n/useTranslation"
+import { useTimeFormat } from "../i18n/useTimeFormat"
 
 type PrintableReportProps = {
   entries: DiaryEntry[]
@@ -29,6 +30,7 @@ const formatMetric = (value: number, unit: string) => (Number(value) > 0 ? `${va
 
 const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSpecies }: PrintableReportProps) => {
   const { t, locale } = useTranslation()
+  const { timeFormat } = useTimeFormat()
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
   const totalWater = entries.reduce((sum, entry) => sum + Number(entry.water || 0), 0)
   const averageWater = entries.length > 0 ? (totalWater / entries.length).toFixed(1) : "0.0"
@@ -67,7 +69,8 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
             {dateFrom && dateTo ? `${formatDate(dateFrom)} - ${formatDate(dateTo)}` : t("printableReport.unrestricted")}
           </p>
           <p>
-            <span className="font-semibold">{t("printableReport.created")}</span> {new Date().toLocaleString(locale)}
+            <span className="font-semibold">{t("printableReport.created")}</span>{" "}
+            {new Date().toLocaleString(locale, { hour12: timeFormat === "12h" })}
           </p>
         </div>
       </header>

@@ -108,6 +108,7 @@ const fi = {
   },
   app: {
     petsButton: "LEMMIKIT",
+    settingsButton: "ASETUKSET",
     logout: "KIRJAUDU ULOS",
     filterHeading: "🔍 Suodata merkintöjä",
     allEntries: "Kaikki merkinnät",
@@ -126,6 +127,7 @@ const fi = {
     addEntry: "Tee merkintä",
     entryDialogTitle: "Mitä lemmikille kuuluu?",
     petManagerAriaLabel: "Lemmikkien hallinta",
+    settingsAriaLabel: "Asetukset",
     reportPopupTitle: "Eläinlääkäriraportti",
     sessionExpiredAlert: "Sessio vanhentui. Kirjaudu uudelleen.",
     selectPetBeforeSave: "Valitse lemmikki ennen merkinnän tallentamista.",
@@ -280,6 +282,20 @@ const fi = {
     nextImage: "Seuraava kuva",
     enlargedImageAlt: "Merkinnän kuva suurennettuna",
   },
+  settings: {
+    heading: "Omat asetukset",
+    subheading: "Asetukset",
+    intro: "Muokkaa nimimerkkiäsi sekä sovelluksen kieltä ja ajan esitystapaa.",
+    nicknameLabel: "Nimimerkki",
+    nicknamePlaceholder: "Esim. Liskon ystävä",
+    languageLabel: "Kieli",
+    timeFormatLabel: "Ajan esitystapa",
+    timeFormat24h: "24 h",
+    timeFormat12h: "12 h",
+    save: "Tallenna asetukset",
+    saveSuccess: "Asetukset tallennettu.",
+    saveFailed: "Asetusten tallennus epäonnistui.",
+  },
 }
 
 type TranslationTree = typeof fi
@@ -387,6 +403,7 @@ const en: TranslationTree = {
   },
   app: {
     petsButton: "PETS",
+    settingsButton: "SETTINGS",
     logout: "LOG OUT",
     filterHeading: "🔍 Filter entries",
     allEntries: "All entries",
@@ -405,6 +422,7 @@ const en: TranslationTree = {
     addEntry: "Add entry",
     entryDialogTitle: "How's your pet doing?",
     petManagerAriaLabel: "Pet management",
+    settingsAriaLabel: "Settings",
     reportPopupTitle: "Veterinary report",
     sessionExpiredAlert: "Session expired. Please log in again.",
     selectPetBeforeSave: "Select a pet before saving an entry.",
@@ -560,6 +578,20 @@ const en: TranslationTree = {
     previousImage: "Previous image",
     nextImage: "Next image",
     enlargedImageAlt: "Enlarged entry image",
+  },
+  settings: {
+    heading: "Your settings",
+    subheading: "Settings",
+    intro: "Update your nickname, and the app's language and time format.",
+    nicknameLabel: "Nickname",
+    nicknamePlaceholder: "E.g. Lizard lover",
+    languageLabel: "Language",
+    timeFormatLabel: "Time format",
+    timeFormat24h: "24-hour",
+    timeFormat12h: "12-hour",
+    save: "Save settings",
+    saveSuccess: "Settings saved.",
+    saveFailed: "Failed to save settings.",
   },
 }
 

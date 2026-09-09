@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import EntryList from "./EntryList"
 import type { DiaryEntry } from "../types"
+import { setTimeFormat } from "../i18n/timeFormat"
 
 const baseEntry: DiaryEntry = {
   id: "entry-1",
@@ -66,5 +67,44 @@ describe("EntryList species-specific care badges", () => {
     )
 
     expect(screen.queryByText(/hiekkalaatikko/i)).not.toBeInTheDocument()
+  })
+})
+
+describe("EntryList time format", () => {
+  afterEach(() => {
+    setTimeFormat("24h")
+  })
+
+  it("renders the entry time in 24h form by default", () => {
+    render(
+      <EntryList
+        entries={[{ ...baseEntry, created_at: "2026-01-01T15:30:00.000Z" }]}
+        editingId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onUpdate={noop}
+        petSpecies="cat"
+      />
+    )
+
+    expect(screen.getByText(/15[.:]30/)).toBeInTheDocument()
+  })
+
+  it("renders the entry time in 12h form when that preference is set", () => {
+    setTimeFormat("12h")
+
+    render(
+      <EntryList
+        entries={[{ ...baseEntry, created_at: "2026-01-01T15:30:00.000Z" }]}
+        editingId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onUpdate={noop}
+        petSpecies="cat"
+      />
+    )
+
+    expect(screen.getByText(/03[.:]30/)).toBeInTheDocument()
+    expect(screen.queryByText(/15[.:]30/)).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApiError, authApi, isApiConfigured } from '../apiClient'
+import { ApiError, ApiUser, authApi, isApiConfigured } from '../apiClient'
 import { useTranslation } from '../i18n/useTranslation'
 
 type Theme = "light" | "dark"
@@ -12,7 +12,7 @@ interface LoginProps {
   onToggleTheme: () => void
   resetToken?: string | null
   onPasswordResetComplete?: () => void
-  onAuthenticated: (user: { id: string; email: string }) => void
+  onAuthenticated: (user: ApiUser) => void
 }
 
 export default function Login({

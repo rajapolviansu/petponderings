@@ -8,8 +8,18 @@ import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
+import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
-import { authApi, describeApiError, entriesApi, petMembershipsApi, petsApi, setUnauthorizedHandler } from "./apiClient"
+import {
+  ApiUser,
+  authApi,
+  describeApiError,
+  entriesApi,
+  petMembershipsApi,
+  petsApi,
+  setUnauthorizedHandler,
+  UserSettingsPayload
+} from "./apiClient"
 import { connectRealtime, disconnectRealtime, joinPetRoom, onRealtimeChange } from "./realtimeClient"
 import { useOnlineStatus } from "./hooks/useOnlineStatus"
 import { useRealtimeChange } from "./hooks/useRealtimeChange"
@@ -17,6 +27,8 @@ import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./of
 import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
 import { flushOutbox } from "./offline/syncOutbox"
 import { useTranslation } from "./i18n/useTranslation"
+import { setLanguage } from "./i18n/language"
+import { setTimeFormat } from "./i18n/timeFormat"
 import "./styles.css"
 
 type Theme = "light" | "dark"
@@ -47,8 +59,14 @@ const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
   )
 }
 
-type AuthUser = { id: string; email: string }
+type AuthUser = ApiUser
 type Session = { user: AuthUser } | null
+
+/** Keeps the app's language/time-format stores in sync with the user's saved profile. */
+const applyUserPreferences = (user: AuthUser) => {
+  setLanguage(user.language)
+  setTimeFormat(user.timeFormat)
+}
 
 const getInitialResetToken = (): string | null => {
   if (typeof window === "undefined") return null
@@ -92,6 +110,7 @@ function App() {
   const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isPetManagerOpen, setIsPetManagerOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -114,7 +133,9 @@ function App() {
     authApi
       .getSession()
       .then(({ user }) => {
-        if (!cancelled) setSession(user ? { user } : null)
+        if (cancelled) return
+        if (user) applyUserPreferences(user)
+        setSession(user ? { user } : null)
       })
       .catch(() => {
         if (!cancelled) setSession(null)
@@ -155,6 +176,18 @@ function App() {
       await authApi.logout()
     } finally {
       setSession(null)
+    }
+  }
+
+  /** Returns null on success, or a message to show in the Settings modal on failure. */
+  const handleSaveSettings = async (settings: UserSettingsPayload): Promise<string | null> => {
+    try {
+      const { user } = await authApi.updateSettings(settings)
+      applyUserPreferences(user)
+      setSession({ user })
+      return null
+    } catch (err) {
+      return describeApiError(err, t("settings.saveFailed"))
     }
   }
 
@@ -693,7 +726,10 @@ function App() {
         onToggleTheme={toggleTheme}
         resetToken={resetToken}
         onPasswordResetComplete={clearResetToken}
-        onAuthenticated={(user) => setSession({ user })}
+        onAuthenticated={(user) => {
+          applyUserPreferences(user)
+          setSession({ user })
+        }}
       />
     )
   }
@@ -715,6 +751,15 @@ function App() {
                 aria-expanded={isPetManagerOpen}
               >
                 {t("app.petsButton")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSettingsOpen(true)}
+                className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+                aria-haspopup="dialog"
+                aria-expanded={isSettingsOpen}
+              >
+                {t("app.settingsButton")}
               </button>
               <button
                 type="button"
@@ -740,7 +785,7 @@ function App() {
             {activePet?.name || "Pet Ponderings"}
           </h1>
           <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-3 dark:text-stone-300">
-            {session.user.email}
+            {session.user.nickname || session.user.email}
           </p>
         </header>
 
@@ -965,6 +1010,32 @@ function App() {
               onSelectPet={selectPet}
               onCreatePet={createPetAndClose}
             />
+          </section>
+        </div>
+      )}
+      {isSettingsOpen && (
+        <div
+          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 p-3 pt-16 sm:p-6 sm:pt-20"
+          onClick={() => setIsSettingsOpen(false)}
+          role="presentation"
+        >
+          <section
+            className="w-full max-w-2xl"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("app.settingsAriaLabel")}
+          >
+            <div className="mb-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsSettingsOpen(false)}
+                className="rounded-full bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              >
+                {t("common.close")}
+              </button>
+            </div>
+            <Settings nickname={session.user.nickname} onSave={handleSaveSettings} />
           </section>
         </div>
       )}

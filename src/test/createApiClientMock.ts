@@ -4,6 +4,9 @@ export const mockSession = {
   user: {
     id: "user-1",
     email: "test@example.com",
+    nickname: null as string | null,
+    language: "fi" as const,
+    timeFormat: "24h" as const,
   },
   access_token: "test-token",
 }
@@ -39,6 +42,9 @@ export function createApiClientMockModule() {
       logout: vi.fn().mockResolvedValue({ ok: true }),
       requestPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
       confirmPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
+      updateSettings: vi.fn((settings: Partial<typeof mockSession.user>) =>
+        Promise.resolve({ user: { ...mockSession.user, ...settings } })
+      ),
     },
     petsApi: {
       list: vi.fn().mockResolvedValue([mockPet]),
