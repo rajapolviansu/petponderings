@@ -145,6 +145,8 @@ const fi = {
     loadPetsFailed: "Lemmikkien haku epäonnistui.",
     showingCachedData: "Ei yhteyttä palvelimeen — näytetään viimeksi tallennetut tiedot.",
     createPetFailed: "Lemmikin luonti epäonnistui.",
+    confirmDeletePet: "Poistetaanko {{name}} pysyvästi? Kaikki sen päiväkirjamerkinnät poistuvat myös.",
+    deletePetFailed: "Lemmikin poisto epäonnistui.",
   },
   entryForm: {
     imagesStillUploading: "Kuvat latautuvat vielä. Odota hetki ja yritä uudelleen.",
@@ -264,6 +266,7 @@ const fi = {
     helperText:
       "Kutsuttu omistaja saa sähköpostiin kirjautumislinkin. Kun hän kirjautuu samalla osoitteella, lemmikki ja yhteiset merkinnät tulevat näkyviin.",
     emptyState: "Luo ensimmäinen lemmikki, jotta päiväkirjamerkintöjä voi tallentaa.",
+    deletePetAria: "Poista {{name}}",
   },
   offlineBanner: {
     syncingOne: "Synkronoidaan... 1 muutos jäljellä",
@@ -443,6 +446,8 @@ const en: TranslationTree = {
     loadPetsFailed: "Failed to load pets.",
     showingCachedData: "No connection to the server — showing the last saved data.",
     createPetFailed: "Failed to create pet.",
+    confirmDeletePet: "Delete {{name}} permanently? All of its diary entries will be deleted too.",
+    deletePetFailed: "Failed to delete pet.",
   },
   entryForm: {
     imagesStillUploading: "Images are still uploading. Please wait and try again.",
@@ -562,6 +567,7 @@ const en: TranslationTree = {
     helperText:
       "The invited owner will receive a login link by email. Once they log in with the same address, the pet and its shared entries will appear.",
     emptyState: "Create your first pet so you can start saving diary entries.",
+    deletePetAria: "Delete {{name}}",
   },
   offlineBanner: {
     syncingOne: "Syncing... 1 change remaining",

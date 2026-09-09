@@ -103,6 +103,7 @@ function App() {
   const [showAll, setShowAll] = useState(false)
   const [isPetsLoading, setIsPetsLoading] = useState(false)
   const [isCreatingPet, setIsCreatingPet] = useState(false)
+  const [deletingPetId, setDeletingPetId] = useState<string | null>(null)
   const [petError, setPetError] = useState<string | null>(null)
   const [petNotice, setPetNotice] = useState<string | null>(null)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
@@ -455,6 +456,31 @@ function App() {
       return false
     } finally {
       setIsCreatingPet(false)
+    }
+  }
+
+  const deletePet = async (petId: string) => {
+    const userId = session?.user?.id
+    if (!userId) {
+      alert(t("app.sessionExpiredAlert"))
+      return
+    }
+
+    const pet = pets.find((candidate) => candidate.id === petId)
+    if (!window.confirm(t("app.confirmDeletePet", { name: pet?.name ?? "" }))) return
+
+    setDeletingPetId(petId)
+    setPetError(null)
+    setPetNotice(null)
+
+    try {
+      await petsApi.remove(petId)
+      await loadPets()
+    } catch (err: any) {
+      console.error("Lemmikin poisto epäonnistui:", err.message)
+      setPetError(describeApiError(err, t("app.deletePetFailed")))
+    } finally {
+      setDeletingPetId(null)
     }
   }
 
@@ -1072,10 +1098,12 @@ function App() {
               activePetId={activePetId}
               isLoading={isPetsLoading}
               isCreating={isCreatingPet}
+              deletingPetId={deletingPetId}
               error={petError}
               notice={petNotice}
               onSelectPet={selectPet}
               onCreatePet={createPetAndClose}
+              onDeletePet={deletePet}
             />
           </section>
         </div>

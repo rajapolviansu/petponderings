@@ -7,10 +7,12 @@ interface PetManagerProps {
   activePetId: string | null
   isLoading: boolean
   isCreating: boolean
+  deletingPetId: string | null
   error: string | null
   notice: string | null
   onSelectPet: (petId: string) => void
   onCreatePet: (name: string, species: PetSpecies, memberEmails: string[]) => Promise<boolean>
+  onDeletePet: (petId: string) => void
 }
 
 const parseEmails = (value: string) =>
@@ -24,10 +26,12 @@ const PetManager = ({
   activePetId,
   isLoading,
   isCreating,
+  deletingPetId,
   error,
   notice,
   onSelectPet,
-  onCreatePet
+  onCreatePet,
+  onDeletePet
 }: PetManagerProps) => {
   const { t } = useTranslation()
   const [name, setName] = useState("")
@@ -72,20 +76,41 @@ const PetManager = ({
         <div className="mb-5 flex flex-wrap gap-2">
           {pets.map((pet) => {
             const petSpecies = SPECIES_OPTIONS.find(s => s.value === pet.species) || SPECIES_OPTIONS[SPECIES_OPTIONS.length - 1];
+            const isDeleting = deletingPetId === pet.id
             return (
-              <button
+              <div
                 key={pet.id}
-                type="button"
-                onClick={() => onSelectPet(pet.id)}
-                className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${
+                className={`flex items-center gap-1 rounded-2xl pl-1 pr-1 transition ${
                   activePetId === pet.id
-                    ? "bg-stone-800 text-white shadow-md shadow-stone-200 dark:bg-orange-600 dark:shadow-orange-900/30"
-                    : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+                    ? "bg-stone-800 shadow-md shadow-stone-200 dark:bg-orange-600 dark:shadow-orange-900/30"
+                    : "bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700"
                 }`}
               >
-                <span>{petSpecies.icon}</span>
-                {pet.name}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectPet(pet.id)}
+                  className={`flex items-center gap-2 rounded-l-xl py-1.5 pl-3 pr-2 text-xs font-black uppercase tracking-wider ${
+                    activePetId === pet.id ? "text-white" : "text-stone-600 dark:text-stone-300"
+                  }`}
+                >
+                  <span>{petSpecies.icon}</span>
+                  {pet.name}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDeletePet(pet.id)}
+                  disabled={isDeleting}
+                  aria-label={t("petManager.deletePetAria", { name: pet.name })}
+                  title={t("petManager.deletePetAria", { name: pet.name })}
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    activePetId === pet.id
+                      ? "text-white/70 hover:bg-white/20 hover:text-white"
+                      : "text-stone-400 hover:bg-stone-300 hover:text-stone-700 dark:text-stone-400 dark:hover:bg-stone-600 dark:hover:text-stone-100"
+                  }`}
+                >
+                  {isDeleting ? "…" : "✕"}
+                </button>
+              </div>
             )
           })}
         </div>
