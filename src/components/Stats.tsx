@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { DiaryEntry, isKgWeighedSpecies } from "../types"
+import { DiaryEntry, gramsToDisplayWeight, getWeightUnit } from "../types"
 import { useTranslation } from "../i18n/useTranslation"
 
 const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: string }) => {
@@ -9,7 +9,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
   if (entries.length === 0) return null
 
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
-  const weightUnit = isKgWeighedSpecies(petSpecies) ? "kg" : "g"
+  const weightUnit = getWeightUnit(petSpecies)
   const now = new Date()
   const toTimestamp = (dateValue: string) => new Date(dateValue).getTime()
   const sixMonthsAgo = new Date(now)
@@ -128,7 +128,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
 
         <div className="mt-2 flex items-baseline gap-1">
           <span className="text-2xl font-black text-stone-800 dark:text-stone-100">
-            {lastWeightEntry?.weight || "—"}
+            {lastWeightEntry?.weight ? gramsToDisplayWeight(lastWeightEntry.weight, weightUnit) : "—"}
           </span>
           {lastWeightEntry?.weight && <span className="text-[10px] font-bold text-stone-400 dark:text-stone-300">{weightUnit}</span>}
         </div>
@@ -212,8 +212,8 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
             <span>{t("stats.weighIns", { count: weightEntries.length })}</span>
             {weightEntries.length > 0 && (
               <>
-                <span>{t("stats.min", { value: largeChart.minWeight, unit: weightUnit })}</span>
-                <span>{t("stats.max", { value: largeChart.maxWeight, unit: weightUnit })}</span>
+                <span>{t("stats.min", { value: gramsToDisplayWeight(largeChart.minWeight, weightUnit), unit: weightUnit })}</span>
+                <span>{t("stats.max", { value: gramsToDisplayWeight(largeChart.maxWeight, weightUnit), unit: weightUnit })}</span>
               </>
             )}
           </div>

@@ -1,4 +1,4 @@
-import { DiaryEntry, isKgWeighedSpecies, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
+import { DiaryEntry, gramsToDisplayWeight, getWeightUnit, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import { getLocale } from "../i18n/language"
 import { useTranslation } from "../i18n/useTranslation"
 import { useTimeFormat } from "../i18n/useTimeFormat"
@@ -32,7 +32,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
   const { t, locale } = useTranslation()
   const { timeFormat } = useTimeFormat()
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
-  const weightUnit = isKgWeighedSpecies(petSpecies) ? "kg" : "g"
+  const weightUnit = getWeightUnit(petSpecies)
   const totalWater = entries.reduce((sum, entry) => sum + Number(entry.water || 0), 0)
   const averageWater = entries.length > 0 ? (totalWater / entries.length).toFixed(1) : "0.0"
   const poopCount = entries.filter((entry) => entry.hasPooped).length
@@ -95,7 +95,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
             )}
             <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
               <p className="text-stone-500">{t("printableReport.latestWeight")}</p>
-              <p className="text-lg font-black text-stone-900">{latestWeightEntry ? `${latestWeightEntry.weight} ${weightUnit}` : "-"}</p>
+              <p className="text-lg font-black text-stone-900">{latestWeightEntry ? `${gramsToDisplayWeight(latestWeightEntry.weight, weightUnit)} ${weightUnit}` : "-"}</p>
             </div>
             <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
               <p className="text-stone-500">{t("printableReport.latestLength")}</p>
@@ -152,7 +152,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
                       <td className="px-3 py-2">{formatDate(entry.date)}</td>
                       <td className="px-3 py-2">{entry.food || "-"}</td>
                       {isReptile && <td className="px-3 py-2">{formatMetric(entry.water, "ml")}</td>}
-                      <td className="px-3 py-2">{formatMetric(entry.weight, weightUnit)}</td>
+                      <td className="px-3 py-2">{formatMetric(gramsToDisplayWeight(entry.weight, weightUnit), weightUnit)}</td>
                       <td className="px-3 py-2">{formatMetric(entry.length, "cm")}</td>
                       <td className="px-3 py-2">{tags || "-"}</td>
                       <td className="px-3 py-2">{entry.notes || "-"}</td>

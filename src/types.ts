@@ -15,6 +15,22 @@ export const SPECIES_OPTIONS: { value: PetSpecies; labelKey: string; icon: strin
 /** Species whose owners commonly weigh them in kilograms rather than grams. */
 export const isKgWeighedSpecies = (species?: string): boolean => species === "cat" || species === "dog";
 
+/**
+ * DiaryEntry.weight is always persisted in grams — kg-weighed species only
+ * change how it's presented, converting at the UI boundary, so stored values
+ * (and reports/charts built from them) stay in one canonical unit regardless
+ * of which species entered them or when.
+ */
+export type WeightUnit = "kg" | "g";
+
+export const getWeightUnit = (species?: string): WeightUnit => (isKgWeighedSpecies(species) ? "kg" : "g");
+
+export const gramsToDisplayWeight = (grams: number, unit: WeightUnit): number =>
+  unit === "kg" ? grams / 1000 : grams;
+
+export const displayWeightToGrams = (value: number, unit: WeightUnit): number =>
+  unit === "kg" ? Math.round(value * 1000) : value;
+
 export interface SpeciesCareCategory {
   key: string;
   labelKey: string;

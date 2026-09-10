@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { DiaryEntry, isKgWeighedSpecies, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
+import { DiaryEntry, displayWeightToGrams, gramsToDisplayWeight, getWeightUnit, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import { describeApiError, entriesApi, imagesApi } from "../apiClient"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
@@ -353,7 +353,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
   const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
-  const weightUnit = isKgWeighedSpecies(petSpecies) ? "kg" : "g"
+  const weightUnit = getWeightUnit(petSpecies)
   const foodPlaceholderKey =
     petSpecies === "cat" ? "entryForm.foodPlaceholderCat"
     : petSpecies === "dog" ? "entryForm.foodPlaceholderDog"
@@ -458,8 +458,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
             <input
               type="number"
               step="any"
-              value={formData.weight || ''}
-              onChange={(e) => setFormData({...formData, weight: Number(e.target.value)})}
+              value={formData.weight ? gramsToDisplayWeight(formData.weight, weightUnit) : ''}
+              onChange={(e) => setFormData({...formData, weight: displayWeightToGrams(Number(e.target.value), weightUnit)})}
               className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
             />
           </div>
