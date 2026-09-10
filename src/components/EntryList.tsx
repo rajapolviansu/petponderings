@@ -1,4 +1,4 @@
-import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
+import { DiaryEntry, isKgWeighedSpecies, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import EntryForm from "./EntryForm"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths } from "../utils/entryImages"
@@ -37,6 +37,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
         const imagePaths = getEntryImagePaths(entry)
         const isReptile = petSpecies === "lizard" || petSpecies === "snake"
         const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
+        const weightUnit = isKgWeighedSpecies(petSpecies) ? "kg" : "g"
 
         return (
         <div key={entry.id} className="group transition-all">
@@ -127,7 +128,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
               
               {(entry.weight > 0 || entry.length > 0) && (
                 <div className="mt-4 flex gap-4 border-t border-stone-50 pt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:border-stone-700 dark:text-stone-400">
-                  {entry.weight > 0 && <span>{t("entryList.weight", { value: entry.weight })}</span>}
+                  {entry.weight > 0 && <span>{t("entryList.weight", { value: entry.weight, unit: weightUnit })}</span>}
                   {entry.length > 0 && <span>{t("entryList.length", { value: entry.length })}</span>}
                 </div>
               )}

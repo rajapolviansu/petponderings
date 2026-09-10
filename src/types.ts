@@ -12,6 +12,9 @@ export const SPECIES_OPTIONS: { value: PetSpecies; labelKey: string; icon: strin
   { value: "other", labelKey: "species.other", icon: "🐾" }
 ];
 
+/** Species whose owners commonly weigh them in kilograms rather than grams. */
+export const isKgWeighedSpecies = (species?: string): boolean => species === "cat" || species === "dog";
+
 export interface SpeciesCareCategory {
   key: string;
   labelKey: string;
