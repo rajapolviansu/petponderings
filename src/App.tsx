@@ -904,11 +904,12 @@ function App() {
                     { id: 'vitamin', label: t("tags.vitamin"), icon: '💊', reptileOnly: true },
                     { id: 'calciumD3', label: t("tags.calciumD3"), icon: '☀️', reptileOnly: true },
                     { id: 'brumating', label: t("tags.brumating"), icon: '❄️', reptileOnly: true },
-                    { id: 'water', label: t("tags.water"), icon: '💧' },
+                    { id: 'water', label: t("tags.water"), icon: '💧', hiddenFor: ['dog', 'cat'] },
                     { id: 'medication', label: t("tags.medication"), icon: '💉' },
                     ...speciesCareFilterOptions
                   ]
                   .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard' || activePet?.species === 'snake')
+                  .filter(f => !('hiddenFor' in f) || !f.hiddenFor?.includes(activePet?.species as PetSpecies))
                   .map((f) => (
                     <button
                       key={f.id}
