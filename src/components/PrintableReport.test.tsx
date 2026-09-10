@@ -67,3 +67,33 @@ describe("PrintableReport species care category counts", () => {
     expect(screen.queryByText(/kynnet/i)).not.toBeInTheDocument()
   })
 })
+
+describe("PrintableReport weight unit and water tracking by species", () => {
+  it("shows a cat's weight converted to kg and hides the water stat and column", () => {
+    const entries: DiaryEntry[] = [
+      { ...baseEntry, id: "e1", date: "2026-01-01", food: "Kalaa", weight: 4500, care_flags: {} }
+    ]
+
+    render(
+      <PrintableReport entries={entries} dateFrom="2026-01-01" dateTo="2026-01-01" petName="Miuku" petSpecies="cat" />
+    )
+
+    expect(screen.getAllByText(/4\.5 kg/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/vettä keskim\./i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^vesi$/i)).not.toBeInTheDocument()
+  })
+
+  it("shows a lizard's weight in grams and keeps the water stat and column", () => {
+    const entries: DiaryEntry[] = [
+      { ...baseEntry, id: "e1", date: "2026-01-01", food: "Sirkkoja", weight: 45, water: 10, care_flags: {} }
+    ]
+
+    render(
+      <PrintableReport entries={entries} dateFrom="2026-01-01" dateTo="2026-01-01" petName="Iisko" petSpecies="lizard" />
+    )
+
+    expect(screen.getAllByText(/45 g/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/vettä keskim\./i)).toBeInTheDocument()
+    expect(screen.getByText(/^vesi$/i)).toBeInTheDocument()
+  })
+})

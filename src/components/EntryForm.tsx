@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { DiaryEntry, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
+import { DiaryEntry, displayWeightToGrams, gramsToDisplayWeight, getWeightUnit, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import { describeApiError, entriesApi, imagesApi } from "../apiClient"
 import EntryImages from "./EntryImages"
 import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
@@ -353,6 +353,11 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
   const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
+  const weightUnit = getWeightUnit(petSpecies)
+  const foodPlaceholderKey =
+    petSpecies === "cat" ? "entryForm.foodPlaceholderCat"
+    : petSpecies === "dog" ? "entryForm.foodPlaceholderDog"
+    : "entryForm.foodPlaceholder"
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -412,46 +417,49 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         <div className="space-y-1">
           <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
           <input
-            placeholder={t("entryForm.foodPlaceholder")}
+            placeholder={t(foodPlaceholderKey)}
             value={formData.food}
             onChange={(e) => setFormData({...formData, food: e.target.value})}
             className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
-        <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.waterLabel")}</label>
-          <input
-            type="number"
-            min={0}
-            placeholder={t("entryForm.waterPlaceholder")}
-            value={formData.water ?? ''}
-            onChange={(e) => {
-              const rawValue = e.target.value
-              if (rawValue === "") {
-                setFormData({ ...formData, water: undefined })
-                return
-              }
+        {isReptile && (
+          <div className="space-y-1">
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.waterLabel")}</label>
+            <input
+              type="number"
+              min={0}
+              placeholder={t("entryForm.waterPlaceholder")}
+              value={formData.water ?? ''}
+              onChange={(e) => {
+                const rawValue = e.target.value
+                if (rawValue === "") {
+                  setFormData({ ...formData, water: undefined })
+                  return
+                }
 
-              const parsed = Number(rawValue)
-              if (Number.isNaN(parsed)) {
-                setFormData({ ...formData, water: undefined })
-                return
-              }
+                const parsed = Number(rawValue)
+                if (Number.isNaN(parsed)) {
+                  setFormData({ ...formData, water: undefined })
+                  return
+                }
 
-              setFormData({ ...formData, water: Math.max(0, parsed) })
-            }}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
-          />
-        </div>
+                setFormData({ ...formData, water: Math.max(0, parsed) })
+              }}
+              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel")}</label>
-            <input 
-              type="number" 
-              value={formData.weight || ''}
-              onChange={(e) => setFormData({...formData, weight: Number(e.target.value)})}
+            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel", { unit: weightUnit })}</label>
+            <input
+              type="number"
+              step="any"
+              value={formData.weight ? gramsToDisplayWeight(formData.weight, weightUnit) : ''}
+              onChange={(e) => setFormData({...formData, weight: displayWeightToGrams(Number(e.target.value), weightUnit)})}
               className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
             />
           </div>

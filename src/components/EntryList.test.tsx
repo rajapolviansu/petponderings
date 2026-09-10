@@ -70,6 +70,38 @@ describe("EntryList species-specific care badges", () => {
   })
 })
 
+describe("EntryList weight unit by species", () => {
+  it("shows a cat's stored gram weight converted to kg", () => {
+    render(
+      <EntryList
+        entries={[{ ...baseEntry, weight: 4500 }]}
+        editingId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onUpdate={noop}
+        petSpecies="cat"
+      />
+    )
+
+    expect(screen.getByText(/paino: 4\.5 kg/i)).toBeInTheDocument()
+  })
+
+  it("shows a lizard's weight in grams, unconverted", () => {
+    render(
+      <EntryList
+        entries={[{ ...baseEntry, weight: 45 }]}
+        editingId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onUpdate={noop}
+        petSpecies="lizard"
+      />
+    )
+
+    expect(screen.getByText(/paino: 45 g/i)).toBeInTheDocument()
+  })
+})
+
 describe("EntryList time format", () => {
   afterEach(() => {
     setTimeFormat("24h")

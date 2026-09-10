@@ -70,3 +70,77 @@ describe("EntryForm species-specific care flags", () => {
     )
   })
 })
+
+describe("EntryForm species-aware food placeholder, weight unit, and water field", () => {
+  it("shows a cat-appropriate food placeholder instead of the reptile default", () => {
+    render(<EntryForm onAdd={vi.fn()} petSpecies="cat" />)
+
+    expect(screen.getByPlaceholderText(/kuivaruokaa/i)).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(/sirkkoja/i)).not.toBeInTheDocument()
+  })
+
+  it("shows a dog-appropriate food placeholder instead of the reptile default", () => {
+    render(<EntryForm onAdd={vi.fn()} petSpecies="dog" />)
+
+    expect(screen.getByPlaceholderText(/koiranruokaa/i)).toBeInTheDocument()
+  })
+
+  it("keeps the reptile food placeholder for a lizard", () => {
+    render(<EntryForm onAdd={vi.fn()} petSpecies="lizard" />)
+
+    expect(screen.getByPlaceholderText(/sirkkoja/i)).toBeInTheDocument()
+  })
+
+  it("hides the separate water field for a cat", () => {
+    render(<EntryForm onAdd={vi.fn()} petSpecies="cat" />)
+
+    expect(screen.queryByText(/vesi \(ml\)/i)).not.toBeInTheDocument()
+  })
+
+  it("keeps the water field for a reptile", () => {
+    render(<EntryForm onAdd={vi.fn()} petSpecies="lizard" />)
+
+    expect(screen.getByText(/vesi \(ml\)/i)).toBeInTheDocument()
+  })
+
+  it("labels the weight field in kg for a cat and submits it converted to grams", async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    render(<EntryForm onAdd={onAdd} petSpecies="cat" />)
+
+    const weightLabel = screen.getByText(/paino \(kg\)/i)
+    const weightInput = weightLabel.nextElementSibling as HTMLInputElement
+    await user.clear(weightInput)
+    await user.type(weightInput, "4.5")
+    await user.click(screen.getByRole("button", { name: /tallenna päivä/i }))
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    const submittedEntry = onAdd.mock.calls[0][0] as DiaryEntry
+    expect(submittedEntry.weight).toBe(4500)
+  })
+
+  it("labels the weight field in g for a lizard and submits it unconverted", async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    render(<EntryForm onAdd={onAdd} petSpecies="lizard" />)
+
+    const weightLabel = screen.getByText(/paino \(g\)/i)
+    const weightInput = weightLabel.nextElementSibling as HTMLInputElement
+    await user.clear(weightInput)
+    await user.type(weightInput, "45")
+    await user.click(screen.getByRole("button", { name: /tallenna päivä/i }))
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    const submittedEntry = onAdd.mock.calls[0][0] as DiaryEntry
+    expect(submittedEntry.weight).toBe(45)
+  })
+
+  it("displays a cat's stored gram weight converted back to kg when editing", () => {
+    const editingEntry: DiaryEntry = { ...baseEditingEntry, weight: 4500 }
+    render(<EntryForm editingEntry={editingEntry} onUpdate={vi.fn()} petSpecies="cat" />)
+
+    const weightLabel = screen.getByText(/paino \(kg\)/i)
+    const weightInput = weightLabel.nextElementSibling as HTMLInputElement
+    expect(weightInput.value).toBe("4.5")
+  })
+})
