@@ -315,14 +315,14 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     <button
       type="button"
       onClick={() => setFormData({ ...formData, [field]: !formData[field] })}
-      className={`flex flex-col items-center justify-center p-3 rounded-[2rem] border-2 transition-all duration-300 min-h-[90px] ${
+      className={`flex flex-col items-center justify-center p-2 rounded-[1.5rem] border-2 transition-all duration-300 min-h-[64px] ${
         formData[field]
         ? `${color} border-transparent shadow-lg scale-105`
         : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
-      <Glyph icon={icon} className="h-6 w-6 mb-1" />
-      <span className="text-[9px] font-black uppercase tracking-tighter text-center leading-none">
+      <Glyph icon={icon} className="h-4 w-4 mb-1" />
+      <span className="text-[8px] font-black uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
     </button>
@@ -339,14 +339,14 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     <button
       type="button"
       onClick={() => toggleCareFlag(flagKey)}
-      className={`flex flex-col items-center justify-center p-3 rounded-[2rem] border-2 transition-all duration-300 min-h-[90px] ${
+      className={`flex flex-col items-center justify-center p-2 rounded-[1.5rem] border-2 transition-all duration-300 min-h-[64px] ${
         formData.care_flags?.[flagKey]
         ? `${color} border-transparent shadow-lg scale-105`
         : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
-      <Glyph icon={icon} className="h-6 w-6 mb-1" />
-      <span className="text-[9px] font-black uppercase tracking-tighter text-center leading-none">
+      <Glyph icon={icon} className="h-4 w-4 mb-1" />
+      <span className="text-[8px] font-black uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
     </button>
@@ -362,7 +362,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
         <ToggleBox label={t("tags.poop")} icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
         {isReptile && <ToggleBox label={t("tags.shed")} icon="🦎" field="isShedding" color="bg-blue-500 text-white" />}
         {isReptile && <ToggleBox label={t("tags.calcium")} icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />}
