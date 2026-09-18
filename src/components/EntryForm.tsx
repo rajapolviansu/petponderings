@@ -6,6 +6,7 @@ import { getEntryImagePaths, MAX_ENTRY_IMAGES } from "../utils/entryImages"
 import { removeStorageImagePaths } from "../utils/resolveStorageImageUrl"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
 import { useTranslation } from "../i18n/useTranslation"
+import { Glyph } from "./icons"
 
 /**
  * `false` means the caller determined the save did not actually persist
@@ -320,7 +321,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
-      <span className="text-2xl mb-1">{icon}</span>
+      <Glyph icon={icon} className="h-6 w-6 mb-1" />
       <span className="text-[9px] font-black uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
@@ -344,7 +345,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
-      <span className="text-2xl mb-1">{icon}</span>
+      <Glyph icon={icon} className="h-6 w-6 mb-1" />
       <span className="text-[9px] font-black uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
