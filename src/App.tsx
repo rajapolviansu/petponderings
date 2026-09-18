@@ -701,6 +701,21 @@ function App() {
   const speciesCareFilterOptions = (SPECIES_CARE_CATEGORIES[activePet?.species as PetSpecies] ?? []).map(
     (category) => ({ id: `care:${category.key}` as const, label: t(category.labelKey), icon: category.icon })
   )
+  const filterOptions = [
+    { id: 'all', label: t("tags.all"), icon: '✨' },
+    { id: 'poop', label: t("tags.poop"), icon: '💩' },
+    { id: 'shed', label: t("tags.shed"), icon: '🦎', reptileOnly: true },
+    { id: 'calcium', label: t("tags.calcium"), icon: '🦴', reptileOnly: true },
+    { id: 'vitamin', label: t("tags.vitamin"), icon: '💊', reptileOnly: true },
+    { id: 'calciumD3', label: t("tags.calciumD3"), icon: '☀️', reptileOnly: true },
+    { id: 'brumating', label: t("tags.brumating"), icon: '❄️', reptileOnly: true },
+    { id: 'water', label: t("tags.water"), icon: '💧', hiddenFor: ['dog', 'cat'] },
+    { id: 'medication', label: t("tags.medication"), icon: '💉' },
+    ...speciesCareFilterOptions
+  ]
+    .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard' || activePet?.species === 'snake')
+    .filter(f => !('hiddenFor' in f) || !f.hiddenFor?.includes(activePet?.species as PetSpecies))
+  const activeFilterLabel = filterOptions.find((f) => f.id === filter)?.label ?? ''
 
   const resetReportPreviewState = () => {
     setReportPreviewWindow(null)
@@ -938,29 +953,20 @@ function App() {
 
             {/* FILTTERIT */}
             <section className="no-print space-y-2">
-              <h3 className="flex items-center gap-1.5 px-2 text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
-                {t("app.filterHeading")}
-              </h3>
+              <div className="px-2 space-y-0.5">
+                <h3 className="flex items-center gap-1.5 text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
+                  {t("app.filterHeading")}
+                </h3>
+                <p className="text-xs text-stone-400 dark:text-stone-500">{t("app.filterDescription")}</p>
+              </div>
               <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {[
-                    { id: 'all', label: t("tags.all"), icon: '✨' },
-                    { id: 'poop', label: t("tags.poop"), icon: '💩' },
-                    { id: 'shed', label: t("tags.shed"), icon: '🦎', reptileOnly: true },
-                    { id: 'calcium', label: t("tags.calcium"), icon: '🦴', reptileOnly: true },
-                    { id: 'vitamin', label: t("tags.vitamin"), icon: '💊', reptileOnly: true },
-                    { id: 'calciumD3', label: t("tags.calciumD3"), icon: '☀️', reptileOnly: true },
-                    { id: 'brumating', label: t("tags.brumating"), icon: '❄️', reptileOnly: true },
-                    { id: 'water', label: t("tags.water"), icon: '💧', hiddenFor: ['dog', 'cat'] },
-                    { id: 'medication', label: t("tags.medication"), icon: '💉' },
-                    ...speciesCareFilterOptions
-                  ]
-                  .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard' || activePet?.species === 'snake')
-                  .filter(f => !('hiddenFor' in f) || !f.hiddenFor?.includes(activePet?.species as PetSpecies))
-                  .map((f) => (
+                  {filterOptions.map((f) => (
                     <button
                       key={f.id}
                       onClick={() => setFilter(f.id as any)}
+                      title={f.label}
+                      aria-pressed={filter === f.id}
                       className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
                         filter === f.id
                           ? 'bg-stone-800 text-white shadow-md shadow-stone-200 dark:bg-orange-600 dark:shadow-orange-900/30'
@@ -973,6 +979,17 @@ function App() {
                   ))}
                 </div>
               </div>
+              {filter !== 'all' && (
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-orange-50 px-4 py-2 text-xs font-bold text-orange-700 dark:bg-orange-900/20 dark:text-orange-300">
+                  <span>{t("app.filterActive", { label: activeFilterLabel })}</span>
+                  <button
+                    onClick={() => setFilter('all')}
+                    className="rounded-full bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-700 transition-all hover:bg-white dark:bg-stone-900/40 dark:text-orange-300 dark:hover:bg-stone-900/70"
+                  >
+                    {t("app.filterClear")}
+                  </button>
+                </div>
+              )}
             </section>
 
             {/* MERKINNÄT LISTA */}
