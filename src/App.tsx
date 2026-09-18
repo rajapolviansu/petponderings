@@ -9,6 +9,7 @@ import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
 import { PawIcon } from "./components/PawIcon"
+import { Glyph } from "./components/icons"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
 import ConfirmDialog from "./components/ConfirmDialog"
@@ -966,7 +967,7 @@ function App() {
                           : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
                       }`}
                     >
-                      <span>{f.icon}</span>
+                      <Glyph icon={f.icon} className="h-4 w-4 shrink-0" />
                       <span className="leading-tight text-center">{f.label}</span>
                     </button>
                   ))}
