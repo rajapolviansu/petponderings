@@ -144,3 +144,26 @@ describe("EntryForm species-aware food placeholder, weight unit, and water field
     expect(weightInput.value).toBe("4.5")
   })
 })
+
+describe("EntryForm recent food chips", () => {
+  it("does not render any chips when no recent foods are given", () => {
+    render(<EntryForm onAdd={vi.fn()} petSpecies="cat" />)
+
+    expect(screen.queryByRole("button", { name: "Kuivaruoka" })).not.toBeInTheDocument()
+  })
+
+  it("fills the food field and submits it when a recent food chip is clicked", async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    render(<EntryForm onAdd={onAdd} petSpecies="cat" recentFoods={["Kuivaruoka", "Märkäruoka"]} />)
+
+    await user.click(screen.getByRole("button", { name: "Kuivaruoka" }))
+    expect(screen.getByPlaceholderText(/kuivaruokaa/i)).toHaveValue("Kuivaruoka")
+
+    await user.click(screen.getByRole("button", { name: /tallenna päivä/i }))
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    const submittedEntry = onAdd.mock.calls[0][0] as DiaryEntry
+    expect(submittedEntry.food).toBe("Kuivaruoka")
+  })
+})

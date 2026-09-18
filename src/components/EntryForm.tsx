@@ -22,11 +22,12 @@ interface Props {
   onCancelEdit?: () => void
   petId?: string
   petSpecies?: string
+  recentFoods?: string[]
 }
 
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating" | "medicationGiven"
 
-const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies }: Props) => {
+const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies, recentFoods }: Props) => {
   const { t } = useTranslation()
   const isOnline = useOnlineStatus()
   const [uploadingCount, setUploadingCount] = useState(0)
@@ -417,6 +418,24 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
         <div className="space-y-1">
           <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
+          {recentFoods && recentFoods.length > 0 && (
+            <div className="flex flex-wrap gap-2 px-1 pb-1" aria-label={t("entryForm.recentFoodsLabel")}>
+              {recentFoods.map((foodOption) => (
+                <button
+                  key={foodOption}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, food: foodOption })}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    formData.food === foodOption
+                    ? "bg-orange-500 text-white"
+                    : "bg-stone-100 text-stone-500 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+                  }`}
+                >
+                  {foodOption}
+                </button>
+              ))}
+            </div>
+          )}
           <input
             placeholder={t(foodPlaceholderKey)}
             value={formData.food}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies, SPECIES_CARE_CATEGORIES } from "./types"
 import EntryForm from "./components/EntryForm"
@@ -727,6 +727,18 @@ function App() {
     })
     .sort((a, b) => a.date.localeCompare(b.date))
   const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
+  const recentFoods = useMemo(() => {
+    const seen = new Set<string>()
+    const unique: string[] = []
+    for (const entry of entries) {
+      const food = entry.food?.trim()
+      if (!food || seen.has(food)) continue
+      seen.add(food)
+      unique.push(food)
+      if (unique.length >= 5) break
+    }
+    return unique
+  }, [entries])
   const speciesCareFilterOptions = (SPECIES_CARE_CATEGORIES[activePet?.species as PetSpecies] ?? []).map(
     (category) => ({ id: `care:${category.key}` as const, label: t(category.labelKey), icon: category.icon })
   )
@@ -1046,6 +1058,7 @@ function App() {
                   onUpdate={updateEntry}
                   petId={activePetId || undefined}
                   petSpecies={activePet?.species}
+                  recentFoods={recentFoods}
                 />
               </div>
             </section>
@@ -1249,7 +1262,7 @@ function App() {
                 {t("common.close")}
               </button>
             </div>
-            <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} />
+            <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} recentFoods={recentFoods} />
           </section>
         </div>
       )}
