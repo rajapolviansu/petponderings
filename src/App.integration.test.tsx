@@ -484,6 +484,99 @@ describe("App species care flag filter", () => {
   })
 })
 
+describe("App delete confirmation dialog", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  afterEach(() => {
+    if (defaultPetsList) vi.mocked(petsApi.list).mockImplementation(defaultPetsList)
+    if (defaultEntriesList) vi.mocked(entriesApi.list).mockImplementation(defaultEntriesList)
+  })
+
+  async function openPetManager(user: ReturnType<typeof userEvent.setup>) {
+    await openHeaderMenu(user)
+    await user.click(screen.getByRole("menuitem", { name: /lemmikit/i }))
+  }
+
+  it("does not delete the pet when the confirmation dialog is cancelled", async () => {
+    const { user } = await renderAuthenticatedApp()
+    await openPetManager(user)
+
+    await user.click(screen.getByRole("button", { name: `Poista ${mockPet.name}` }))
+    const dialog = await screen.findByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: /^peruuta$/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    })
+    expect(petsApi.remove).not.toHaveBeenCalled()
+    expect(within(screen.getByRole("dialog")).getByText(mockPet.name)).toBeInTheDocument()
+  })
+
+  it("deletes the pet exactly once when the confirmation dialog is confirmed", async () => {
+    const { user } = await renderAuthenticatedApp()
+    await openPetManager(user)
+
+    await user.click(screen.getByRole("button", { name: `Poista ${mockPet.name}` }))
+    const dialog = await screen.findByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: /^poista$/i }))
+
+    await waitFor(() => {
+      expect(petsApi.remove).toHaveBeenCalledTimes(1)
+    })
+    expect(petsApi.remove).toHaveBeenCalledWith(mockPet.id)
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  })
+
+  it("shows an error and leaves the dialog closed if deleting the pet fails", async () => {
+    vi.mocked(petsApi.remove).mockRejectedValueOnce(new Error("Poisto epäonnistui palvelimella"))
+    const { user } = await renderAuthenticatedApp()
+    await openPetManager(user)
+
+    await user.click(screen.getByRole("button", { name: `Poista ${mockPet.name}` }))
+    const dialog = await screen.findByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: /^poista$/i }))
+
+    expect(await screen.findByText("Poisto epäonnistui palvelimella")).toBeInTheDocument()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  })
+
+  it("does not delete the entry when the confirmation dialog is cancelled", async () => {
+    vi.mocked(entriesApi.list).mockResolvedValue([baseEntry])
+    const { user } = await renderAuthenticatedApp()
+
+    await screen.findByText(baseEntry.food)
+    await user.click(screen.getByRole("button", { name: "×" }))
+    const dialog = await screen.findByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: /^peruuta$/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    })
+    expect(entriesApi.remove).not.toHaveBeenCalled()
+    expect(screen.getByText(baseEntry.food)).toBeInTheDocument()
+  })
+
+  it("deletes the entry exactly once when the confirmation dialog is confirmed", async () => {
+    vi.mocked(entriesApi.list).mockResolvedValue([baseEntry])
+    const { user } = await renderAuthenticatedApp()
+
+    await screen.findByText(baseEntry.food)
+    await user.click(screen.getByRole("button", { name: "×" }))
+    const dialog = await screen.findByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: /^poista$/i }))
+
+    await waitFor(() => {
+      expect(entriesApi.remove).toHaveBeenCalledTimes(1)
+    })
+    expect(entriesApi.remove).toHaveBeenCalledWith(mockPet.id, baseEntry.id)
+    await waitFor(() => {
+      expect(screen.queryByText(baseEntry.food)).not.toBeInTheDocument()
+    })
+  })
+})
+
 describe("App mobile view persistence", () => {
   afterEach(() => {
     window.history.replaceState({}, "", "/")
