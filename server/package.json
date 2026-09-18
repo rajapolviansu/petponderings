@@ -10,7 +10,6 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate-cli.ts",
     "db:migrate:prod": "node dist/db/migrate-cli.js",
-    "migrate:supabase-storage": "tsx scripts/migrateSupabaseStorageImages.ts",
     "test": "vitest run"
   },
   "dependencies": {

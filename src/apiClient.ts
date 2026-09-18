@@ -156,9 +156,8 @@ export const authApi = {
  * Data APIs
  *
  * The server uses camelCase fields (Drizzle models), while the app's domain
- * types (types.ts) inherit Supabase's column names and are partly snake_case.
- * The mapping happens here so the migration does not push field renames all
- * the way out into the components.
+ * types (types.ts) are partly snake_case for historical reasons. The mapping
+ * happens here so field renames do not push all the way out into components.
  * ------------------------------------------------------------------------ */
 
 interface ApiPet {
@@ -204,11 +203,10 @@ export interface ApiFoodGuide {
 }
 
 /**
- * Drizzle serializes numeric columns as strings where Supabase returned them
- * as numbers. Convert back so reports and filters keep computing as before.
- * null is preserved as null: DiaryEntry types these as required numbers, but
- * pre-migration rows may have no value — Supabase returned null for those, so
- * the same value is kept deliberately.
+ * Drizzle serializes numeric columns as strings. Convert back so reports and
+ * filters keep computing as numbers. null is preserved as null: DiaryEntry
+ * types these as required numbers, but older rows may have no value, so the
+ * same value is kept deliberately.
  */
 const toNumber = (value: string | number | null): number =>
   (value === null ? null : Number(value)) as number
@@ -329,7 +327,7 @@ export const entriesApi = {
 }
 
 export const imagesApi = {
-  /** Replaces the Supabase Storage upload; the entry row must already exist. */
+  /** Uploads an image for an entry; the entry row must already exist. */
   upload: async (petId: string, entryId: string, file: File): Promise<{ path: string; url: string }> => {
     const formData = new FormData()
     formData.append("file", file)

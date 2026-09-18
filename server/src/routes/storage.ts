@@ -3,10 +3,8 @@ import { CONTENT_TYPE_BY_EXTENSION, readImageFile } from "../lib/imageStorage.js
 import { verifySignedImageRequest } from "../lib/imageSigning.js"
 
 /**
- * Public signed-URL file server replacing Supabase Storage's
- * createSignedUrl/getPublicUrl. No session/pet-membership check here by
- * design - possession of a valid, unexpired signature is the access grant,
- * matching the semantics of a Supabase signed storage URL.
+ * Public signed-URL file server. No session/pet-membership check here by
+ * design - possession of a valid, unexpired signature is the access grant.
  */
 export const registerStorageRoutes = async (app: FastifyInstance) => {
   app.get("/storage/image", async (request, reply) => {

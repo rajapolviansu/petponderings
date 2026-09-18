@@ -3,7 +3,6 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { env } from "../env.js"
 
-// Mirrors the Supabase Storage default upload limit this replaces.
 export const MAX_IMAGE_UPLOAD_BYTES = 50 * 1024 * 1024
 export const MAX_ENTRY_IMAGES = 3
 

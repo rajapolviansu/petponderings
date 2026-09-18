@@ -1,11 +1,10 @@
-# pet-ponderings backend (phases 1-4)
+# pet-ponderings backend
 
-Fastify + TypeScript + Drizzle ORM backend that replaces Supabase.
-See `docs/SUPABASE_MIGRATION_PLAN.md`. The frontend talks to this backend
-already: REST through `src/apiClient.ts` and realtime through
-`src/realtimeClient.ts` (phase 5; only offline sync, 5.5, is still open).
-`@supabase/supabase-js` is gone from the frontend. The endpoints can of course
-still be exercised directly with HTTP calls when developing or debugging.
+Fastify + TypeScript + Drizzle ORM backend. The frontend talks to this
+backend: REST through `src/apiClient.ts` and realtime through
+`src/realtimeClient.ts` (only offline sync is still open). The endpoints can
+of course still be exercised directly with HTTP calls when developing or
+debugging.
 
 ## Development
 
@@ -31,26 +30,24 @@ npm run dev             # starts the server at http://localhost:3001
 
 The login is stored as a JWT in an httpOnly cookie (`pp_session`).
 
-### Pets, memberships, entries and the food guide (phase 2)
+### Pets, memberships, entries and the food guide
 
 Every route below requires a login. Pet-specific routes additionally check the
 caller's membership/role on each request (`src/plugins/petAuth.ts`,
-`src/lib/petAccess.ts`) — this replaces Supabase's RLS policies at the
-application level. The roles are `owner`, `editor` and `viewer`; `owner`/`editor`
-may edit, all members may read, and only an `owner` manages memberships.
+`src/lib/petAccess.ts`) at the application level. The roles are `owner`,
+`editor` and `viewer`; `owner`/`editor` may edit, all members may read, and
+only an `owner` manages memberships.
 
 - `GET /pets` — the caller's accepted pets
 - `POST /pets` — `{ name, species, memberEmails? }`, creates the pet, makes the
   caller an accepted owner and adds the `memberEmails` addresses as pending
-  invitations (with the `owner` role) — equivalent to the current
-  `create_pet_with_memberships` RPC
+  invitations (with the `owner` role)
 - `GET /pets/:petId` — 404 if the caller is not a member
 - `PATCH /pets/:petId` — `{ name?, species? }`, `owner` only
 - `DELETE /pets/:petId` — `owner` only
 - `POST /pet-memberships/claim` — attaches pending email invitations to the
-  caller's account when the caller's own email matches — equivalent to the
-  `claim_pet_memberships_for_current_user` RPC; the frontend calls this when
-  loading pets (`src/App.tsx`)
+  caller's account when the caller's own email matches; the frontend calls
+  this when loading pets (`src/App.tsx`)
 - `GET /pets/:petId/members` — the member list
 - `POST /pets/:petId/members` — `{ email, role? }` (defaults to `viewer`),
   `owner` only; 409 if that email is already a member
@@ -66,16 +63,16 @@ may edit, all members may read, and only an `owner` manages memberships.
 - `PUT /pets/:petId/food-guide` — `{ content, foodLists }` (upsert), requires the
   `owner`/`editor` role
 
-### Entry images (phase 3)
+### Entry images
 
-Replaces Supabase Storage. Images are written to disk under the `STORAGE_DIR`
-directory (default `uploads/`, a Docker volume in production) at the paths
+Images are written to disk under the `STORAGE_DIR` directory (default
+`uploads/`, a Docker volume in production) at the paths
 `<petId>/<entryId>/<uuid>.<extension>`. The allowed types are `image/jpeg`,
-`image/png`, `image/webp` and `image/gif`, the size limit is 50MiB (the same
-limit as the current Supabase default) and there is a maximum of 3 images per
-entry. The type is determined from the uploaded file's actual bytes (magic
-bytes, `src/lib/imageStorage.ts#sniffImageMimeType`), not from the
-client-declared Content-Type, which can always be forged.
+`image/png`, `image/webp` and `image/gif`, the size limit is 50MiB and there
+is a maximum of 3 images per entry. The type is determined from the uploaded
+file's actual bytes (magic bytes,
+`src/lib/imageStorage.ts#sniffImageMimeType`), not from the client-declared
+Content-Type, which can always be forged.
 
 - `POST /pets/:petId/entries/:entryId/images` — `multipart/form-data`,
   field `file`; requires the `owner`/`editor` role. Returns
@@ -83,7 +80,7 @@ client-declared Content-Type, which can always be forged.
 - `GET /pets/:petId/entries/:entryId/images/signed-url?path=...` — returns a
   fresh `{ url }` for an existing path belonging to that entry (valid for one
   hour, see `src/lib/imageSigning.ts`); this is what the frontend's
-  `resolveStorageImageUrl.ts` calls, in place of Supabase's `createSignedUrl`
+  `resolveStorageImageUrl.ts` calls
 - `DELETE /pets/:petId/entries/:entryId/images` — `{ path }`, requires the
   `owner`/`editor` role; deletes the file from disk and the path from the
   `imagePaths` list
@@ -99,13 +96,12 @@ development and tests, `EXPOSE_PASSWORD_RESET_TOKEN=true` skips the email and
 makes the `/auth/reset-password` response echo the token back to the caller
 instead. Keep this turned off in production.
 
-### Realtime (phase 4)
+### Realtime
 
-Replaces Supabase's `postgres_changes` channels. `GET /realtime` is a WebSocket
-endpoint (it requires a login with the same `pp_session` cookie as the other
-routes — an unauthenticated connection is rejected with a 401 already at the
-handshake stage). Once the connection is open, the client joins and leaves
-per-pet rooms with these messages:
+`GET /realtime` is a WebSocket endpoint (it requires a login with the same
+`pp_session` cookie as the other routes — an unauthenticated connection is
+rejected with a 401 already at the handshake stage). Once the connection is
+open, the client joins and leaves per-pet rooms with these messages:
 
 ```json
 { "type": "join", "petId": "<uuid>" }
@@ -122,8 +118,8 @@ fetches fresh data with an ordinary REST call). Implementation: `server/src/real
 registry and broadcast) and `server/src/realtime/websocket.ts` (connection
 authentication and the join protocol).
 
-The frontend side of this is in place (phase 5.4): `src/realtimeClient.ts` holds
-one shared socket per tab with ref-counted per-pet rooms and reconnect/backoff
+The frontend side of this is in place: `src/realtimeClient.ts` holds one
+shared socket per tab with ref-counted per-pet rooms and reconnect/backoff
 (exponential with jitter, rejoining its rooms on reconnect), and components
 subscribe through the `src/hooks/useRealtimeChange.ts` hook.
 
@@ -261,6 +257,4 @@ truncate the tables after each test. Requires the same local Postgres as
 ## Schema
 
 `src/db/schema.ts` contains the Drizzle schema for the `users`, `pets`,
-`pet_members`, `entries` and `food_guide` tables, derived from the current
-`supabase/migrations/*.sql` files. The `users` table replaces Supabase's
-`auth.users` table.
+`pet_members`, `entries` and `food_guide` tables.

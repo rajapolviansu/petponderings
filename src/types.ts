@@ -120,9 +120,9 @@ export interface DiaryEntry {
   length: number;
   mood: string;
   notes: string;
-  /** Supabase Storage object paths (at most 3 images) */
+  /** Stored image object paths (at most 3 images) */
   image_paths?: string[] | null;
-  /** @deprecated use image_paths — legacy rows from before the migration */
+  /** @deprecated use image_paths — legacy rows from before this field existed */
   image_path?: string | null;
   // Newer fields:
   isShedding: boolean;

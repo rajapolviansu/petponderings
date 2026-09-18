@@ -5,9 +5,8 @@ import { apiUrl, imagesApi } from "../apiClient"
  * (server/src/lib/imageStorage.ts#buildImageStoragePath), so the ids needed
  * to look up or delete an image can be read back out of the path itself
  * instead of threading them through every component that renders one.
- * Pre-migration paths (flat "<petId>/<file>" from Supabase Storage) don't
- * match and resolve to null — migrating those images is a separate,
- * out-of-scope task (see docs/SUPABASE_MIGRATION_PLAN.md).
+ * Older flat "<petId>/<file>" paths from before this layout don't match and
+ * resolve to null.
  */
 const parseStoragePath = (storagePath: string): { petId: string; entryId: string } | null => {
   const [petId, entryId, ...rest] = storagePath.split("/")

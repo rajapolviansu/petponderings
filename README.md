@@ -54,11 +54,7 @@ The backend's own tests run separately in `server/` — see [`server/README.md`]
 
 ## Database
 
-The schema lives in [`server/src/db/schema.ts`](server/src/db/schema.ts) (Drizzle), derived from the original `supabase/migrations/*.sql` files, which are also still applied in order for reference.
-
-## Migrating away from Supabase
-
-The project has migrated from Supabase to its own Node.js backend; only the deploy step remains. Two known gaps: email delivery (invitations/password reset) isn't implemented yet, and offline image mutations are still disabled. Full phase-by-phase status: [`docs/SUPABASE_MIGRATION_PLAN.md`](docs/SUPABASE_MIGRATION_PLAN.md).
+The schema lives in [`server/src/db/schema.ts`](server/src/db/schema.ts) (Drizzle). Two known gaps: email delivery (invitations/password reset) isn't implemented yet, and offline image mutations are still disabled.
 
 ## Deployment
 

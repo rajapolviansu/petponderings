@@ -14,4 +14,3 @@ dist
 # one only; server/node_modules needs the recursive pattern.
 server
 **/node_modules
-supabase
