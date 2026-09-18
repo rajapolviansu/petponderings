@@ -63,7 +63,7 @@ The root [`Dockerfile`](Dockerfile) builds the frontend (Vite + nginx, reverse-p
 Key points:
 - `VITE_API_URL` is a **build argument** (inlined by Vite at build time), not a runtime env var — changing it requires a rebuild.
 - Override `JWT_SECRET`, `POSTGRES_PASSWORD`, `COOKIE_SECURE=true`, and `CORS_ORIGIN` for production; keep `EXPOSE_PASSWORD_RESET_TOKEN=false`.
-- Mount a persistent volume at `/app/uploads` on the backend — entry images are stored on disk.
+- Mount a persistent volume at `/app/uploads` on the backend — entry images are stored on disk by default. Set `STORAGE_PROVIDER=b2` (plus the `B2_*` vars) instead to store them in a Backblaze B2 bucket and skip the volume; see [`server/README.md`](server/README.md#storing-images-in-backblaze-b2).
 
 See [`server/README.md`](server/README.md) for the backend's own Docker usage, migrations and health checks.
 

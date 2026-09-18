@@ -34,4 +34,47 @@ describe("envSchema", () => {
     })
     expect(result.success).toBe(false)
   })
+
+  it("accepts STORAGE_PROVIDER=local without any B2_* vars", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      EXPOSE_PASSWORD_RESET_TOKEN: "true",
+      STORAGE_PROVIDER: "local",
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it("rejects STORAGE_PROVIDER=b2 without the B2_* vars", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      EXPOSE_PASSWORD_RESET_TOKEN: "true",
+      STORAGE_PROVIDER: "b2",
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it("rejects STORAGE_PROVIDER=b2 when only some B2_* vars are set", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      EXPOSE_PASSWORD_RESET_TOKEN: "true",
+      STORAGE_PROVIDER: "b2",
+      B2_ENDPOINT: "https://s3.us-west-004.backblazeb2.com",
+      B2_REGION: "us-west-004",
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it("accepts STORAGE_PROVIDER=b2 with all B2_* vars set", () => {
+    const result = envSchema.safeParse({
+      ...baseEnv,
+      EXPOSE_PASSWORD_RESET_TOKEN: "true",
+      STORAGE_PROVIDER: "b2",
+      B2_ENDPOINT: "https://s3.us-west-004.backblazeb2.com",
+      B2_REGION: "us-west-004",
+      B2_BUCKET: "pet-ponderings-images",
+      B2_KEY_ID: "0001example",
+      B2_APPLICATION_KEY: "K001example",
+    })
+    expect(result.success).toBe(true)
+  })
 })
