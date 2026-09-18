@@ -73,6 +73,17 @@ const getInitialResetToken = (): string | null => {
   return new URLSearchParams(window.location.search).get("reset_token")
 }
 
+const VIEW_QUERY_PARAM = "view"
+
+// Mirrored in the URL so a reload (or a shared/bookmarked link) lands back on
+// the mobile tab the user was actually on, instead of always resetting to diary.
+const getInitialView = (): "diary" | "food-guide" => {
+  if (typeof window === "undefined") return "diary"
+  return new URLSearchParams(window.location.search).get(VIEW_QUERY_PARAM) === "food-guide"
+    ? "food-guide"
+    : "diary"
+}
+
 function App() {
   const { t, language } = useTranslation()
   const isOnline = useOnlineStatus()
@@ -108,7 +119,7 @@ function App() {
   const [petNotice, setPetNotice] = useState<string | null>(null)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
   const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
-  const [activeView, setActiveView] = useState<"diary" | "food-guide">("diary")
+  const [activeView, setActiveView] = useState<"diary" | "food-guide">(() => getInitialView())
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isPetManagerOpen, setIsPetManagerOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -312,6 +323,16 @@ function App() {
     document.documentElement.style.colorScheme = theme
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (activeView === "food-guide") {
+      url.searchParams.set(VIEW_QUERY_PARAM, "food-guide")
+    } else {
+      url.searchParams.delete(VIEW_QUERY_PARAM)
+    }
+    window.history.replaceState({}, "", url.toString())
+  }, [activeView])
 
   const applyCachedPets = async (userId: string, preferredPetId: string | undefined, isLatest: () => boolean) => {
     const cachedPets = await readCachedPets(userId)

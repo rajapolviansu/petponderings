@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
 import { authApi, entriesApi, foodGuideApi, petsApi, setUnauthorizedHandler } from "./apiClient"
@@ -481,5 +481,30 @@ describe("App species care flag filter", () => {
 
     expect(screen.getByText("Poroa")).toBeInTheDocument()
     expect(screen.queryByText("Kanaa")).not.toBeInTheDocument()
+  })
+})
+
+describe("App mobile view persistence", () => {
+  afterEach(() => {
+    window.history.replaceState({}, "", "/")
+  })
+
+  it("stays on the food guide tab across a reload instead of resetting to diary", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: "Ruokaopas" }))
+    expect(window.location.search).toContain("view=food-guide")
+
+    // Simulate a page reload: tear down the app and mount a fresh instance,
+    // which is exactly what a real reload does to React state.
+    cleanup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1, name: mockPet.name })).toBeInTheDocument()
+    })
+
+    expect(screen.getByRole("button", { name: "Ruokaopas" })).toHaveClass("bg-orange-600")
+    expect(screen.getByRole("button", { name: "Päiväkirja" })).not.toHaveClass("bg-stone-800")
   })
 })
