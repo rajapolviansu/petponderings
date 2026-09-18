@@ -2,9 +2,7 @@
 
 ## Context
 
-The migration off Supabase onto the in-house stack (Fastify + Drizzle + Postgres backend, nginx-fronted Vite frontend) is **code-complete**: `docker-entrypoint.sh` runs migrations automatically, `server/src/env.ts` validates all production config at startup, Backblaze B2 image storage just landed (PR #156), and a repo-wide grep confirms zero remaining Supabase references (the `supabase/` directory and `docs/SUPABASE_MIGRATION_PLAN.md` are already deleted).
-
-The only thing left is issue [#124](https://github.com/Rosakai-Labs/pet-ponderings/issues/124) ("Phase 6.7: Shut down the old Supabase project") — the single open issue in the repo. It's deliberately left open until "a working production deployment to verify against" exists, and its checklist is effectively the go-live plan already. Two lines in that issue are now stale (email delivery via Brevo is implemented; the `supabase/` dir is already gone) — this runbook calls that out explicitly so the close-out comment corrects the record instead of silently ignoring it.
+The app's own stack (Fastify + Drizzle + Postgres backend, nginx-fronted Vite frontend) is **code-complete**: `docker-entrypoint.sh` runs migrations automatically, `server/src/env.ts` validates all production config at startup, and Backblaze B2 image storage just landed (PR #156). What's left is standing up the actual production deployment and verifying it works end-to-end.
 
 **Scope**: this is a deployment/configuration/verification runbook — no application code changes. Some known gaps (no CI, `/health` not checking DB connectivity, no rate limiting, no connection pooling config) are called out at the end as risks to watch, not fixed here. **Production image storage is Backblaze B2**, not a local volume.
 
@@ -72,34 +70,18 @@ Keep `BACKEND_URL`'s hostname and `BACKEND_HOST` in sync always; nginx resolves 
      Expect 2xx with `Set-Cookie: pp_session=...; Secure` (confirms `COOKIE_SECURE=true` took effect and `DATABASE_URL` actually works, not just that it's set).
 3. **Deploy the frontend** once the backend is verified live. Confirm the build log shows the `VITE_API_URL` guard passing. Load `https://pets.busydays.fi`, open devtools Network tab, confirm `/api/*` calls return real JSON (401/200) from the same origin — a 404 specifically here means `BACKEND_HOST` doesn't exactly match the backend's bound domain (Phase 3 vs. Phase 4.2); fix and restart the frontend container (not the backend).
 
-## Phase 6 — Full functional verification (this is issue #124's checklist, made concrete)
+## Phase 6 — Full functional verification
 
 Run all of these against the live site, using two real, controllable email addresses (a second one is needed for the invite test):
 
 1. **Register / log in / log out** via the UI; confirm `GET /auth/session` returns `{"user": null}` after logout.
-2. **Password reset, end-to-end by email** (corrects the issue's stale "email isn't implemented" line): trigger `POST /auth/reset-password`, confirm a real email arrives from the verified Brevo sender with a `https://pets.busydays.fi/...?reset_token=...` link, complete the reset, confirm old password stops working. Also check Brevo's own delivery log — an accepted-then-bounced send would look fine at the API layer but never reach an inbox.
+2. **Password reset, end-to-end by email**: trigger `POST /auth/reset-password`, confirm a real email arrives from the verified Brevo sender with a `https://pets.busydays.fi/...?reset_token=...` link, complete the reset, confirm old password stops working. Also check Brevo's own delivery log — an accepted-then-bounced send would look fine at the API layer but never reach an inbox.
 3. **Pets/entries CRUD, image upload/view/delete, food guide**: create/edit/delete a pet and an entry; upload an image and confirm it renders back (this round-trips through B2, so a successful view is the real proof B2 credentials are wired correctly, not just that upload returned 200); delete the image; edit and reload the food guide to confirm persistence.
 4. **Shared pets — invite + claim**: invite a second email as a pet member, register that exact address, confirm the pending membership auto-attaches on first load (`POST /pet-memberships/claim`, called by the frontend automatically); confirm role-based permissions (e.g. `viewer` can't edit).
 5. **Realtime across two sessions**: two browser windows/sessions on the same pet; a change in one appears in the other without refresh; confirm the WebSocket stays open well past ~60s (proves `proxy_read_timeout 3600s` and the Upgrade/Connection header forwarding survive the full nginx→Traefik→backend chain).
 6. **Offline outbox**: go offline in devtools, make a change, go back online, confirm it syncs.
 7. **Printable vet report**: renders with real data, including any referenced images (same signed-URL/B2 path).
 8. **Re-confirm the security flags directly** (not from memory): `EXPOSE_PASSWORD_RESET_TOKEN` is false/unset in Coolify's env UI, and a fresh login's `Set-Cookie` header actually carries `Secure`.
-9. Note in the close-out comment that #123 (old image migration) was already closed prior to this, and that the `supabase/` dir / migration-plan doc lines in #124 are moot (both already deleted, confirmed by repo grep) — correcting the record rather than silently skipping them.
-
-## Phase 7 — Export the old Supabase project (before anything destructive)
-
-Only after Phase 6 passes fully.
-
-1. Full schema+data SQL dump (Supabase's own export, or `pg_dump` against its connection string).
-2. Storage objects export (download every bucket's files) — an independent safety net, not reliant solely on "#123 already migrated them."
-3. Store both outside the Supabase project and outside this deployment (dated, clearly labeled "pre-shutdown final export"); spot-check the dump has expected tables/rows and a sample of exported images opens correctly.
-4. Record where the export lives (e.g. in the #124 close-out comment).
-
-## Phase 8 — Retire Supabase and close #124 (irreversible — do last)
-
-1. Re-confirm Phase 6 passed and Phase 7's export is verified non-empty, stored safely.
-2. Pause (preferred if it fits, cheaper to reverse) or delete the Supabase project.
-3. Close issue #124 with a comment: which checklist items were verified in production, the two stale-line corrections (Brevo email works; `supabase/`/migration-plan doc already removed), where the Phase 7 export is stored, and whether the project was paused or deleted.
 
 ## Operational risks to watch post-launch
 
@@ -111,7 +93,7 @@ Not fixed by this runbook, but worth tracking as separate follow-ups once live:
 
 ## Verification
 
-Success is Phase 6 passing end-to-end against `https://pets.busydays.fi` / `https://api.pets.busydays.fi`, followed by Phase 7's export and Phase 8's close-out of #124.
+Success is Phase 6 passing end-to-end against `https://pets.busydays.fi` / `https://api.pets.busydays.fi`.
 
 ## Reference files
 
@@ -119,4 +101,3 @@ Success is Phase 6 passing end-to-end against `https://pets.busydays.fi` / `http
 - `server/Dockerfile`, `server/docker-entrypoint.sh` — backend image/migration-on-boot behavior
 - `server/src/env.ts` — authoritative list of required/validated production env vars
 - `server/README.md` — existing operational detail (DNS-inside-containers gotchas, B2 setup steps, migration locking)
-- GitHub issue #124 — the checklist this runbook executes and closes
