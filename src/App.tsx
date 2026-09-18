@@ -498,6 +498,13 @@ function App() {
     if (!petId) return
     setPendingDeletePetId(null)
 
+    // The dialog stays open until the user acts on it, so the session checked in
+    // requestDeletePet may have since expired — recheck rather than trust it here.
+    if (!session?.user?.id) {
+      alert(t("app.sessionExpiredAlert"))
+      return
+    }
+
     setDeletingPetId(petId)
     setPetError(null)
     setPetNotice(null)
