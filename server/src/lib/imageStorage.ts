@@ -63,9 +63,19 @@ export const resolveImageAbsolutePath = (relativePath: string): string | null =>
   return isWithinRoot ? absolute : null
 }
 
+// B2 object keys aren't resolved against a local root the way STORAGE_DIR
+// paths are, so traversal can't escape anywhere - but relativePath should
+// still only ever be a value this module generated (buildImageStoragePath)
+// or one an entry's imagePaths already contains, never raw client input.
+// Rejecting ".." segments keeps that contract explicit for both providers.
+const isWellFormedRelativePath = (relativePath: string): boolean =>
+  !relativePath.startsWith("/") && !relativePath.split("/").includes("..")
+
 // Backblaze B2's S3-compatible API is reachable through the standard AWS SDK
 // v3 pointed at the bucket's B2 endpoint. forcePathStyle is required because
-// B2 endpoints aren't of the form "<bucket>.<endpoint>".
+// B2 endpoints aren't of the form "<bucket>.<endpoint>". Explicit timeouts
+// keep a slow/unreachable B2 from holding a request handler open
+// indefinitely instead of failing predictably.
 const b2Client =
   env.STORAGE_PROVIDER === "b2"
     ? new S3Client({
@@ -73,6 +83,7 @@ const b2Client =
         region: env.B2_REGION,
         forcePathStyle: true,
         credentials: { accessKeyId: env.B2_KEY_ID, secretAccessKey: env.B2_APPLICATION_KEY },
+        requestHandler: { connectionTimeout: 5_000, requestTimeout: 15_000 },
       })
     : null
 
@@ -98,6 +109,8 @@ const isMissingObjectError = (error: unknown): boolean => {
 
 export const saveImageFile = async (relativePath: string, data: Buffer): Promise<void> => {
   if (b2Client) {
+    if (!isWellFormedRelativePath(relativePath)) throw new Error("Invalid storage path")
+
     await b2Client.send(
       new PutObjectCommand({
         Bucket: env.B2_BUCKET,
@@ -118,6 +131,8 @@ export const saveImageFile = async (relativePath: string, data: Buffer): Promise
 
 export const readImageFile = async (relativePath: string): Promise<Buffer | null> => {
   if (b2Client) {
+    if (!isWellFormedRelativePath(relativePath)) return null
+
     try {
       const { Body } = await b2Client.send(new GetObjectCommand({ Bucket: env.B2_BUCKET, Key: relativePath }))
       if (!Body) return null
@@ -141,6 +156,8 @@ export const readImageFile = async (relativePath: string): Promise<Buffer | null
 
 export const deleteImageFile = async (relativePath: string): Promise<void> => {
   if (b2Client) {
+    if (!isWellFormedRelativePath(relativePath)) return
+
     try {
       await b2Client.send(new DeleteObjectCommand({ Bucket: env.B2_BUCKET, Key: relativePath }))
     } catch (error) {
