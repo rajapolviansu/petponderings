@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, ApiUser, authApi, isApiConfigured } from '../apiClient'
 import { useTranslation } from '../i18n/useTranslation'
+import { PawIcon } from './PawIcon'
 
 type Theme = "light" | "dark"
 type LoginView = "login" | "register" | "forgot" | "reset"
@@ -210,8 +211,8 @@ export default function Login({
         <div className="rounded-[3rem] border border-white bg-white/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
 
           <header className="flex flex-col items-center mb-10">
-            <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] shadow-xl shadow-orange-200 flex items-center justify-center text-4xl mb-4 transform -rotate-6">
-              🐾
+            <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] shadow-xl shadow-orange-200 flex items-center justify-center mb-4 transform -rotate-6">
+              <PawIcon className="w-9 h-9 text-white" />
             </div>
             <h1 className="text-3xl font-black text-stone-900 tracking-tight dark:text-white">Pet Ponderings</h1>
             <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("login.tagline")}</p>

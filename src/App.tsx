@@ -8,6 +8,7 @@ import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
+import { PawIcon } from "./components/PawIcon"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
 import ConfirmDialog from "./components/ConfirmDialog"
@@ -915,7 +916,9 @@ function App() {
           </div>
 
           <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
-            {SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon || "🐾"}
+            {SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon ?? (
+              <PawIcon className="h-8 w-8 text-white" />
+            )}
           </div>
           <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
             {activePet?.name || "Pet Ponderings"}
