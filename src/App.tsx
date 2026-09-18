@@ -10,6 +10,7 @@ import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
+import ConfirmDialog from "./components/ConfirmDialog"
 import {
   ApiUser,
   authApi,
@@ -115,6 +116,8 @@ function App() {
   const [isPetsLoading, setIsPetsLoading] = useState(false)
   const [isCreatingPet, setIsCreatingPet] = useState(false)
   const [deletingPetId, setDeletingPetId] = useState<string | null>(null)
+  const [pendingDeletePetId, setPendingDeletePetId] = useState<string | null>(null)
+  const [pendingDeleteEntryId, setPendingDeleteEntryId] = useState<string | null>(null)
   const [petError, setPetError] = useState<string | null>(null)
   const [petNotice, setPetNotice] = useState<string | null>(null)
   const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
@@ -480,15 +483,20 @@ function App() {
     }
   }
 
-  const deletePet = async (petId: string) => {
+  const requestDeletePet = (petId: string) => {
     const userId = session?.user?.id
     if (!userId) {
       alert(t("app.sessionExpiredAlert"))
       return
     }
 
-    const pet = pets.find((candidate) => candidate.id === petId)
-    if (!window.confirm(t("app.confirmDeletePet", { name: pet?.name ?? "" }))) return
+    setPendingDeletePetId(petId)
+  }
+
+  const confirmDeletePet = async () => {
+    const petId = pendingDeletePetId
+    if (!petId) return
+    setPendingDeletePetId(null)
 
     setDeletingPetId(petId)
     setPetError(null)
@@ -624,14 +632,21 @@ function App() {
     await refreshPendingSyncCount(userId)
   }
 
-  const deleteEntry = async (id: string) => {
+  const requestDeleteEntry = (id: string) => {
     const userId = session?.user?.id
     if (!userId || !activePetId) {
       alert(t("app.selectPetBeforeDelete"))
       return
     }
 
-    if (!window.confirm(t("app.confirmDeleteEntry"))) return
+    setPendingDeleteEntryId(id)
+  }
+
+  const confirmDeleteEntry = async () => {
+    const id = pendingDeleteEntryId
+    const userId = session?.user?.id
+    if (!id || !userId || !activePetId) return
+    setPendingDeleteEntryId(null)
 
     if (!isOnline) {
       await queueEntryDelete(id, userId, activePetId)
@@ -970,7 +985,7 @@ function App() {
                   entries={displayedEntries}
                   editingId={editingId}
                   onEdit={setEditingId}
-                  onDelete={deleteEntry}
+                  onDelete={requestDeleteEntry}
                   onUpdate={updateEntry}
                   petId={activePetId || undefined}
                   petSpecies={activePet?.species}
@@ -1125,7 +1140,7 @@ function App() {
               notice={petNotice}
               onSelectPet={selectPet}
               onCreatePet={createPetAndClose}
-              onDeletePet={deletePet}
+              onDeletePet={requestDeletePet}
             />
           </section>
         </div>
@@ -1180,6 +1195,30 @@ function App() {
             <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} />
           </section>
         </div>
+      )}
+      {pendingDeletePetId && (
+        <ConfirmDialog
+          title={t("app.confirmDeletePetTitle", {
+            name: pets.find((pet) => pet.id === pendingDeletePetId)?.name ?? ""
+          })}
+          message={t("app.confirmDeletePet", {
+            name: pets.find((pet) => pet.id === pendingDeletePetId)?.name ?? ""
+          })}
+          confirmLabel={t("common.delete")}
+          cancelLabel={t("common.cancel")}
+          onConfirm={() => void confirmDeletePet()}
+          onCancel={() => setPendingDeletePetId(null)}
+        />
+      )}
+      {pendingDeleteEntryId && (
+        <ConfirmDialog
+          title={t("app.confirmDeleteEntryTitle")}
+          message={t("app.confirmDeleteEntry")}
+          confirmLabel={t("common.delete")}
+          cancelLabel={t("common.cancel")}
+          onConfirm={() => void confirmDeleteEntry()}
+          onCancel={() => setPendingDeleteEntryId(null)}
+        />
       )}
       {reportPreviewContainer &&
         createPortal(
