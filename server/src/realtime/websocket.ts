@@ -22,8 +22,7 @@ const parseMessage = (raw: unknown): ClientMessage | null => {
  * unsubscribe from a pet's room. Once joined, the socket receives
  * { type: "change", table, petId } whenever that pet's entries, pets,
  * pet_members or food_guide rows change (see broadcastToPetRoom callers) -
- * mirrors the current Supabase postgres_changes listeners, which likewise
- * carry no row data and just prompt the frontend to refetch.
+ * carries no row data and just prompts the frontend to refetch.
  */
 export const registerRealtimeRoutes = async (app: FastifyInstance) => {
   app.get("/realtime", { websocket: true, preHandler: requireAuth }, (socket, request) => {

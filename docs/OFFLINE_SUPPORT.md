@@ -27,23 +27,9 @@ register()` call. It:
   (`icon-192x192.svg`, `icon-512x512.svg`) — the previous manifest/`index.html`
   referenced nine `.png` icon sizes that were never present, which broke
   installability.
-- Configures `workbox.runtimeCaching`:
-  - `NetworkFirst` for any request whose path includes `/rest/v1/` (Supabase
-    REST reads), `networkTimeoutSeconds: 4` so it falls back to cache
-    quickly when offline.
-  - `CacheFirst` for `/storage/v1/object/` (entry photos), longer expiration
-    — this is what lets previously-viewed photos render offline.
-  - `navigateFallback: '/index.html'` for SPA routing.
-
-**Gotcha we hit and fixed:** `urlPattern` functions are serialized via
-`Function#toString()` by `workbox-build`, not evaluated in place — any
-reference to an outer-scope variable (e.g. a Supabase origin computed from
-`loadEnv` at config time) is silently dropped and becomes `undefined` at
-runtime, breaking the whole route. The two `urlPattern` functions in
-`vite.config.ts` are therefore self-contained, with the path segments
-hardcoded as string literals — no closures. Build output was inspected
-(`dist/sw.js`) to confirm the literal segments actually land in the
-generated service worker.
+- Configures `workbox.navigateFallback: '/index.html'` for SPA routing.
+  API reads/writes and entry photos are not handled by workbox runtime
+  caching — they go through the local persistence layer below instead.
 
 ### 2. Local persistence layer (`src/offline/`, using `idb`)
 
@@ -73,11 +59,12 @@ without leaking data across accounts.
   without prop drilling — `App.tsx` listens to it to keep the offline
   banner's count live even when `FoodGuide.tsx` enqueues independently.
 - **`syncOutbox.ts`** — `flushOutbox(userId)` replays only that user's
-  queued mutations, in order, against the real Supabase calls, removing
-  each on success and stopping (leaving the rest queued) on the first
-  failure. Scoping by `userId` means one account's failing/stuck mutation
-  can never block another account's queue, and no account's queued writes
-  can be replayed under a different session.
+  queued mutations, in order, against the real API calls (`entriesApi`/
+  `foodGuideApi` in `src/apiClient.ts`), removing each on success and
+  stopping (leaving the rest queued) on the first failure. Scoping by
+  `userId` means one account's failing/stuck mutation can never block
+  another account's queue, and no account's queued writes can be replayed
+  under a different session.
 - **`src/hooks/useOnlineStatus.ts`** — hook wrapping `navigator.onLine` +
   `window` `online`/`offline` listeners.
 
@@ -92,18 +79,17 @@ without leaking data across accounts.
   cache (scoped to that `userId`); on a network failure while nominally
   online, fall back to cache too instead of clearing the UI to an error.
   On success, write through to the cache.
-- `addEntry`/`updateEntry`/`deleteEntry`: when offline (or when the
-  Supabase call throws while `navigator.onLine` is false), apply the
-  optimistic update to `entries` state + cache and `enqueueMutation(...)`
-  (tagged with the current `userId`) instead of touching Supabase. Entries
-  already get a client-generated UUID in `EntryForm.tsx` before `onAdd` is
-  called, so offline-created rows have a stable id to reconcile against
-  once synced.
+- `addEntry`/`updateEntry`/`deleteEntry`: when offline (or when the API
+  call throws while `navigator.onLine` is false), apply the optimistic
+  update to `entries` state + cache and `enqueueMutation(...)` (tagged with
+  the current `userId`) instead of calling the API. Entries already get a
+  client-generated UUID in `EntryForm.tsx` before `onAdd` is called, so
+  offline-created rows have a stable id to reconcile against once synced.
 - A dedicated effect calls `flushOutbox(userId)` whenever **either**
   `isOnline` becomes true **or** `session?.user?.id` becomes available
   while already online — this covers the cold-start race where the app
-  mounts online but Supabase's async session restore finishes after the
-  first render, which previously could leave a queue stuck until the next
+  mounts online but the async session restore finishes after the first
+  render, which previously could leave a queue stuck until the next
   online/offline transition. It then reloads pets/entries to reconcile
   with anything missed while disconnected.
 - `OfflineBanner` (new `src/components/OfflineBanner.tsx`) renders near the
@@ -114,7 +100,7 @@ without leaking data across accounts.
 ### 4. `FoodGuide.tsx`
 
 Same cache-then-network pattern for `loadGuide`. `saveFoodGuide` caches the
-write locally first, then either calls the real Supabase upsert (online) or
+write locally first, then either calls the real API upsert (online) or
 enqueues a `food-guide-upsert` mutation (offline, or if the upsert throws
 while offline).
 
@@ -140,10 +126,10 @@ online.
 - `src/hooks/useOnlineStatus.test.ts` — reflects `navigator.onLine` on
   mount and toggles on `online`/`offline` window events.
 - `src/App.integration.test.tsx` ("App offline sync" describe block) —
-  goes offline, submits a new entry, asserts `supabase.from('entries')
-  .insert` was **not** called and the offline banner shows a pending count;
-  then goes back online and asserts the outbox flushes (the insert lands,
-  the banner clears). Also covers the shared-browser scenario directly:
+  goes offline, submits a new entry, asserts `entriesApi.create` was
+  **not** called and the offline banner shows a pending count; then goes
+  back online and asserts the outbox flushes (the insert lands, the
+  banner clears). Also covers the shared-browser scenario directly:
   pre-seeds the cache under a different `userId`, renders the app signed in
   as the mocked user while offline, and asserts the other account's cached
   pet name never appears.
@@ -180,10 +166,8 @@ Run with `npm run test`.
      guide, all apply optimistically and show the pending-sync banner.
    - The photo picker is disabled with a notice.
 2. Go back online — the outbox flushes automatically (banner clears, and
-   the writes land in Supabase).
+   the writes land on the server).
 3. `npm run build && npm run preview` — confirms the generated service
    worker precaches hashed build assets and that manifest/icons resolve
    (checked here via `curl` against `/`, `/sw.js`, `/manifest.webmanifest`,
-   `/icon-192x192.svg` — all 200). Inspect `dist/sw.js` to confirm the
-   `/rest/v1/` and `/storage/v1/object/` runtime-caching routes are present
-   as literal strings (see the closure gotcha above).
+   `/icon-192x192.svg` — all 200).
