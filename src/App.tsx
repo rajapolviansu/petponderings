@@ -76,6 +76,26 @@ const getInitialResetToken = (): string | null => {
   return new URLSearchParams(window.location.search).get("reset_token")
 }
 
+const ACTIVE_PET_STORAGE_KEY_PREFIX = "pp-active-pet-"
+
+// Remembers the last pet selected per account, so a page refresh (or reopening
+// the app later) lands back on that pet instead of always falling back to the
+// first one in the list.
+const getStoredActivePetId = (userId: string): string | null => {
+  if (typeof window === "undefined") return null
+  return window.localStorage.getItem(`${ACTIVE_PET_STORAGE_KEY_PREFIX}${userId}`)
+}
+
+const storeActivePetId = (userId: string, petId: string | null) => {
+  if (typeof window === "undefined") return
+  const key = `${ACTIVE_PET_STORAGE_KEY_PREFIX}${userId}`
+  if (petId) {
+    window.localStorage.setItem(key, petId)
+  } else {
+    window.localStorage.removeItem(key)
+  }
+}
+
 const VIEW_QUERY_PARAM = "view"
 
 // Mirrored in the URL so a reload (or a shared/bookmarked link) lands back on
@@ -266,7 +286,7 @@ function App() {
   useEffect(() => {
     const userId = session?.user?.id
     if (userId) {
-      void loadPets()
+      void loadPets(getStoredActivePetId(userId) ?? undefined)
       return
     }
 
@@ -274,6 +294,15 @@ function App() {
     setActivePetId(null)
     setEntries([])
   }, [session])
+
+  // Keep the remembered pet in sync with whichever one is actually active,
+  // whether that's from a manual switch or loadPets falling back to another
+  // pet (e.g. the remembered one was deleted).
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) return
+    storeActivePetId(userId, activePetId)
+  }, [session?.user?.id, activePetId])
 
   useEffect(() => {
     setFilter('all')
