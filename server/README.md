@@ -65,9 +65,11 @@ only an `owner` manages memberships.
 
 ### Entry images
 
-Images are written to disk under the `STORAGE_DIR` directory (default
-`uploads/`, a Docker volume in production) at the paths
-`<petId>/<entryId>/<uuid>.<extension>`. The allowed types are `image/jpeg`,
+Images are stored at the paths `<petId>/<entryId>/<uuid>.<extension>`, either
+on disk under the `STORAGE_DIR` directory (`STORAGE_PROVIDER=local`, the
+default — a Docker volume in production) or in a Backblaze B2 bucket
+(`STORAGE_PROVIDER=b2`; see "Storing images in Backblaze B2" below). The
+allowed types are `image/jpeg`,
 `image/png`, `image/webp` and `image/gif`, the size limit is 50MiB and there
 is a maximum of 3 images per entry. The type is determined from the uploaded
 file's actual bytes (magic bytes,
@@ -196,6 +198,38 @@ database. The image sets `STORAGE_DIR=/app/uploads` and declares it as a
 volume every user-uploaded image is lost on each redeploy. A named volume (as
 above) or a bind mount will do; a bind mount has to be writable by uid 1000, or
 saving images fails.
+
+### Storing images in Backblaze B2
+
+Set `STORAGE_PROVIDER=b2` to store entry images in a Backblaze B2 bucket
+instead of on local disk, through B2's S3-compatible API
+(`@aws-sdk/client-s3`, see `src/lib/imageStorage.ts`). This removes the
+"mount a volume or lose images on redeploy" concern above entirely, since
+nothing is written to the container's filesystem.
+
+1. In the [Backblaze B2 console](https://secure.backblaze.com/b2_buckets.htm),
+   create a bucket (Private is fine — the app serves images through its own
+   signed URLs, see below, not B2's public bucket URLs).
+2. Open the bucket and note its **Endpoint**, e.g.
+   `https://s3.us-west-004.backblazeb2.com`. `B2_ENDPOINT` is that full URL;
+   `B2_REGION` is just the region segment (`us-west-004` in this example).
+3. Under **App Keys**, create a new application key scoped to that bucket
+   with **Read and Write** access. `B2_KEY_ID` is its `keyID`,
+   `B2_APPLICATION_KEY` is its `applicationKey` — the latter is shown only
+   once, so store it in your secrets manager (or Coolify/host env vars)
+   immediately.
+4. Set the five env vars on the backend (`STORAGE_PROVIDER=b2`,
+   `B2_ENDPOINT`, `B2_REGION`, `B2_BUCKET`, `B2_KEY_ID`,
+   `B2_APPLICATION_KEY` — see `.env.example`). `env.ts` fails fast at startup
+   if any of them is missing while `STORAGE_PROVIDER=b2`.
+
+Nothing else changes: `/storage/image` still serves images through the app's
+own HMAC-signed URLs (`src/lib/imageSigning.ts`) rather than B2's own public
+URLs, so B2 credentials never reach the browser and existing signed links,
+the upload/list/delete endpoints and the frontend all keep working unchanged.
+Switching `STORAGE_PROVIDER` does not migrate already-uploaded files between
+backends — do that manually (e.g. `b2 sync` from `STORAGE_DIR` into the
+bucket) before flipping the switch in production.
 
 ### Migrations
 

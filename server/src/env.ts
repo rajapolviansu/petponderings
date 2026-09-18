@@ -10,9 +10,27 @@ export const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
-  // Directory where uploaded entry images are stored (Docker volume mount in
-  // production). Relative paths resolve against the server process cwd.
+  // Directory where uploaded entry images are stored when STORAGE_PROVIDER is
+  // "local" (Docker volume mount in production). Relative paths resolve
+  // against the server process cwd.
   STORAGE_DIR: z.string().default("uploads"),
+  // Where entry images live. "local" (default) writes to STORAGE_DIR on disk;
+  // "b2" uploads to a Backblaze B2 bucket through its S3-compatible API,
+  // which is required for images to survive a redeploy without a volume.
+  STORAGE_PROVIDER: z.enum(["local", "b2"]).default("local"),
+  // Backblaze B2 S3-compatible endpoint for your bucket's region, e.g.
+  // https://s3.us-west-004.backblazeb2.com. Only required when
+  // STORAGE_PROVIDER=b2.
+  B2_ENDPOINT: z.string().default(""),
+  // The region segment of that endpoint, e.g. "us-west-004".
+  B2_REGION: z.string().default(""),
+  // Name of the B2 bucket images are stored in.
+  B2_BUCKET: z.string().default(""),
+  // "keyID" of a B2 application key scoped to that bucket (Read and Write).
+  B2_KEY_ID: z.string().default(""),
+  // "applicationKey" of that same B2 application key. Shown only once when
+  // the key is created - store it securely.
+  B2_APPLICATION_KEY: z.string().default(""),
   // Dev/test-only escape hatch: returns the raw password-reset token in the
   // /auth/reset-password response body instead of delivering it by email.
   // Never enable this in production - it lets anyone who can call the
@@ -34,6 +52,15 @@ export const envSchema = z.object({
 }).refine((value) => value.EXPOSE_PASSWORD_RESET_TOKEN || value.BREVO_API_KEY.length > 0, {
   message: "BREVO_API_KEY is required unless EXPOSE_PASSWORD_RESET_TOKEN is true",
   path: ["BREVO_API_KEY"],
-})
+}).refine(
+  (value) =>
+    value.STORAGE_PROVIDER !== "b2" ||
+    (value.B2_ENDPOINT && value.B2_REGION && value.B2_BUCKET && value.B2_KEY_ID && value.B2_APPLICATION_KEY),
+  {
+    message:
+      "B2_ENDPOINT, B2_REGION, B2_BUCKET, B2_KEY_ID and B2_APPLICATION_KEY are all required when STORAGE_PROVIDER=b2",
+    path: ["STORAGE_PROVIDER"],
+  }
+)
 
 export const env = envSchema.parse(process.env)

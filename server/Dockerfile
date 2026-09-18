@@ -46,8 +46,10 @@ COPY drizzle ./drizzle
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# Entry images are written to the local filesystem (src/lib/imageStorage.ts).
-# Mount a volume here — without one every uploaded image is lost on redeploy.
+# Entry images are written to the local filesystem by default
+# (src/lib/imageStorage.ts). Mount a volume here — without one every uploaded
+# image is lost on redeploy — or set STORAGE_PROVIDER=b2 (+ the B2_* vars) at
+# runtime to store images in Backblaze B2 instead, which needs no volume.
 ENV STORAGE_DIR=/app/uploads
 RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
 VOLUME ["/app/uploads"]
