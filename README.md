@@ -67,6 +67,10 @@ Key points:
 
 See [`server/README.md`](server/README.md) for the backend's own Docker usage, migrations and health checks.
 
+## Changelog
+
+Notable changes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
