@@ -78,6 +78,44 @@ describe("POST /pets", () => {
 
     expect(response.statusCode).toBe(400)
   })
+
+  it("rejects a non-numeric age string instead of storing it verbatim", async () => {
+    const { cookie } = await registerUser(app, "pets-create-nonnumeric-age@example.com")
+
+    const response = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Aamos", species: "lizard", age: "not-a-number" },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
+
+  it("normalizes an age given in a non-canonical numeric form before storing it", async () => {
+    const { cookie } = await registerUser(app, "pets-create-hex-age@example.com")
+
+    const response = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Aamos", species: "lizard", age: "0x10" },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().pet).toMatchObject({ age: "16" })
+  })
+
+  it("treats a whitespace-only breed as not provided", async () => {
+    const { cookie } = await registerUser(app, "pets-create-blank-breed@example.com")
+
+    const response = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Aamos", species: "lizard", breed: "   " },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().pet.breed).toBeNull()
+  })
 })
 
 describe("GET /pets", () => {

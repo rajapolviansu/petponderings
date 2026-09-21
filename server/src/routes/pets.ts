@@ -9,17 +9,32 @@ import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 export const PET_SPECIES = ["lizard", "cat", "dog", "parrot", "snake", "rat", "hamster", "other"] as const
 
+/**
+ * Normalizes to the parsed numeric value (not the raw input) before
+ * stringifying for storage, so a value that clears validation is guaranteed
+ * to be the same value written to the `numeric` column — a string like
+ * "0x10" or "" is coercible by Number() but is not what gets persisted if
+ * the raw string were kept as-is.
+ */
 const ageInput = z
   .union([z.string(), z.number()])
-  .refine((value) => Number.isFinite(typeof value === "number" ? value : Number(value)) && Number(value) >= 0, {
+  .transform((value) => (typeof value === "number" ? value : Number(value)))
+  .refine((value) => Number.isFinite(value) && value >= 0, {
     message: "Age must be a non-negative number",
   })
   .transform((value) => String(value))
 
+const breedInput = z
+  .string()
+  .trim()
+  .max(100)
+  .optional()
+  .transform((value) => (value ? value : undefined))
+
 const createPetSchema = z.object({
   name: z.string().trim().min(1, "Pet name is required"),
   species: z.enum(PET_SPECIES),
-  breed: z.string().trim().max(100).optional(),
+  breed: breedInput,
   age: ageInput.optional(),
   memberEmails: z.array(z.string().trim().toLowerCase().email()).default([]),
 })
@@ -28,7 +43,7 @@ const updatePetSchema = z
   .object({
     name: z.string().trim().min(1, "Pet name is required").optional(),
     species: z.enum(PET_SPECIES).optional(),
-    breed: z.string().trim().max(100).optional(),
+    breed: breedInput,
     age: ageInput.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: "No fields to update" })
