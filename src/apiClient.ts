@@ -164,6 +164,8 @@ interface ApiPet {
   id: string
   name: string
   species: PetSpecies
+  breed: string | null
+  age: string | null
   createdBy: string
   createdAt: string
   updatedAt: string
@@ -215,6 +217,8 @@ const toPet = (row: ApiPet): Pet => ({
   id: row.id,
   name: row.name,
   species: row.species,
+  breed: row.breed,
+  age: row.age === null ? null : Number(row.age),
   created_by: row.createdBy,
   created_at: row.createdAt,
   updated_at: row.updatedAt
@@ -286,8 +290,17 @@ export const petsApi = {
     return pets.map(toPet)
   },
 
-  create: async (name: string, species: PetSpecies, memberEmails: string[]): Promise<Pet> => {
-    const { pet } = await postJson<{ pet: ApiPet }>("/pets", { name, species, memberEmails })
+  create: async (
+    name: string,
+    species: PetSpecies,
+    memberEmails: string[],
+    breed?: string,
+    age?: number | null
+  ): Promise<Pet> => {
+    const { pet } = await postJson<{ pet: ApiPet }>(
+      "/pets",
+      omitEmpty({ name, species, memberEmails, breed: breed || undefined, age })
+    )
     return toPet(pet)
   },
 

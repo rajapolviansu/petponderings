@@ -52,6 +52,32 @@ describe("POST /pets", () => {
     expect(invitedMember).toMatchObject({ role: "owner", userId: null })
     expect(invitedMember.acceptedAt).toBeNull()
   })
+
+  it("stores an optional breed and age", async () => {
+    const { cookie } = await registerUser(app, "pets-create-breed-age@example.com")
+
+    const response = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Ruusu", species: "cat", breed: "Sfinx", age: 2.5 },
+    })
+
+    expect(response.statusCode).toBe(201)
+    const { pet } = response.json()
+    expect(pet).toMatchObject({ name: "Ruusu", species: "cat", breed: "Sfinx", age: "2.5" })
+  })
+
+  it("rejects a negative age", async () => {
+    const { cookie } = await registerUser(app, "pets-create-negative-age@example.com")
+
+    const response = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Aamos", species: "lizard", age: -1 },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
 })
 
 describe("GET /pets", () => {

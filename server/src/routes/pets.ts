@@ -9,9 +9,18 @@ import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 export const PET_SPECIES = ["lizard", "cat", "dog", "parrot", "snake", "rat", "hamster", "other"] as const
 
+const ageInput = z
+  .union([z.string(), z.number()])
+  .refine((value) => Number.isFinite(typeof value === "number" ? value : Number(value)) && Number(value) >= 0, {
+    message: "Age must be a non-negative number",
+  })
+  .transform((value) => String(value))
+
 const createPetSchema = z.object({
   name: z.string().trim().min(1, "Pet name is required"),
   species: z.enum(PET_SPECIES),
+  breed: z.string().trim().max(100).optional(),
+  age: ageInput.optional(),
   memberEmails: z.array(z.string().trim().toLowerCase().email()).default([]),
 })
 
@@ -19,6 +28,8 @@ const updatePetSchema = z
   .object({
     name: z.string().trim().min(1, "Pet name is required").optional(),
     species: z.enum(PET_SPECIES).optional(),
+    breed: z.string().trim().max(100).optional(),
+    age: ageInput.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: "No fields to update" })
 
@@ -50,12 +61,12 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
     const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
     if (!user) return reply.code(401).send({ error: "Not authenticated" })
 
-    const { name, species, memberEmails } = body.data
+    const { name, species, breed, age, memberEmails } = body.data
     const ownerEmail = user.email.trim().toLowerCase()
     const invitedEmails = [...new Set(memberEmails.filter((email) => email !== ownerEmail))]
 
     const pet = await db.transaction(async (tx) => {
-      const [createdPet] = await tx.insert(pets).values({ name, species, createdBy: userId }).returning()
+      const [createdPet] = await tx.insert(pets).values({ name, species, breed, age, createdBy: userId }).returning()
 
       await tx.insert(petMembers).values({
         petId: createdPet.id,
