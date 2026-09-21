@@ -11,7 +11,7 @@ import PetManager from "./components/PetManager"
 import PetDetailsModal from "./components/PetDetailsModal"
 import { PawIcon } from "./components/PawIcon"
 import { Glyph } from "./components/icons"
-import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, LogoutIcon } from "./components/NavIcons"
+import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, LogoutIcon, PencilIcon } from "./components/NavIcons"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
 import ConfirmDialog from "./components/ConfirmDialog"
@@ -974,9 +974,10 @@ function App() {
                   setIsPetDetailsOpen(true)
                 }}
                 title={t("petDetails.heading")}
-                className="transition hover:text-orange-600 dark:hover:text-orange-400"
+                className="inline-flex items-center gap-1.5 transition hover:text-orange-600 dark:hover:text-orange-400"
               >
                 {activePet.name}
+                <PencilIcon className="h-4 w-4 shrink-0 text-stone-300 dark:text-stone-500" />
               </button>
             ) : (
               "Pet Ponderings"
