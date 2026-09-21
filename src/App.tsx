@@ -274,8 +274,15 @@ function App() {
         setPetNotice(dropped === 1 ? t("app.syncDroppedOne") : t("app.syncDroppedOther", { count: dropped }))
       }
 
-      await loadPets(activePetId ?? undefined)
+      // Skip the refetch when no pet is known yet in this render (i.e. the very first
+      // load after mount/login): the session-start effect below already owns that
+      // fetch and correctly restores the remembered pet from storage. Calling loadPets
+      // again here with a stale, pet-agnostic closure would just race it — and since
+      // this effect's call is always issued later (after the await above), the
+      // "last call wins" rule in loadPets would let it override the correct restore
+      // with a fallback to the first pet in the list.
       if (activePetId) {
+        await loadPets(activePetId)
         await fetchEntries(activePetId)
       }
     }
