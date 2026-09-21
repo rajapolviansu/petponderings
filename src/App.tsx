@@ -1214,9 +1214,10 @@ function App() {
               <button
                 type="button"
                 onClick={() => setIsPetManagerOpen(false)}
-                className="rounded-full bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                aria-label={t("common.close")}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
-                {t("common.close")}
+                ×
               </button>
             </div>
             <PetManager
@@ -1251,9 +1252,10 @@ function App() {
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}
-                className="rounded-full bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                aria-label={t("common.close")}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
-                {t("common.close")}
+                ×
               </button>
             </div>
             <Settings nickname={session.user.nickname} onSave={handleSaveSettings} />
@@ -1276,9 +1278,10 @@ function App() {
               <button
                 type="button"
                 onClick={() => setIsEntryFormOpen(false)}
-                className="rounded-full bg-stone-100 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                aria-label={t("common.close")}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-black text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
-                {t("common.close")}
+                ×
               </button>
             </div>
             <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} recentFoods={recentFoods} />
