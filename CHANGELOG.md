@@ -1,0 +1,20 @@
+# Changelog
+
+Kaikki tähän projektiin tehdyt merkittävät muutokset dokumentoidaan tähän tiedostoon.
+
+Formaatti perustuu [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) -käytäntöön,
+ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
+
+## [Unreleased]
+
+### Added
+
+### Changed
+
+### Fixed
+
+## [2.1.0] - 2026-09-21
+
+Changelogin käyttöönottohetken versio (`package.json`). Tätä edeltävää historiaa ei ole
+dokumentoitu tähän tiedostoon; uudet muutokset kirjataan jatkossa yllä olevaan
+`[Unreleased]`-osioon ja siirretään omaan versio-osioonsa julkaisun yhteydessä.
