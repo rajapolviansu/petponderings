@@ -56,10 +56,6 @@ async function renderAuthenticatedApp() {
   return { user }
 }
 
-async function openHeaderMenu(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: /avaa valikko|open menu/i }))
-}
-
 function getEntryFormOverlay() {
   const heading = screen.getByRole("heading", { name: /mitä lemmikille kuuluu/i })
   const section = heading.closest("section")
@@ -75,7 +71,7 @@ describe("App entry form modal", () => {
   it("opens from the diary navigation and shows the entry form", async () => {
     const { user } = await renderAuthenticatedApp()
 
-    const nav = screen.getByRole("navigation")
+    const nav = screen.getByRole("navigation", { name: /pikavalinnat|quick actions/i })
     await user.click(within(nav).getByRole("button", { name: /tee merkintä/i }))
 
     expect(screen.getByRole("heading", { name: /mitä lemmikille kuuluu/i })).toBeInTheDocument()
@@ -85,7 +81,7 @@ describe("App entry form modal", () => {
   it("uses bottom alignment on mobile and centers on large screens", async () => {
     const { user } = await renderAuthenticatedApp()
 
-    const nav = screen.getByRole("navigation")
+    const nav = screen.getByRole("navigation", { name: /pikavalinnat|quick actions/i })
     await user.click(within(nav).getByRole("button", { name: /tee merkintä/i }))
 
     const overlay = getEntryFormOverlay()
@@ -97,7 +93,7 @@ describe("App entry form modal", () => {
   it("closes when Sulje is clicked or the backdrop is clicked", async () => {
     const { user } = await renderAuthenticatedApp()
 
-    const nav = screen.getByRole("navigation")
+    const nav = screen.getByRole("navigation", { name: /pikavalinnat|quick actions/i })
     await user.click(within(nav).getByRole("button", { name: /tee merkintä/i }))
 
     await user.click(screen.getByRole("button", { name: /^sulje$/i }))
@@ -202,7 +198,7 @@ describe("App offline sync", () => {
       expect(screen.getByText(/offline-tila/i)).toBeInTheDocument()
     })
 
-    const nav = screen.getByRole("navigation")
+    const nav = screen.getByRole("navigation", { name: /pikavalinnat|quick actions/i })
     await user.click(within(nav).getByRole("button", { name: /tee merkintä/i }))
     await user.click(screen.getByRole("button", { name: /tallenna päivä/i }))
 
@@ -355,8 +351,7 @@ describe("App realtime + outbox interplay", () => {
       act(() => emitRealtimeChange({ table: "pets", petId: mockPet.id }))
       await screen.findByRole("heading", { level: 1, name: renamedPet.name })
 
-      await openHeaderMenu(user)
-      await user.click(screen.getByRole("menuitem", { name: /lemmikit/i }))
+      await user.click(screen.getByRole("button", { name: /lemmikit/i }))
       expect(screen.queryByText(/ei yhteyttä palvelimeen/i)).not.toBeInTheDocument()
     } finally {
       cachePetsSpy.mockRestore()
@@ -401,8 +396,7 @@ describe("App settings", () => {
   it("saves nickname, language, and time format, and reflects them immediately", async () => {
     const { user } = await renderAuthenticatedApp()
 
-    await openHeaderMenu(user)
-    await user.click(screen.getByRole("menuitem", { name: /^asetukset$/i }))
+    await user.click(screen.getByRole("button", { name: /^asetukset$/i }))
 
     await user.type(screen.getByLabelText(/nimimerkki/i), "Liskomestari")
     await user.click(screen.getByRole("button", { name: "EN" }))
@@ -419,9 +413,30 @@ describe("App settings", () => {
 
     // The saved preferences take effect immediately, across the whole app.
     await user.click(screen.getByRole("button", { name: /^close$/i }))
-    await openHeaderMenu(user)
-    expect(screen.getByRole("menuitem", { name: "SETTINGS" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "SETTINGS" })).toBeInTheDocument()
     expect(screen.getByText("Liskomestari")).toBeInTheDocument()
+  })
+})
+
+describe("App header nav", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  it("exposes both the header nav and the mobile quick-actions nav by accessible name", async () => {
+    await renderAuthenticatedApp()
+
+    expect(screen.getByRole("navigation", { name: /valikko/i })).toBeInTheDocument()
+    expect(screen.getByRole("navigation", { name: /pikavalinnat/i })).toBeInTheDocument()
+  })
+
+  it("updates the theme button's accessible name when the theme changes", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    const themeButton = screen.getByRole("button", { name: /vaihda tummaan teemaan/i })
+    await user.click(themeButton)
+
+    expect(screen.getByRole("button", { name: /vaihda vaaleaan teemaan/i })).toBeInTheDocument()
   })
 })
 
@@ -495,8 +510,7 @@ describe("App delete confirmation dialog", () => {
   })
 
   async function openPetManager(user: ReturnType<typeof userEvent.setup>) {
-    await openHeaderMenu(user)
-    await user.click(screen.getByRole("menuitem", { name: /lemmikit/i }))
+    await user.click(screen.getByRole("button", { name: /lemmikit/i }))
   }
 
   it("does not delete the pet when the confirmation dialog is cancelled", async () => {
