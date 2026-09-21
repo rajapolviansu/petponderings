@@ -9,6 +9,9 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ### Added
 
+- Muistutus, jos kissan tai koiran kakkaamisesta on kulunut yli 48 tuntia: sovelluksessa näkyvä
+  ilmoituspalkki, sekä käyttäjän salliessa selainilmoitukset myös oikea järjestelmäilmoitus.
+
 ### Changed
 
 ### Fixed

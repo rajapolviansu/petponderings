@@ -324,6 +324,12 @@ const fi = {
     offlinePendingOther: "Offline-tila — {{count}} muutosta odottaa synkronointia",
     offlineNoPending: "Offline-tila — muutokset synkronoituvat kun yhteys palautuu",
   },
+  poopReminder: {
+    message: "{{name}} ei ole kakannut {{hours}} tuntiin.",
+    enableNotifications: "Salli ilmoitukset",
+    notificationTitle: "Kakkamuistutus",
+    notificationBody: "{{name}} ei ole kakannut yli 48 tuntiin.",
+  },
   entryImages: {
     openImage: "Avaa kuva suurena",
     entryImageAlt: "Merkinnän kuva {{date}}",
@@ -673,6 +679,12 @@ const en: TranslationTree = {
     offlinePendingOne: "Offline mode — 1 change awaiting sync",
     offlinePendingOther: "Offline mode — {{count}} changes awaiting sync",
     offlineNoPending: "Offline mode — changes will sync once the connection returns",
+  },
+  poopReminder: {
+    message: "{{name}} hasn't pooped in {{hours}} hours.",
+    enableNotifications: "Enable notifications",
+    notificationTitle: "Poop reminder",
+    notificationBody: "{{name}} hasn't pooped in over 48 hours.",
   },
   entryImages: {
     openImage: "Open image full-size",

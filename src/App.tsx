@@ -14,6 +14,7 @@ import { Glyph } from "./components/icons"
 import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, LogoutIcon, PencilIcon } from "./components/NavIcons"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
+import PoopReminderBanner from "./components/PoopReminderBanner"
 import ConfirmDialog from "./components/ConfirmDialog"
 import {
   ApiUser,
@@ -909,6 +910,7 @@ function App() {
     <div className="min-h-dvh bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
       <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
         <OfflineBanner isOnline={isOnline} pendingSyncCount={pendingSyncCount} />
+        <PoopReminderBanner entries={entries} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
 
         {/* HEADER */}
         <header className="no-print mb-10 pt-8 flex flex-col items-center text-center">
