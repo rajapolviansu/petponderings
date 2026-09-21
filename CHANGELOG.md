@@ -16,6 +16,9 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ### Fixed
 
+- Sovelluksen päivittäminen (esim. vetämällä ylhäältä alas) ei enää vaihda aktiivista lemmikkiä
+  ensimmäisenä luotuun lemmikkiin, vaan pysyy viimeksi valitussa.
+
 ## [2.1.0] - 2026-09-21
 
 Changelogin käyttöönottohetken versio (`package.json`). Tätä edeltävää historiaa ei ole

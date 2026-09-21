@@ -639,12 +639,8 @@ describe("App pet details modal", () => {
   })
 
   it("clears an existing breed, age and extra info when the fields are emptied and saved", async () => {
-    // Mount fires two independent effects that both call petsApi.list once the
-    // session settles (outbox-flush-on-reconnect and the initial pets fetch) —
-    // both need the "before" value queued, or the second call's plain mockPet
-    // would clobber it.
     const petWithDetails = { ...mockPet, breed: "Parta-agama", age: 3, notes: "Pitää lämpimästä" }
-    vi.mocked(petsApi.list).mockResolvedValueOnce([petWithDetails]).mockResolvedValueOnce([petWithDetails])
+    vi.mocked(petsApi.list).mockResolvedValueOnce([petWithDetails])
     const { user } = await renderAuthenticatedApp()
     await screen.findByText("Parta-agama • 3 v.")
 
@@ -710,5 +706,46 @@ describe("App mobile view persistence", () => {
 
     expect(screen.getByRole("button", { name: "Ruokaopas" })).toHaveClass("bg-orange-600")
     expect(screen.getByRole("button", { name: "Päiväkirja" })).not.toHaveClass("bg-stone-800")
+  })
+})
+
+describe("App active pet persistence", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  afterEach(() => {
+    if (defaultPetsList) vi.mocked(petsApi.list).mockImplementation(defaultPetsList)
+    if (defaultEntriesList) vi.mocked(entriesApi.list).mockImplementation(defaultEntriesList)
+  })
+
+  it("stays on the manually selected pet across a reload instead of resetting to the first-created pet", async () => {
+    const catPet = { ...mockPet, id: "pet-cat", name: "Kissa", species: "cat" as const }
+    vi.mocked(petsApi.list).mockResolvedValue([mockPet, catPet])
+
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: /lemmikit/i }))
+    await user.click(
+      screen.getByRole("button", {
+        name: (accessibleName) => accessibleName.includes(catPet.name) && !accessibleName.includes("Poista")
+      })
+    )
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1, name: catPet.name })).toBeInTheDocument()
+    })
+
+    // Simulate a page reload (e.g. a pull-to-refresh gesture): tear down the
+    // app and mount a fresh instance, exactly what a real reload does to
+    // React state. The outbox-flush-on-reconnect effect must not stomp on
+    // the remembered pet with the server's first-listed one (the lizard).
+    cleanup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1, name: catPet.name })).toBeInTheDocument()
+    })
+    expect(screen.queryByRole("heading", { level: 1, name: mockPet.name })).not.toBeInTheDocument()
   })
 })
