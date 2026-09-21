@@ -1204,22 +1204,20 @@ function App() {
           role="presentation"
         >
           <section
-            className="w-full max-w-2xl"
+            className="relative w-full max-w-2xl"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={t("app.petManagerAriaLabel")}
           >
-            <div className="mb-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsPetManagerOpen(false)}
-                aria-label={t("common.close")}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-              >
-                ×
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsPetManagerOpen(false)}
+              aria-label={t("common.close")}
+              className="absolute -top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+            >
+              ×
+            </button>
             <PetManager
               pets={pets}
               activePetId={activePetId}
@@ -1242,22 +1240,20 @@ function App() {
           role="presentation"
         >
           <section
-            className="w-full max-w-2xl"
+            className="relative w-full max-w-2xl"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={t("app.settingsAriaLabel")}
           >
-            <div className="mb-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(false)}
-                aria-label={t("common.close")}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-sm transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-              >
-                ×
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(false)}
+              aria-label={t("common.close")}
+              className="absolute -top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+            >
+              ×
+            </button>
             <Settings nickname={session.user.nickname} onSave={handleSaveSettings} />
           </section>
         </div>
