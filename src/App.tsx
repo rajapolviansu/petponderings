@@ -1214,7 +1214,7 @@ function App() {
               type="button"
               onClick={() => setIsPetManagerOpen(false)}
               aria-label={t("common.close")}
-              className="absolute -top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
@@ -1250,7 +1250,7 @@ function App() {
               type="button"
               onClick={() => setIsSettingsOpen(false)}
               aria-label={t("common.close")}
-              className="absolute -top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
