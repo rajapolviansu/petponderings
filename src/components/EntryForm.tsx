@@ -354,6 +354,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
   )
 
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+  const showLength = petSpecies !== "cat" && petSpecies !== "dog"
   const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
   const weightUnit = getWeightUnit(petSpecies)
   const foodPlaceholderKey =
@@ -472,7 +473,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className={showLength ? "grid grid-cols-2 gap-4" : "grid grid-cols-1 gap-4"}>
           <div className="space-y-1">
             <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel", { unit: weightUnit })}</label>
             <input
@@ -483,15 +484,17 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
               className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.lengthLabel")}</label>
-            <input 
-              type="number" 
-              value={formData.length || ''}
-              onChange={(e) => setFormData({...formData, length: Number(e.target.value)})}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
-            />
-          </div>
+          {showLength && (
+            <div className="space-y-1">
+              <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.lengthLabel")}</label>
+              <input
+                type="number"
+                value={formData.length || ''}
+                onChange={(e) => setFormData({...formData, length: Number(e.target.value)})}
+                className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
+              />
+            </div>
+          )}
         </div>
 
         <div className="space-y-1">
