@@ -418,6 +418,28 @@ describe("App settings", () => {
   })
 })
 
+describe("App header nav", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("pp-theme", "light")
+  })
+
+  it("exposes both the header nav and the mobile quick-actions nav by accessible name", async () => {
+    await renderAuthenticatedApp()
+
+    expect(screen.getByRole("navigation", { name: /valikko/i })).toBeInTheDocument()
+    expect(screen.getByRole("navigation", { name: /pikavalinnat/i })).toBeInTheDocument()
+  })
+
+  it("updates the theme button's accessible name when the theme changes", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    const themeButton = screen.getByRole("button", { name: /vaihda tummaan teemaan/i })
+    await user.click(themeButton)
+
+    expect(screen.getByRole("button", { name: /vaihda vaaleaan teemaan/i })).toBeInTheDocument()
+  })
+})
+
 describe("App species care flag filter", () => {
   beforeEach(() => {
     window.localStorage.setItem("pp-theme", "light")
