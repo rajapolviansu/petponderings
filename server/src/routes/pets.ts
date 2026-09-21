@@ -31,11 +31,19 @@ const breedInput = z
   .optional()
   .transform((value) => (value ? value : undefined))
 
+const notesInput = z
+  .string()
+  .trim()
+  .max(2000)
+  .optional()
+  .transform((value) => (value ? value : undefined))
+
 const createPetSchema = z.object({
   name: z.string().trim().min(1, "Pet name is required"),
   species: z.enum(PET_SPECIES),
   breed: breedInput,
   age: ageInput.optional(),
+  notes: notesInput,
   memberEmails: z.array(z.string().trim().toLowerCase().email()).default([]),
 })
 
@@ -45,6 +53,7 @@ const updatePetSchema = z
     species: z.enum(PET_SPECIES).optional(),
     breed: breedInput,
     age: ageInput.optional(),
+    notes: notesInput,
   })
   .refine((data) => Object.keys(data).length > 0, { message: "No fields to update" })
 
@@ -76,12 +85,12 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
     const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
     if (!user) return reply.code(401).send({ error: "Not authenticated" })
 
-    const { name, species, breed, age, memberEmails } = body.data
+    const { name, species, breed, age, notes, memberEmails } = body.data
     const ownerEmail = user.email.trim().toLowerCase()
     const invitedEmails = [...new Set(memberEmails.filter((email) => email !== ownerEmail))]
 
     const pet = await db.transaction(async (tx) => {
-      const [createdPet] = await tx.insert(pets).values({ name, species, breed, age, createdBy: userId }).returning()
+      const [createdPet] = await tx.insert(pets).values({ name, species, breed, age, notes, createdBy: userId }).returning()
 
       await tx.insert(petMembers).values({
         petId: createdPet.id,

@@ -49,6 +49,9 @@ export function createApiClientMockModule() {
     petsApi: {
       list: vi.fn().mockResolvedValue([mockPet]),
       create: vi.fn().mockResolvedValue(mockPet),
+      update: vi.fn((petId: string, updates: Partial<Pet>) =>
+        Promise.resolve({ ...mockPet, id: petId, ...updates })
+      ),
       remove: vi.fn().mockResolvedValue({ ok: true }),
     },
     petMembershipsApi: {

@@ -8,6 +8,7 @@ import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
 import PetManager from "./components/PetManager"
+import PetDetailsModal from "./components/PetDetailsModal"
 import { PawIcon } from "./components/PawIcon"
 import { Glyph } from "./components/icons"
 import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, LogoutIcon } from "./components/NavIcons"
@@ -148,6 +149,9 @@ function App() {
   const [activeView, setActiveView] = useState<"diary" | "food-guide">(() => getInitialView())
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isPetManagerOpen, setIsPetManagerOpen] = useState(false)
+  const [isPetDetailsOpen, setIsPetDetailsOpen] = useState(false)
+  const [isSavingPetDetails, setIsSavingPetDetails] = useState(false)
+  const [petDetailsError, setPetDetailsError] = useState<string | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
@@ -516,6 +520,25 @@ function App() {
       return false
     } finally {
       setIsCreatingPet(false)
+    }
+  }
+
+  const handleUpdatePet = async (updates: { species: PetSpecies; breed: string; age: number | null; notes: string }) => {
+    if (!activePetId) return false
+
+    setIsSavingPetDetails(true)
+    setPetDetailsError(null)
+
+    try {
+      await petsApi.update(activePetId, updates)
+      await loadPets(activePetId)
+      return true
+    } catch (err: any) {
+      console.error("Lemmikin tietojen tallennus epäonnistui:", err.message)
+      setPetDetailsError(describeApiError(err, t("petDetails.saveFailed")))
+      return false
+    } finally {
+      setIsSavingPetDetails(false)
     }
   }
 
@@ -943,7 +966,21 @@ function App() {
             )}
           </div>
           <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
-            {activePet?.name || "Pet Ponderings"}
+            {activePet ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPetDetailsError(null)
+                  setIsPetDetailsOpen(true)
+                }}
+                title={t("petDetails.heading")}
+                className="transition hover:text-orange-600 dark:hover:text-orange-400"
+              >
+                {activePet.name}
+              </button>
+            ) : (
+              "Pet Ponderings"
+            )}
           </h1>
           {(activePet?.breed || activePet?.age != null) && (
             <p className="text-stone-400 text-xs font-semibold mt-1 dark:text-stone-400">
@@ -951,6 +988,9 @@ function App() {
                 .filter(Boolean)
                 .join(" • ")}
             </p>
+          )}
+          {activePet?.notes && (
+            <p className="text-stone-400 text-xs mt-1 max-w-sm dark:text-stone-400">{activePet.notes}</p>
           )}
           <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-3 dark:text-stone-300">
             {session.user.nickname || session.user.email}
@@ -1188,6 +1228,15 @@ function App() {
             />
           </section>
         </div>
+      )}
+      {isPetDetailsOpen && activePet && (
+        <PetDetailsModal
+          pet={activePet}
+          isSaving={isSavingPetDetails}
+          error={petDetailsError}
+          onSave={handleUpdatePet}
+          onClose={() => setIsPetDetailsOpen(false)}
+        />
       )}
       {isSettingsOpen && (
         <div
