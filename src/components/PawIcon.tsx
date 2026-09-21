@@ -1,17 +1,34 @@
 /**
- * The paw silhouette used in the app's favicon and PWA icons (public/favicon.svg),
- * extracted as a component so the same crisp mark can be reused as the app logo
- * inside the UI instead of a platform emoji (which renders inconsistently across
- * OS/browsers).
+ * The paw-in-heart silhouette used in the app's favicon and PWA icons
+ * (public/favicon.svg), extracted as a component so the same crisp mark can
+ * be reused as the app logo inside the UI instead of a platform emoji (which
+ * renders inconsistently across OS/browsers). The path is the combined
+ * outline traced from the favicon artwork, flattened to a single tone.
  */
 export function PawIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" role="img" aria-hidden="true" className={className} fill="currentColor">
-      <ellipse cx="32" cy="39.5" rx="12" ry="9.5" />
-      <circle cx="20" cy="24" r="5" />
-      <circle cx="28.25" cy="18.75" r="5.5" />
-      <circle cx="36.5" cy="18.75" r="5.5" />
-      <circle cx="44.5" cy="24" r="5" />
+    <svg viewBox="0 0 394 394" role="img" aria-hidden="true" className={className} fill="currentColor">
+      <g transform="translate(0,394) scale(0.1,-0.1)">
+        <path d="M2225 3734 c-309 -44 -421 -108 -626 -354 -75 -90 -128 -180 -155
+-264 -25 -80 -22 -79 -114 -40 -135 58 -392 44 -585 -33 -206 -82 -323 -199
+-435 -437 -79 -166 -95 -235 -95 -411 0 -274 67 -424 328 -738 131 -157 356
+-343 516 -426 121 -62 577 -260 681 -296 144 -49 203 -81 290 -162 127 -118
+230 -273 230 -345 0 -16 4 -28 9 -28 23 0 28 35 26 185 -2 216 -45 331 -173
+463 -69 71 -45 88 111 80 69 -3 80 -7 188 -69 201 -115 290 -146 392 -136 232
+23 356 179 345 434 -4 102 -38 189 -118 308 -77 113 -94 157 -126 325 -28 150
+-150 250 -326 270 -160 18 -221 -3 -343 -120 -68 -66 -181 -150 -199 -150 -3
+0 -56 -30 -118 -67 -253 -150 -372 -354 -318 -542 13 -47 10 -47 -59 -12 -221
+112 -462 301 -551 431 -122 179 -232 481 -231 638 0 174 94 301 281 379 84 35
+284 40 385 9 180 -56 262 3 403 284 90 180 176 280 287 334 215 104 494 -20
+610 -272 61 -133 70 -147 87 -150 36 -7 300 113 338 153 34 36 23 101 -40 233
+-134 280 -331 453 -571 502 -96 19 -268 32 -324 24z M2382 3031 c-135 -46
+-222 -181 -244 -375 -33 -298 141 -480 360 -376 182 86 287 326 223 511 -72
+212 -187 293 -339 240z M3145 2851 c-179 -47 -327 -231 -359 -444 -21 -138 -9
+-182 73 -259 69 -65 118 -83 194 -74 224 26 446 386 369 598 -45 124 -173 206
+-277 179z M1763 2562 c-138 -49 -211 -192 -201 -397 15 -323 371 -415 504
+-130 128 276 -64 610 -303 527z M3384 2115 c-200 -101 -333 -430 -228 -562
+184 -232 610 55 569 383 -20 161 -195 253 -341 179z" />
+      </g>
     </svg>
   )
 }
