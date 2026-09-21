@@ -91,6 +91,8 @@ export interface Pet {
   id: string;
   name: string;
   species: PetSpecies;
+  breed?: string | null;
+  age?: number | null;
   created_by: string;
   created_at: string;
   updated_at: string;

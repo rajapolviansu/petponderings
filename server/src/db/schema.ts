@@ -17,6 +17,8 @@ export const pets = pgTable("pets", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   species: text("species").notNull().default("lizard"),
+  breed: text("breed"),
+  age: numeric("age"),
   createdBy: uuid("created_by")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),

@@ -479,7 +479,13 @@ function App() {
     }
   }
 
-  const createPet = async (name: string, species: PetSpecies, memberEmails: string[]) => {
+  const createPet = async (
+    name: string,
+    species: PetSpecies,
+    memberEmails: string[],
+    breed: string,
+    age: number | null
+  ) => {
     const userId = session?.user?.id
     if (!userId) {
       alert(t("app.sessionExpiredAlert"))
@@ -494,7 +500,7 @@ function App() {
       const currentUserEmail = session.user.email?.trim().toLowerCase() || null
       const invitedEmails = uniqueEmails(memberEmails, currentUserEmail)
 
-      const pet = await petsApi.create(name, species, invitedEmails)
+      const pet = await petsApi.create(name, species, invitedEmails, breed, age)
 
       // Invite emails await their own issue — the server has no mail sending yet.
       // The invite activates when the invited person logs in with the same address:
@@ -556,8 +562,14 @@ function App() {
     setIsPetManagerOpen(false)
   }
 
-  const createPetAndClose = async (name: string, species: PetSpecies, memberEmails: string[]) => {
-    const wasCreated = await createPet(name, species, memberEmails)
+  const createPetAndClose = async (
+    name: string,
+    species: PetSpecies,
+    memberEmails: string[],
+    breed: string,
+    age: number | null
+  ) => {
+    const wasCreated = await createPet(name, species, memberEmails, breed, age)
     if (wasCreated) setIsPetManagerOpen(false)
     return wasCreated
   }
@@ -980,6 +992,13 @@ function App() {
           <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
             {activePet?.name || "Pet Ponderings"}
           </h1>
+          {(activePet?.breed || activePet?.age != null) && (
+            <p className="text-stone-400 text-xs font-semibold mt-1 dark:text-stone-400">
+              {[activePet?.breed, activePet?.age != null ? t("app.ageYears", { age: activePet.age }) : null]
+                .filter(Boolean)
+                .join(" • ")}
+            </p>
+          )}
           <p className="text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-3 dark:text-stone-300">
             {session.user.nickname || session.user.email}
           </p>
