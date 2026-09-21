@@ -316,7 +316,6 @@ const fi = {
     saveButton: "Tallenna",
     saving: "Tallennetaan...",
     saveFailed: "Tietojen tallennus epäonnistui.",
-    onlyOwnersNotice: "Vain omistajat voivat muokata lemmikin tietoja.",
   },
   offlineBanner: {
     syncingOne: "Synkronoidaan... 1 muutos jäljellä",
@@ -667,7 +666,6 @@ const en: TranslationTree = {
     saveButton: "Save",
     saving: "Saving...",
     saveFailed: "Failed to save the pet's details.",
-    onlyOwnersNotice: "Only owners can edit the pet's details.",
   },
   offlineBanner: {
     syncingOne: "Syncing... 1 change remaining",

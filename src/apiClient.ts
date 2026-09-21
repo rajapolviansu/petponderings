@@ -316,19 +316,23 @@ export const petsApi = {
     return toPet(pet)
   },
 
+  /**
+   * A field left out of `updates` (`undefined`) is left unchanged; an empty
+   * string (breed/notes) or `null` (age) explicitly clears the stored value
+   * — omitEmpty is deliberately not used here, since it would drop those
+   * clearing values along with the truly-absent ones.
+   */
   update: async (
     petId: string,
     updates: { species?: PetSpecies; breed?: string; age?: number | null; notes?: string }
   ): Promise<Pet> => {
-    const { pet } = await patchJson<{ pet: ApiPet }>(
-      `/pets/${petId}`,
-      omitEmpty({
-        species: updates.species,
-        breed: updates.breed || undefined,
-        age: updates.age,
-        notes: updates.notes || undefined
-      })
-    )
+    const payload: Record<string, unknown> = {}
+    if (updates.species !== undefined) payload.species = updates.species
+    if (updates.breed !== undefined) payload.breed = updates.breed || null
+    if (updates.age !== undefined) payload.age = updates.age
+    if (updates.notes !== undefined) payload.notes = updates.notes || null
+
+    const { pet } = await patchJson<{ pet: ApiPet }>(`/pets/${petId}`, payload)
     return toPet(pet)
   },
 

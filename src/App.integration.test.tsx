@@ -638,6 +638,43 @@ describe("App pet details modal", () => {
     expect(screen.getByText("Pitää lämpimästä")).toBeInTheDocument()
   })
 
+  it("clears an existing breed, age and extra info when the fields are emptied and saved", async () => {
+    // Mount fires two independent effects that both call petsApi.list once the
+    // session settles (outbox-flush-on-reconnect and the initial pets fetch) —
+    // both need the "before" value queued, or the second call's plain mockPet
+    // would clobber it.
+    const petWithDetails = { ...mockPet, breed: "Parta-agama", age: 3, notes: "Pitää lämpimästä" }
+    vi.mocked(petsApi.list).mockResolvedValueOnce([petWithDetails]).mockResolvedValueOnce([petWithDetails])
+    const { user } = await renderAuthenticatedApp()
+    await screen.findByText("Parta-agama • 3 v.")
+
+    const clearedPet = { ...mockPet, breed: null, age: null, notes: null }
+    vi.mocked(petsApi.list).mockResolvedValueOnce([clearedPet])
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+
+    await user.clear(within(dialog).getByLabelText(/rotu\/laji/i))
+    await user.clear(within(dialog).getByLabelText(/ikä vuosina/i))
+    await user.clear(within(dialog).getByLabelText(/lisäinfo/i))
+    await user.click(within(dialog).getByRole("button", { name: /tallenna/i }))
+
+    await waitFor(() => {
+      expect(petsApi.update).toHaveBeenCalledWith(mockPet.id, {
+        species: mockPet.species,
+        breed: "",
+        age: null,
+        notes: ""
+      })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Lemmikin tiedot" })).not.toBeInTheDocument()
+    })
+    expect(screen.queryByText("Parta-agama • 3 v.")).not.toBeInTheDocument()
+    expect(screen.queryByText("Pitää lämpimästä")).not.toBeInTheDocument()
+  })
+
   it("shows an error and keeps the modal open if saving fails", async () => {
     vi.mocked(petsApi.update).mockRejectedValueOnce(new Error("Tallennus epäonnistui palvelimella"))
     const { user } = await renderAuthenticatedApp()
