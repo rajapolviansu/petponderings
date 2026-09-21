@@ -104,6 +104,19 @@ describe("POST /pets", () => {
     expect(response.json().pet).toMatchObject({ age: "16" })
   })
 
+  it("stores optional notes", async () => {
+    const { cookie } = await registerUser(app, "pets-create-notes@example.com")
+
+    const response = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Ruusu", species: "cat", notes: "Allerginen kananlihalle" },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().pet).toMatchObject({ notes: "Allerginen kananlihalle" })
+  })
+
   it("treats a whitespace-only breed as not provided", async () => {
     const { cookie } = await registerUser(app, "pets-create-blank-breed@example.com")
 
@@ -156,6 +169,64 @@ describe("PATCH /pets/:petId", () => {
     const response = await authedInject(app, cookie, { method: "PATCH", url: `/pets/${petId}`, payload: { name: "Aamos II" } })
     expect(response.statusCode).toBe(200)
     expect(response.json().pet).toMatchObject({ name: "Aamos II" })
+  })
+
+  it("lets an owner fill in breed, age, and notes after creation", async () => {
+    const { cookie } = await registerUser(app, "pets-patch-details@example.com")
+    const created = await authedInject(app, cookie, { method: "POST", url: "/pets", payload: { name: "Aamos", species: "lizard" } })
+    const petId = created.json().pet.id
+
+    const response = await authedInject(app, cookie, {
+      method: "PATCH",
+      url: `/pets/${petId}`,
+      payload: { breed: "Parta-agama", age: 3, notes: "Pitää lämpimästä" },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().pet).toMatchObject({ breed: "Parta-agama", age: "3", notes: "Pitää lämpimästä" })
+  })
+
+  it("clears a previously stored breed, age, and notes when explicitly set to null", async () => {
+    const { cookie } = await registerUser(app, "pets-patch-clear@example.com")
+    const created = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Aamos", species: "lizard", breed: "Parta-agama", age: 3, notes: "Pitää lämpimästä" },
+    })
+    const petId = created.json().pet.id
+
+    const response = await authedInject(app, cookie, {
+      method: "PATCH",
+      url: `/pets/${petId}`,
+      payload: { breed: null, age: null, notes: null },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().pet).toMatchObject({ breed: null, age: null, notes: null })
+  })
+
+  it("leaves breed, age, and notes untouched when they are left out of the request", async () => {
+    const { cookie } = await registerUser(app, "pets-patch-leave-untouched@example.com")
+    const created = await authedInject(app, cookie, {
+      method: "POST",
+      url: "/pets",
+      payload: { name: "Aamos", species: "lizard", breed: "Parta-agama", age: 3, notes: "Pitää lämpimästä" },
+    })
+    const petId = created.json().pet.id
+
+    const response = await authedInject(app, cookie, {
+      method: "PATCH",
+      url: `/pets/${petId}`,
+      payload: { name: "Aamos II" },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().pet).toMatchObject({
+      name: "Aamos II",
+      breed: "Parta-agama",
+      age: "3",
+      notes: "Pitää lämpimästä",
+    })
   })
 
   it("rejects a non-owner editor with 403", async () => {

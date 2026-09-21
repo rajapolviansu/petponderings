@@ -19,6 +19,7 @@ export const pets = pgTable("pets", {
   species: text("species").notNull().default("lizard"),
   breed: text("breed"),
   age: numeric("age"),
+  notes: text("notes"),
   createdBy: uuid("created_by")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),

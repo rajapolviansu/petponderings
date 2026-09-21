@@ -591,6 +591,103 @@ describe("App delete confirmation dialog", () => {
   })
 })
 
+describe("App pet details modal", () => {
+  afterEach(() => {
+    if (defaultPetsList) vi.mocked(petsApi.list).mockImplementation(defaultPetsList)
+  })
+
+  it("opens the pet details modal with the pet's current values when its name is clicked", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+    expect(within(dialog).getByText(mockPet.name)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(/^laji$/i)).toHaveValue(mockPet.species)
+    expect(within(dialog).getByLabelText(/rotu\/laji/i)).toHaveValue("")
+    expect(within(dialog).getByLabelText(/lisäinfo/i)).toHaveValue("")
+  })
+
+  it("saves updated breed, age and extra info, then shows them under the pet name", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    const updatedPet = { ...mockPet, breed: "Parta-agama", age: 3, notes: "Pitää lämpimästä" }
+    vi.mocked(petsApi.list).mockResolvedValueOnce([updatedPet])
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+
+    await user.type(within(dialog).getByLabelText(/rotu\/laji/i), "Parta-agama")
+    await user.type(within(dialog).getByLabelText(/ikä vuosina/i), "3")
+    await user.type(within(dialog).getByLabelText(/lisäinfo/i), "Pitää lämpimästä")
+    await user.click(within(dialog).getByRole("button", { name: /tallenna/i }))
+
+    await waitFor(() => {
+      expect(petsApi.update).toHaveBeenCalledWith(mockPet.id, {
+        species: mockPet.species,
+        breed: "Parta-agama",
+        age: 3,
+        notes: "Pitää lämpimästä"
+      })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Lemmikin tiedot" })).not.toBeInTheDocument()
+    })
+    expect(screen.getByText("Parta-agama • 3 v.")).toBeInTheDocument()
+    expect(screen.getByText("Pitää lämpimästä")).toBeInTheDocument()
+  })
+
+  it("clears an existing breed, age and extra info when the fields are emptied and saved", async () => {
+    // Mount fires two independent effects that both call petsApi.list once the
+    // session settles (outbox-flush-on-reconnect and the initial pets fetch) —
+    // both need the "before" value queued, or the second call's plain mockPet
+    // would clobber it.
+    const petWithDetails = { ...mockPet, breed: "Parta-agama", age: 3, notes: "Pitää lämpimästä" }
+    vi.mocked(petsApi.list).mockResolvedValueOnce([petWithDetails]).mockResolvedValueOnce([petWithDetails])
+    const { user } = await renderAuthenticatedApp()
+    await screen.findByText("Parta-agama • 3 v.")
+
+    const clearedPet = { ...mockPet, breed: null, age: null, notes: null }
+    vi.mocked(petsApi.list).mockResolvedValueOnce([clearedPet])
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+
+    await user.clear(within(dialog).getByLabelText(/rotu\/laji/i))
+    await user.clear(within(dialog).getByLabelText(/ikä vuosina/i))
+    await user.clear(within(dialog).getByLabelText(/lisäinfo/i))
+    await user.click(within(dialog).getByRole("button", { name: /tallenna/i }))
+
+    await waitFor(() => {
+      expect(petsApi.update).toHaveBeenCalledWith(mockPet.id, {
+        species: mockPet.species,
+        breed: "",
+        age: null,
+        notes: ""
+      })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Lemmikin tiedot" })).not.toBeInTheDocument()
+    })
+    expect(screen.queryByText("Parta-agama • 3 v.")).not.toBeInTheDocument()
+    expect(screen.queryByText("Pitää lämpimästä")).not.toBeInTheDocument()
+  })
+
+  it("shows an error and keeps the modal open if saving fails", async () => {
+    vi.mocked(petsApi.update).mockRejectedValueOnce(new Error("Tallennus epäonnistui palvelimella"))
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+    await user.click(within(dialog).getByRole("button", { name: /tallenna/i }))
+
+    expect(await within(dialog).findByText("Tallennus epäonnistui palvelimella")).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: "Lemmikin tiedot" })).toBeInTheDocument()
+  })
+})
+
 describe("App mobile view persistence", () => {
   afterEach(() => {
     window.history.replaceState({}, "", "/")

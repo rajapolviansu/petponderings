@@ -31,11 +31,38 @@ const breedInput = z
   .optional()
   .transform((value) => (value ? value : undefined))
 
+const notesInput = z
+  .string()
+  .trim()
+  .max(2000)
+  .optional()
+  .transform((value) => (value ? value : undefined))
+
+/**
+ * Update-only variants that additionally accept `null` (and treat a blank
+ * string the same way) to mean "clear this field", distinct from the field
+ * being left out of the request body entirely, which means "leave it
+ * unchanged" — omitted keys never reach `.set()` below, but an explicit
+ * `null` does, and Drizzle writes SQL NULL for those.
+ */
+const nullableBreedInput = z
+  .union([z.string().trim().max(100), z.null()])
+  .optional()
+  .transform((value) => (value === undefined ? undefined : value || null))
+
+const nullableNotesInput = z
+  .union([z.string().trim().max(2000), z.null()])
+  .optional()
+  .transform((value) => (value === undefined ? undefined : value || null))
+
+const nullableAgeInput = z.union([ageInput, z.null()]).optional()
+
 const createPetSchema = z.object({
   name: z.string().trim().min(1, "Pet name is required"),
   species: z.enum(PET_SPECIES),
   breed: breedInput,
   age: ageInput.optional(),
+  notes: notesInput,
   memberEmails: z.array(z.string().trim().toLowerCase().email()).default([]),
 })
 
@@ -43,8 +70,9 @@ const updatePetSchema = z
   .object({
     name: z.string().trim().min(1, "Pet name is required").optional(),
     species: z.enum(PET_SPECIES).optional(),
-    breed: breedInput,
-    age: ageInput.optional(),
+    breed: nullableBreedInput,
+    age: nullableAgeInput,
+    notes: nullableNotesInput,
   })
   .refine((data) => Object.keys(data).length > 0, { message: "No fields to update" })
 
@@ -76,12 +104,12 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
     const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
     if (!user) return reply.code(401).send({ error: "Not authenticated" })
 
-    const { name, species, breed, age, memberEmails } = body.data
+    const { name, species, breed, age, notes, memberEmails } = body.data
     const ownerEmail = user.email.trim().toLowerCase()
     const invitedEmails = [...new Set(memberEmails.filter((email) => email !== ownerEmail))]
 
     const pet = await db.transaction(async (tx) => {
-      const [createdPet] = await tx.insert(pets).values({ name, species, breed, age, createdBy: userId }).returning()
+      const [createdPet] = await tx.insert(pets).values({ name, species, breed, age, notes, createdBy: userId }).returning()
 
       await tx.insert(petMembers).values({
         petId: createdPet.id,

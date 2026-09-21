@@ -166,6 +166,7 @@ interface ApiPet {
   species: PetSpecies
   breed: string | null
   age: string | null
+  notes: string | null
   createdBy: string
   createdAt: string
   updatedAt: string
@@ -229,6 +230,7 @@ const toPet = (row: ApiPet): Pet => ({
   species: row.species,
   breed: row.breed,
   age: row.age === null ? null : Number(row.age),
+  notes: row.notes,
   created_by: row.createdBy,
   created_at: row.createdAt,
   updated_at: row.updatedAt
@@ -311,6 +313,26 @@ export const petsApi = {
       "/pets",
       omitEmpty({ name, species, memberEmails, breed: breed || undefined, age })
     )
+    return toPet(pet)
+  },
+
+  /**
+   * A field left out of `updates` (`undefined`) is left unchanged; an empty
+   * string (breed/notes) or `null` (age) explicitly clears the stored value
+   * — omitEmpty is deliberately not used here, since it would drop those
+   * clearing values along with the truly-absent ones.
+   */
+  update: async (
+    petId: string,
+    updates: { species?: PetSpecies; breed?: string; age?: number | null; notes?: string }
+  ): Promise<Pet> => {
+    const payload: Record<string, unknown> = {}
+    if (updates.species !== undefined) payload.species = updates.species
+    if (updates.breed !== undefined) payload.breed = updates.breed || null
+    if (updates.age !== undefined) payload.age = updates.age
+    if (updates.notes !== undefined) payload.notes = updates.notes || null
+
+    const { pet } = await patchJson<{ pet: ApiPet }>(`/pets/${petId}`, payload)
     return toPet(pet)
   },
 
