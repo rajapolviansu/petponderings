@@ -27,12 +27,6 @@ const BREED_PLACEHOLDER_KEY: Partial<Record<PetSpecies, string>> = {
   lizard: "petManager.breedPlaceholderLizard",
 }
 
-const parseEmails = (value: string) =>
-  value
-    .split(/[\n,;]+/)
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean)
-
 const PetManager = ({
   pets,
   activePetId,
@@ -50,7 +44,6 @@ const PetManager = ({
   const [species, setSpecies] = useState<PetSpecies>("lizard")
   const [breed, setBreed] = useState("")
   const [age, setAge] = useState("")
-  const [memberEmails, setMemberEmails] = useState("")
 
   const breedSuggestions = getBreedSuggestions(species, language)
   const breedPlaceholder = t(BREED_PLACEHOLDER_KEY[species] ?? "petManager.breedPlaceholderGeneric")
@@ -65,7 +58,7 @@ const PetManager = ({
     const wasCreated = await onCreatePet(
       trimmedName,
       species,
-      parseEmails(memberEmails),
+      [],
       breed.trim(),
       parsedAge !== null && Number.isFinite(parsedAge) ? parsedAge : null
     )
@@ -75,7 +68,6 @@ const PetManager = ({
     setSpecies("lizard")
     setBreed("")
     setAge("")
-    setMemberEmails("")
   }
 
   return (
@@ -145,8 +137,8 @@ const PetManager = ({
 
       <form onSubmit={handleSubmit} className="mt-5 grid gap-3 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
-          <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            {t("petManager.petNameLabel")}
+          <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
+            <span className="flex min-h-[2rem] items-end">{t("petManager.petNameLabel")}</span>
             <input
               type="text"
               value={name}
@@ -156,8 +148,8 @@ const PetManager = ({
             />
           </label>
 
-          <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            {t("petManager.speciesLabel")}
+          <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
+            <span className="flex min-h-[2rem] items-end">{t("petManager.speciesLabel")}</span>
             <select
               value={species}
               onChange={(event) => {
@@ -174,8 +166,8 @@ const PetManager = ({
             </select>
           </label>
 
-          <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            {t("petManager.breedLabel")}
+          <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
+            <span className="flex min-h-[2rem] items-end">{t("petManager.breedLabel")}</span>
             <input
               type="text"
               list="pet-breed-suggestions"
@@ -193,8 +185,8 @@ const PetManager = ({
             )}
           </label>
 
-          <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            {t("petManager.ageLabel")}
+          <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
+            <span className="flex min-h-[2rem] items-end">{t("petManager.ageLabel")}</span>
             <input
               type="number"
               min={0}
@@ -207,18 +199,7 @@ const PetManager = ({
           </label>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
-            {t("petManager.membersLabel")}
-            <input
-              type="text"
-              value={memberEmails}
-              onChange={(event) => setMemberEmails(event.target.value)}
-              placeholder={t("petManager.membersPlaceholder")}
-              className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-            />
-          </label>
-
+        <div className="flex justify-end">
           <button
             type="submit"
             disabled={isCreating || !name.trim()}
@@ -227,9 +208,6 @@ const PetManager = ({
             {isCreating ? t("petManager.creating") : t("common.createPet")}
           </button>
         </div>
-        <p className="text-[11px] font-medium text-stone-400 dark:text-stone-500">
-          {t("petManager.helperText")}
-        </p>
       </form>
 
       {error && <p className="mt-3 text-xs font-semibold text-red-500">{error}</p>}
