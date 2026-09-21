@@ -32,6 +32,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
   const { t, locale } = useTranslation()
   const { timeFormat } = useTimeFormat()
   const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+  const showLength = petSpecies !== "cat" && petSpecies !== "dog"
   const weightUnit = getWeightUnit(petSpecies)
   const totalWater = entries.reduce((sum, entry) => sum + Number(entry.water || 0), 0)
   const averageWater = entries.length > 0 ? (totalWater / entries.length).toFixed(1) : "0.0"
@@ -97,10 +98,12 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
               <p className="text-stone-500">{t("printableReport.latestWeight")}</p>
               <p className="text-lg font-black text-stone-900">{latestWeightEntry ? `${gramsToDisplayWeight(latestWeightEntry.weight, weightUnit)} ${weightUnit}` : "-"}</p>
             </div>
-            <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
-              <p className="text-stone-500">{t("printableReport.latestLength")}</p>
-              <p className="text-lg font-black text-stone-900">{latestLengthEntry ? `${latestLengthEntry.length} cm` : "-"}</p>
-            </div>
+            {showLength && (
+              <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
+                <p className="text-stone-500">{t("printableReport.latestLength")}</p>
+                <p className="text-lg font-black text-stone-900">{latestLengthEntry ? `${latestLengthEntry.length} cm` : "-"}</p>
+              </div>
+            )}
           </section>
 
           <section className="mt-4 grid grid-cols-2 gap-2 text-xs text-stone-600 sm:grid-cols-3">
@@ -124,7 +127,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
                   <th className="px-3 py-2 font-semibold">{t("printableReport.tableFood")}</th>
                   {isReptile && <th className="px-3 py-2 font-semibold">{t("printableReport.tableWater")}</th>}
                   <th className="px-3 py-2 font-semibold">{t("printableReport.tableWeight")}</th>
-                  <th className="px-3 py-2 font-semibold">{t("printableReport.tableLength")}</th>
+                  {showLength && <th className="px-3 py-2 font-semibold">{t("printableReport.tableLength")}</th>}
                   <th className="px-3 py-2 font-semibold">{t("printableReport.tableEvents")}</th>
                   <th className="px-3 py-2 font-semibold">{t("printableReport.tableNotes")}</th>
                 </tr>
@@ -153,7 +156,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
                       <td className="px-3 py-2">{entry.food || "-"}</td>
                       {isReptile && <td className="px-3 py-2">{formatMetric(entry.water, "ml")}</td>}
                       <td className="px-3 py-2">{formatMetric(gramsToDisplayWeight(entry.weight, weightUnit), weightUnit)}</td>
-                      <td className="px-3 py-2">{formatMetric(entry.length, "cm")}</td>
+                      {showLength && <td className="px-3 py-2">{formatMetric(entry.length, "cm")}</td>}
                       <td className="px-3 py-2">{tags || "-"}</td>
                       <td className="px-3 py-2">{entry.notes || "-"}</td>
                     </tr>
