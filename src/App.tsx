@@ -1196,12 +1196,12 @@ function App() {
       )}
       {isPetManagerOpen && (
         <div
-          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 p-3 pt-16 sm:p-6 sm:pt-20"
+          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 sm:p-6 sm:pt-20"
           onClick={() => setIsPetManagerOpen(false)}
           role="presentation"
         >
           <section
-            className="relative w-full max-w-2xl"
+            className="relative min-h-dvh w-full sm:min-h-0 sm:max-w-2xl"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -1241,12 +1241,12 @@ function App() {
       )}
       {isSettingsOpen && (
         <div
-          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 p-3 pt-16 sm:p-6 sm:pt-20"
+          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 sm:p-6 sm:pt-20"
           onClick={() => setIsSettingsOpen(false)}
           role="presentation"
         >
           <section
-            className="relative w-full max-w-2xl"
+            className="relative min-h-dvh w-full sm:min-h-0 sm:max-w-2xl"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -1266,11 +1266,11 @@ function App() {
       )}
       {isEntryFormOpen && !editingId && activePetId && (
         <div
-          className="no-print fixed inset-0 z-40 flex items-end justify-center overflow-y-auto bg-stone-950/55 p-2 sm:p-4 lg:items-center lg:p-6"
+          className="no-print fixed inset-0 z-40 flex items-end justify-center overflow-y-auto bg-stone-950/55 sm:p-4 lg:items-center lg:p-6"
           onClick={() => setIsEntryFormOpen(false)}
         >
           <section
-            className="w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-[2.5rem] border border-white bg-white p-5 shadow-2xl shadow-stone-900/35 sm:p-8 dark:border-stone-700 dark:bg-stone-900"
+            className="min-h-dvh w-full max-h-dvh overflow-y-auto rounded-none border-0 bg-white p-5 shadow-none sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-[2.5rem] sm:border sm:border-white sm:p-8 sm:shadow-2xl sm:shadow-stone-900/35 dark:bg-stone-900 dark:sm:border-stone-700"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-6 flex items-center justify-between gap-3">
