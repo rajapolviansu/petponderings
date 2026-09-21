@@ -266,7 +266,6 @@ const fi = {
   petManager: {
     heading: "Lemmikit",
     subheading: "Valitse tai lisää lemmikki",
-    intro: "Lemmikki voi olla vain sinun, tai voit halutessasi jakaa sen toisen omistajan kanssa alla.",
     petNameLabel: "Lemmikin nimi",
     petNamePlaceholder: "Esim. Irma",
     speciesLabel: "Laji",
@@ -600,7 +599,6 @@ const en: TranslationTree = {
   petManager: {
     heading: "Pets",
     subheading: "Choose or add a pet",
-    intro: "A pet can be yours alone, or you can share it with another owner below.",
     petNameLabel: "Pet name",
     petNamePlaceholder: "E.g. Irma",
     speciesLabel: "Species",

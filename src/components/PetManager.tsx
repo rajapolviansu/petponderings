@@ -80,9 +80,6 @@ const PetManager = ({
           <h2 className="mt-1 text-xl font-black tracking-tight text-stone-900 dark:text-white">
             {t("petManager.subheading")}
           </h2>
-          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            {t("petManager.intro")}
-          </p>
         </div>
         {isLoading && (
           <span className="rounded-full bg-stone-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-stone-500 dark:bg-stone-800 dark:text-stone-300">
