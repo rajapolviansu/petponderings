@@ -42,12 +42,12 @@ const PetDetailsModal = ({ pet, isSaving, error, onSave, onClose }: PetDetailsMo
 
   return (
     <div
-      className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 p-3 pt-16 sm:p-6 sm:pt-20"
+      className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 sm:p-6 sm:pt-20"
       onClick={onClose}
       role="presentation"
     >
       <section
-        className="relative w-full max-w-2xl rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900"
+        className="relative min-h-dvh w-full rounded-none border-0 bg-white p-5 pt-16 shadow-none sm:min-h-0 sm:max-w-2xl sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"

@@ -163,11 +163,11 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
     </div>
     {isWeightChartOpen && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 sm:p-4"
         onClick={() => setIsWeightChartOpen(false)}
       >
         <div
-          className="w-full max-w-3xl rounded-[2rem] border border-stone-200 bg-white p-6 shadow-2xl sm:p-8 dark:border-stone-700 dark:bg-stone-900"
+          className="min-h-dvh w-full overflow-y-auto rounded-none border-0 bg-white p-6 shadow-none sm:min-h-0 sm:max-w-3xl sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-8 sm:shadow-2xl dark:bg-stone-900 dark:sm:border-stone-700"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="mb-4 flex items-center justify-between">
