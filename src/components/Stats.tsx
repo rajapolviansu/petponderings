@@ -178,9 +178,10 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
             <button
               type="button"
               onClick={() => setIsWeightChartOpen(false)}
-              className="rounded-full bg-stone-100 px-3 py-1 text-xs font-black text-stone-600 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+              aria-label={t("common.close")}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-black text-stone-600 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
             >
-              {t("common.close")}
+              ×
             </button>
           </div>
 
