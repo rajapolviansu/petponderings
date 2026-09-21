@@ -2,10 +2,12 @@ import { FormEvent, useState } from "react"
 import { Pet, PetSpecies, SPECIES_OPTIONS } from "../types"
 import { useTranslation } from "../i18n/useTranslation"
 import { getBreedSuggestions } from "../i18n/breeds"
+import PetMembersManager from "./PetMembersManager"
 
 interface PetManagerProps {
   pets: Pet[]
   activePetId: string | null
+  currentUserId: string
   isLoading: boolean
   isCreating: boolean
   deletingPetId: string | null
@@ -36,6 +38,7 @@ const parseEmails = (value: string) =>
 const PetManager = ({
   pets,
   activePetId,
+  currentUserId,
   isLoading,
   isCreating,
   deletingPetId,
@@ -46,6 +49,7 @@ const PetManager = ({
   onDeletePet
 }: PetManagerProps) => {
   const { t, language } = useTranslation()
+  const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
   const [name, setName] = useState("")
   const [species, setSpecies] = useState<PetSpecies>("lizard")
   const [breed, setBreed] = useState("")
@@ -143,7 +147,9 @@ const PetManager = ({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="grid gap-3 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+      {activePet && <PetMembersManager petId={activePet.id} petName={activePet.name} currentUserId={currentUserId} />}
+
+      <form onSubmit={handleSubmit} className="mt-5 grid gap-3 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
           <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
             {t("petManager.petNameLabel")}

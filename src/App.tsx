@@ -1222,6 +1222,7 @@ function App() {
             <PetManager
               pets={pets}
               activePetId={activePetId}
+              currentUserId={session.user.id}
               isLoading={isPetsLoading}
               isCreating={isCreatingPet}
               deletingPetId={deletingPetId}
