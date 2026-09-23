@@ -11,7 +11,7 @@ interface BreedAutocompleteProps {
 
 const BreedAutocomplete = ({ value, onChange, suggestions, placeholder, label, inputClassName }: BreedAutocompleteProps) => {
   const [isOpen, setIsOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLLabelElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
@@ -29,7 +29,7 @@ const BreedAutocomplete = ({ value, onChange, suggestions, placeholder, label, i
   )
 
   return (
-    <div ref={containerRef} className="relative flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
+    <label ref={containerRef} className="relative flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
       <span className="flex min-h-[2rem] items-end">{label}</span>
       <input
         type="text"
@@ -66,7 +66,7 @@ const BreedAutocomplete = ({ value, onChange, suggestions, placeholder, label, i
           ))}
         </ul>
       )}
-    </div>
+    </label>
   )
 }
 
