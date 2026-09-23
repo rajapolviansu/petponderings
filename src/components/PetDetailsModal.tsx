@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react"
 import { Pet, PetSpecies, SPECIES_OPTIONS } from "../types"
 import { useTranslation } from "../i18n/useTranslation"
 import { getBreedSuggestions } from "../i18n/breeds"
+import BreedAutocomplete from "./BreedAutocomplete"
 
 interface PetDetailsModalProps {
   pet: Pet
@@ -89,24 +90,14 @@ const PetDetailsModal = ({ pet, isSaving, error, onSave, onClose }: PetDetailsMo
               </select>
             </label>
 
-            <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
-              <span className="flex min-h-[2rem] items-end">{t("petDetails.breedLabel")}</span>
-              <input
-                type="text"
-                list="pet-details-breed-suggestions"
-                value={breed}
-                onChange={(event) => setBreed(event.target.value)}
-                placeholder={breedPlaceholder}
-                className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-              />
-              {breedSuggestions.length > 0 && (
-                <datalist id="pet-details-breed-suggestions">
-                  {breedSuggestions.map((suggestion) => (
-                    <option key={suggestion} value={suggestion} />
-                  ))}
-                </datalist>
-              )}
-            </label>
+            <BreedAutocomplete
+              label={t("petDetails.breedLabel")}
+              value={breed}
+              onChange={setBreed}
+              suggestions={breedSuggestions}
+              placeholder={breedPlaceholder}
+              inputClassName="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            />
 
             <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
               <span className="flex min-h-[2rem] items-end">{t("petDetails.ageLabel")}</span>
