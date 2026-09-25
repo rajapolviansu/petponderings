@@ -26,7 +26,12 @@ export default defineConfig(() => {
           ]
         },
         workbox: {
-          navigateFallback: '/index.html'
+          navigateFallback: '/index.html',
+          // Adds the push/notificationclick listeners from public/push-sw.js
+          // to the generated service worker, so poop-reminder push
+          // notifications (server/src/jobs/poopReminderJob.ts) can be shown
+          // and clicked even while the app is closed.
+          importScripts: ['push-sw.js']
         }
       })
     ],

@@ -326,9 +326,8 @@ const fi = {
   },
   poopReminder: {
     message: "{{name}} ei ole kakannut {{hours}} tuntiin.",
-    enableNotifications: "Salli ilmoitukset",
     notificationTitle: "Kakkamuistutus",
-    notificationBody: "{{name}} ei ole kakannut yli 48 tuntiin.",
+    notificationBody: "{{name}} ei ole kakannut {{hours}} tuntiin.",
   },
   entryImages: {
     openImage: "Avaa kuva suurena",
@@ -354,6 +353,13 @@ const fi = {
     save: "Tallenna asetukset",
     saveSuccess: "Asetukset tallennettu.",
     saveFailed: "Asetusten tallennus epäonnistui.",
+    notificationsLabel: "Ilmoitukset",
+    notificationsIntro: "Saat ilmoituksen puhelimeen, vaikka sovellus olisi kiinni, jos kissan kakkaaminen myöhästyy.",
+    enableNotifications: "Salli ilmoitukset",
+    disableNotifications: "Poista käytöstä",
+    notificationsEnabled: "Ilmoitukset käytössä",
+    notificationsDenied: "Ilmoitukset on estetty selaimen asetuksista.",
+    notificationsError: "Ilmoitusten käyttöönotto epäonnistui. Yritä myöhemmin uudelleen.",
   },
 }
 
@@ -682,9 +688,8 @@ const en: TranslationTree = {
   },
   poopReminder: {
     message: "{{name}} hasn't pooped in {{hours}} hours.",
-    enableNotifications: "Enable notifications",
     notificationTitle: "Poop reminder",
-    notificationBody: "{{name}} hasn't pooped in over 48 hours.",
+    notificationBody: "{{name}} hasn't pooped in {{hours}} hours.",
   },
   entryImages: {
     openImage: "Open image full-size",
@@ -710,6 +715,13 @@ const en: TranslationTree = {
     save: "Save settings",
     saveSuccess: "Settings saved.",
     saveFailed: "Failed to save settings.",
+    notificationsLabel: "Notifications",
+    notificationsIntro: "Get a phone notification, even when the app is closed, if your cat's poop is overdue.",
+    enableNotifications: "Enable notifications",
+    disableNotifications: "Disable",
+    notificationsEnabled: "Notifications enabled",
+    notificationsDenied: "Notifications are blocked in your browser settings.",
+    notificationsError: "Couldn't enable notifications. Please try again later.",
   },
 }
 

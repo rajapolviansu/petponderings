@@ -88,5 +88,13 @@ export function createApiClientMockModule() {
         })
       ),
     },
+    pushApi: {
+      // null (server has no VAPID key configured) keeps usePushNotifications
+      // inert by default in tests that don't care about it - individual
+      // tests override this to exercise the enable/disable flow.
+      getPublicKey: vi.fn().mockResolvedValue({ publicKey: null }),
+      subscribe: vi.fn().mockResolvedValue({ ok: true }),
+      unsubscribe: vi.fn().mockResolvedValue({ ok: true }),
+    },
   }
 }

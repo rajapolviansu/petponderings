@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { DiaryEntry, PetSpecies } from "../types"
 import { useTranslation } from "../i18n/useTranslation"
 
@@ -9,15 +9,24 @@ interface Props {
   petSpecies?: PetSpecies
 }
 
-const REMINDER_THRESHOLD_HOURS = 48
 const MS_PER_HOUR = 1000 * 60 * 60
 const NOTIFIED_STORAGE_KEY_PREFIX = "pp-poop-notified-"
 
-// The species this reminder applies to — dogs and cats poop daily-ish and are
-// walked/litter-tended by the owner, so a 48h gap is worth flagging. Other
-// species (e.g. reptiles) have their own, much longer, normal rest cycles
-// (see Stats' brumation handling), so the same threshold would misfire there.
-const REMINDER_SPECIES: PetSpecies[] = ["cat", "dog"]
+/**
+ * Hours without a hasPooped entry before this species' reminder fires. Cats
+ * are litter-tended daily, so a missed day (24h, "vuorokausi") is already
+ * worth flagging; dogs get a longer 48h grace period. Other species (e.g.
+ * reptiles) have their own, much longer, normal rest cycles (see Stats'
+ * brumation handling), so neither threshold applies to them.
+ *
+ * Mirrors REMINDER_THRESHOLD_HOURS in
+ * server/src/jobs/poopReminderJob.ts (the background push equivalent that
+ * fires even while the app is closed) - keep both in sync when tuning these.
+ */
+const REMINDER_THRESHOLD_HOURS: Partial<Record<PetSpecies, number>> = {
+  cat: 24,
+  dog: 48,
+}
 
 type NotificationSupport = "unsupported" | NotificationPermission
 
@@ -51,9 +60,11 @@ const showBrowserNotification = async (title: string, body: string) => {
 
 const PoopReminderBanner = ({ entries, petId, petName, petSpecies }: Props) => {
   const { t } = useTranslation()
-  const [permission, setPermission] = useState<NotificationSupport>(() => getNotificationSupport())
+  const permission = getNotificationSupport()
 
-  const lastPoopEntry = petSpecies && REMINDER_SPECIES.includes(petSpecies)
+  const thresholdHours = petSpecies ? REMINDER_THRESHOLD_HOURS[petSpecies] : undefined
+
+  const lastPoopEntry = thresholdHours
     ? [...entries]
         .filter((entry) => entry.hasPooped)
         .sort(
@@ -66,33 +77,30 @@ const PoopReminderBanner = ({ entries, petId, petName, petSpecies }: Props) => {
     ? (Date.now() - new Date(lastPoopEntry.created_at ?? lastPoopEntry.date).getTime()) / MS_PER_HOUR
     : null
 
-  const isOverdue = hoursSincePoop !== null && hoursSincePoop >= REMINDER_THRESHOLD_HOURS
+  const isOverdue = hoursSincePoop !== null && thresholdHours !== undefined && hoursSincePoop >= thresholdHours
+  const hours = hoursSincePoop !== null ? Math.floor(hoursSincePoop) : null
 
   // Notifies at most once per pet per overdue poop entry (tracked in
   // localStorage), so the reminder doesn't re-fire on every app open/reload
-  // while the same entry is still the most recent one.
+  // while the same entry is still the most recent one. This only covers the
+  // case where the app happens to be open when the entry becomes overdue -
+  // the Settings page's "enable notifications" toggle is what lets a
+  // notification reach the phone while the app is closed (see
+  // usePushNotifications and server/src/jobs/poopReminderJob.ts).
   useEffect(() => {
-    if (!isOverdue || !petId || !lastPoopEntry || permission !== "granted") return
+    if (!isOverdue || !petId || !lastPoopEntry || hours === null || permission !== "granted") return
 
     const storageKey = `${NOTIFIED_STORAGE_KEY_PREFIX}${petId}`
     if (window.localStorage.getItem(storageKey) === lastPoopEntry.id) return
 
     void showBrowserNotification(
       t("poopReminder.notificationTitle"),
-      t("poopReminder.notificationBody", { name: petName ?? "" })
+      t("poopReminder.notificationBody", { name: petName ?? "", hours })
     )
     window.localStorage.setItem(storageKey, lastPoopEntry.id)
-  }, [isOverdue, petId, lastPoopEntry?.id, permission, petName, t])
+  }, [isOverdue, petId, lastPoopEntry?.id, hours, permission, petName, t])
 
-  if (!isOverdue) return null
-
-  const hours = Math.floor(hoursSincePoop as number)
-
-  const requestNotificationPermission = async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return
-    const result = await Notification.requestPermission()
-    setPermission(result)
-  }
+  if (!isOverdue || hours === null) return null
 
   return (
     <div
@@ -100,15 +108,6 @@ const PoopReminderBanner = ({ entries, petId, petName, petSpecies }: Props) => {
       role="status"
     >
       <span>{t("poopReminder.message", { name: petName ?? "", hours })}</span>
-      {permission === "default" && (
-        <button
-          type="button"
-          onClick={() => void requestNotificationPermission()}
-          className="rounded-full bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-rose-700 transition-all hover:bg-white dark:bg-stone-900/40 dark:text-rose-200 dark:hover:bg-stone-900/70"
-        >
-          {t("poopReminder.enableNotifications")}
-        </button>
-      )}
     </div>
   )
 }
