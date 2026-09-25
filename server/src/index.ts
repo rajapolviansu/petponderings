@@ -1,5 +1,6 @@
 import { buildApp } from "./app.js"
 import { env } from "./env.js"
+import { startPoopReminderJob } from "./jobs/poopReminderJob.js"
 
 const app = await buildApp()
 
@@ -10,3 +11,5 @@ app
     app.log.error(error)
     process.exit(1)
   })
+
+startPoopReminderJob()

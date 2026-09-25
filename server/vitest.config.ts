@@ -22,6 +22,12 @@ export default defineConfig({
       // instead of an email inbox. Never set this outside dev/test.
       EXPOSE_PASSWORD_RESET_TOKEN: "true",
       STORAGE_DIR: path.join(os.tmpdir(), "pet-ponderings-test-storage"),
+      // Fake VAPID keypair so the poop-reminder push job runs in tests
+      // instead of silently skipping (see lib/webPush.ts isPushConfigured).
+      // web-push is mocked in test/poopReminderJob.test.ts, so no real push
+      // service ever sees these.
+      VAPID_PUBLIC_KEY: "BOuHd4H4ut_JtJrbA61sqMqAQA2RtfhG1ACiaBEA_n9U4oxWSfwoUjK6CEaq8sZkzfWfiCmf8482h_iMNNFbZ_g",
+      VAPID_PRIVATE_KEY: "TeoMZWlVw_pBNQuj8AU9vIfCXvkzSgDDa6jZAlk5IO8",
     },
   },
 })

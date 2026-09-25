@@ -1,5 +1,17 @@
 import { sql } from "drizzle-orm"
-import { boolean, date, index, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import {
+  AnyPgColumn,
+  boolean,
+  date,
+  index,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -25,6 +37,12 @@ export const pets = pgTable("pets", {
     .references(() => users.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  // Id of the last hasPooped entry a poop-reminder push was already sent for,
+  // so the background job (see jobs/poopReminderJob.ts) doesn't re-notify on
+  // every run while that same entry is still the most recent one.
+  lastPoopReminderSentFor: uuid("last_poop_reminder_sent_for").references((): AnyPgColumn => entries.id, {
+    onDelete: "set null",
+  }),
 })
 
 export const petMembers = pgTable(
@@ -83,6 +101,21 @@ export const entries = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("entries_pet_id_date_idx").on(table.petId, table.date)]
+)
+
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("push_subscriptions_user_id_idx").on(table.userId)]
 )
 
 export const foodGuide = pgTable("food_guide", {
