@@ -48,7 +48,8 @@ export const usePushNotifications = () => {
         setVapidPublicKey(publicKey)
         setAvailability(Notification.permission)
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error("Failed to fetch the push notification public key", err)
         if (!cancelled) setAvailability("unconfigured")
       })
 
@@ -65,7 +66,12 @@ export const usePushNotifications = () => {
       .then((subscription) => {
         if (!cancelled) setIsSubscribed(Boolean(subscription))
       })
-      .catch(() => {})
+      .catch((err) => {
+        // Not surfaced as a UI error: this is a passive background check, and
+        // isSubscribed's default (false) is already the safe fallback - the
+        // "Enable notifications" button just stays visible.
+        console.error("Failed to check for an existing push subscription", err)
+      })
 
     return () => {
       cancelled = true
@@ -89,7 +95,18 @@ export const usePushNotifications = () => {
           applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
         }))
 
-      await pushApi.subscribe(subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } })
+      try {
+        await pushApi.subscribe(subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } })
+      } catch (reportError) {
+        // The browser is now subscribed at the device level even though the
+        // backend never learned about it, which would silently break future
+        // reminders (a push to an endpoint the server doesn't know about
+        // goes nowhere) - roll the device subscription back too so the two
+        // stay consistent and the button offers a clean retry.
+        await subscription.unsubscribe().catch(() => {})
+        throw reportError
+      }
+
       setIsSubscribed(true)
     } catch {
       setError("subscribe")

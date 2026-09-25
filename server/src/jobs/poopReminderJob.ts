@@ -51,6 +51,12 @@ const notifyPetMembers = async (petId: string, petName: string, hours: number) =
     .innerJoin(users, eq(users.id, pushSubscriptions.userId))
     .where(inArray(pushSubscriptions.userId, userIds))
 
+  // Every subscription is attempted regardless of whether an earlier one
+  // failed, and a failure here never propagates - runPoopReminderCheck always
+  // marks the entry as handled once this settles. Letting one bad
+  // subscription (a transient network error, not just an expired one) abort
+  // the batch would leave the entry unmarked, and the next run would re-push
+  // to every member again, including the ones that already got notified.
   await Promise.all(
     rows.map(async ({ subscription, language }) => {
       const copy = PUSH_COPY[language === "en" ? "en" : "fi"](petName, hours)
@@ -63,7 +69,7 @@ const notifyPetMembers = async (petId: string, petName: string, hours: number) =
         if (error instanceof PushSubscriptionGoneError) {
           await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, subscription.id))
         } else {
-          throw error
+          console.error("Failed to send a poop reminder push notification", error)
         }
       }
     })

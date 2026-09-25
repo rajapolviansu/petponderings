@@ -4,6 +4,7 @@ import { z } from "zod"
 import { db } from "../db/client.js"
 import { pushSubscriptions } from "../db/schema.js"
 import { env } from "../env.js"
+import { isPushConfigured } from "../lib/webPush.js"
 import { requireAuth } from "../plugins/auth.js"
 
 const subscriptionSchema = z.object({
@@ -18,6 +19,10 @@ export const registerPushRoutes = async (app: FastifyInstance) => {
   app.get("/push/public-key", async () => ({ publicKey: env.VAPID_PUBLIC_KEY || null }))
 
   app.post("/push/subscribe", { preHandler: requireAuth }, async (request, reply) => {
+    if (!isPushConfigured) {
+      return reply.code(503).send({ error: "Push notifications are not configured on this server" })
+    }
+
     const body = subscriptionSchema.safeParse(request.body)
     if (!body.success) {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })

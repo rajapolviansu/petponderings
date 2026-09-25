@@ -92,6 +92,29 @@ describe("runPoopReminderCheck", () => {
     expect(sendNotification).not.toHaveBeenCalled()
   })
 
+  it("still marks the entry as handled when one of several sends fails for a non-410 reason", async () => {
+    const owner = await createUser("poop-job-partial-owner@example.com")
+    const coOwner = await createUser("poop-job-partial-coowner@example.com")
+    const pet = await createPet("Peppi", "cat", owner.id)
+    await acceptMembership(pet.id, owner.id)
+    await acceptMembership(pet.id, coOwner.id)
+    await addPoopEntry(pet.id, owner.id, 25)
+    await addSubscription(owner.id, "https://push.example.com/job-partial-fail")
+    await addSubscription(coOwner.id, "https://push.example.com/job-partial-ok")
+
+    sendNotification.mockRejectedValueOnce(Object.assign(new Error("service unavailable"), { statusCode: 503 }))
+
+    await runPoopReminderCheck()
+
+    expect(sendNotification).toHaveBeenCalledTimes(2)
+    const [updatedPet] = await db.select().from(pets).where(eq(pets.id, pet.id))
+    expect(updatedPet.lastPoopReminderSentFor).not.toBeNull()
+
+    // A later run must not re-notify the subscription that already succeeded.
+    await runPoopReminderCheck()
+    expect(sendNotification).toHaveBeenCalledTimes(2)
+  })
+
   it("deletes a subscription the push service reports as gone (410)", async () => {
     const owner = await createUser("poop-job-gone-owner@example.com")
     const pet = await createPet("Vili", "cat", owner.id)
