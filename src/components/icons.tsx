@@ -109,11 +109,14 @@ export function BroomIcon(p: IconProps) {
   )
 }
 
-export function BottleIcon(p: IconProps) {
+/** Puddle with a droplet for the "vomited" care marker. */
+export function VomitIcon(p: IconProps) {
   return (
     <Svg {...p}>
-      <rect x="9.5" y="2" width="5" height="3" rx="1" fill="#14b8a6" />
-      <path d="M8.5 6h7a1.5 1.5 0 0 1 1.5 1.5v12A2.5 2.5 0 0 1 14.5 22h-5A2.5 2.5 0 0 1 7 19.5v-12A1.5 1.5 0 0 1 8.5 6z" fill="#bef264" />
+      <path d="M12 2c2.2 3 3.5 4.9 3.5 6.6a3.5 3.5 0 1 1-7 0C8.5 6.9 9.8 5 12 2z" fill="#a3c93a" />
+      <path d="M3 17.5c0-2.2 3.2-3.5 6-3.5 1.2 0 1.8.6 3 .6s1.8-.6 3-.6c2.8 0 6 1.3 6 3.5 0 2.4-3 3.5-9 3.5s-9-1.1-9-3.5z" fill="#84a52c" />
+      <circle cx="9" cy="17.5" r="1" fill="#d9f09a" />
+      <circle cx="14.5" cy="18.3" r="0.8" fill="#d9f09a" />
     </Svg>
   )
 }
@@ -331,7 +334,7 @@ export const EMOJI_ICON_MAP: Record<string, (p: IconProps) => JSX.Element> = {
   "🪮": CombIcon,
   "🚶": WalkIcon,
   "🧹": BroomIcon,
-  "🧴": BottleIcon,
+  "🤮": VomitIcon,
   "🪶": FeatherIcon,
   "✂️": ScissorsIcon,
   "🥦": LeafIcon,

@@ -59,7 +59,7 @@ export const SPECIES_CARE_CATEGORIES: Partial<Record<PetSpecies, SpeciesCareCate
   cat: [
     { key: "litterBoxCleaned", labelKey: "careCategories.litterBoxCleaned", icon: "🧹", color: "bg-stone-500 text-white" },
     { key: "nailsTrimmed", labelKey: "careCategories.nailsTrimmed", icon: "💅", color: "bg-pink-400 text-white" },
-    { key: "hairballPrevention", labelKey: "careCategories.hairballPrevention", icon: "🧴", color: "bg-lime-500 text-white" },
+    { key: "hairballPrevention", labelKey: "careCategories.hairballPrevention", icon: "🤮", color: "bg-lime-500 text-white" },
     { key: "vaccinated", labelKey: "careCategories.vaccinated", icon: "💉", color: "bg-sky-500 text-white" },
     { key: "dewormed", labelKey: "careCategories.dewormed", icon: "🪱", color: "bg-teal-600 text-white" },
     { key: "teethChecked", labelKey: "careCategories.teethChecked", icon: "🦷", color: "bg-cyan-500 text-white" },
