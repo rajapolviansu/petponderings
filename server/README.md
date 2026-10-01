@@ -148,7 +148,7 @@ docker run -d --name pet-ponderings-server \
   -v pet-ponderings-uploads:/app/uploads \
   -e DATABASE_URL=postgres://postgres:postgres@pet-ponderings-db:5432/pet_ponderings \
   -e JWT_SECRET=<at-least-16-characters> \
-  -e CORS_ORIGIN=https://pets.busydays.fi \
+  -e CORS_ORIGIN=https://frontend-dev-pets.busydays.fi \
   -e COOKIE_SECURE=true \
   pet-ponderings-server
 ```
