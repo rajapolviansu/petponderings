@@ -36,6 +36,13 @@
       "when": 1790002572538,
       "tag": "0004_add_pet_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790328649072,
+      "tag": "0005_add_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

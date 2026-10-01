@@ -14,6 +14,7 @@ import { registerHealthRoutes } from "./routes/health.js"
 import { registerPetMemberRoutes } from "./routes/petMembers.js"
 import { registerPetMembershipClaimRoutes } from "./routes/petMemberships.js"
 import { registerPetRoutes } from "./routes/pets.js"
+import { registerPushRoutes } from "./routes/push.js"
 import { registerStorageRoutes } from "./routes/storage.js"
 
 export const buildApp = async () => {
@@ -34,6 +35,7 @@ export const buildApp = async () => {
   await app.register(registerEntryImageRoutes)
   await app.register(registerFoodGuideRoutes)
   await app.register(registerStorageRoutes)
+  await app.register(registerPushRoutes)
 
   return app
 }

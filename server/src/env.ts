@@ -49,6 +49,14 @@ export const envSchema = z.object({
     .string()
     .default("Pet Ponderings <pets@busydays.fi>")
     .refine((value) => value.includes("@"), "EMAIL_FROM must contain an email address"),
+  // VAPID keypair for the poop-reminder Web Push job (see jobs/poopReminderJob.ts).
+  // Generate with `npx web-push generate-vapid-keys`. Left empty, push
+  // notifications are silently disabled (in-app reminders still work).
+  VAPID_PUBLIC_KEY: z.string().default(""),
+  VAPID_PRIVATE_KEY: z.string().default(""),
+  // Contact address the push service can reach if it flags your traffic -
+  // any "mailto:" address or site URL works.
+  VAPID_SUBJECT: z.string().default("mailto:pets@busydays.fi"),
 }).refine((value) => value.EXPOSE_PASSWORD_RESET_TOKEN || value.BREVO_API_KEY.length > 0, {
   message: "BREVO_API_KEY is required unless EXPOSE_PASSWORD_RESET_TOKEN is true",
   path: ["BREVO_API_KEY"],
@@ -61,6 +69,9 @@ export const envSchema = z.object({
       "B2_ENDPOINT, B2_REGION, B2_BUCKET, B2_KEY_ID and B2_APPLICATION_KEY are all required when STORAGE_PROVIDER=b2",
     path: ["STORAGE_PROVIDER"],
   }
-)
+).refine((value) => Boolean(value.VAPID_PUBLIC_KEY) === Boolean(value.VAPID_PRIVATE_KEY), {
+  message: "VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together",
+  path: ["VAPID_PRIVATE_KEY"],
+})
 
 export const env = envSchema.parse(process.env)

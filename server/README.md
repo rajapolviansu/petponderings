@@ -125,6 +125,32 @@ shared socket per tab with ref-counted per-pet rooms and reconnect/backoff
 (exponential with jitter, rejoining its rooms on reconnect), and components
 subscribe through the `src/hooks/useRealtimeChange.ts` hook.
 
+### Push notifications
+
+A background job (`server/src/jobs/poopReminderJob.ts`) checks every 15
+minutes whether a cat's (24h) or dog's (48h) most recent `hasPooped` entry is
+overdue, and if so sends a Web Push notification to every accepted member of
+that pet — this is what reaches the phone even when the app itself is fully
+closed, unlike the in-app reminder banner (`PoopReminderBanner.tsx`), which
+can only fire while a page is open to run its JS.
+
+Requires a VAPID keypair. Generate one with:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from the output (`VAPID_SUBJECT`
+can stay as the default `mailto:` address). Leaving them empty disables push
+notifications entirely — the job and the `/push/subscribe` routes both no-op,
+and the frontend's "enable notifications" button in Settings hides itself
+(it reads the public key from `GET /push/public-key`, so nothing needs to be
+duplicated as a frontend env var).
+
+Subscriptions are stored in the `push_subscriptions` table and removed
+automatically once the push service reports one as gone (a 404/410 response,
+e.g. after the app is uninstalled or notification permission is revoked).
+
 ## Docker
 
 `server/Dockerfile` is multi-stage: the build stage runs `npm ci` +
@@ -291,4 +317,4 @@ truncate the tables after each test. Requires the same local Postgres as
 ## Schema
 
 `src/db/schema.ts` contains the Drizzle schema for the `users`, `pets`,
-`pet_members`, `entries` and `food_guide` tables.
+`pet_members`, `entries`, `food_guide` and `push_subscriptions` tables.

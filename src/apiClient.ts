@@ -419,6 +419,24 @@ export const imagesApi = {
     })
 }
 
+export interface PushSubscriptionPayload {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+}
+
+export const pushApi = {
+  getPublicKey: () => apiRequest<{ publicKey: string | null }>("/push/public-key"),
+
+  subscribe: (subscription: PushSubscriptionPayload) => postJson<{ ok: true }>("/push/subscribe", subscription),
+
+  unsubscribe: (endpoint: string) =>
+    apiRequest<{ ok: true }>("/push/subscribe", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint })
+    })
+}
+
 export const foodGuideApi = {
   get: async (petId: string): Promise<ApiFoodGuide | null> => {
     const { foodGuide } = await apiRequest<{ foodGuide: ApiFoodGuide | null }>(`/pets/${petId}/food-guide`)

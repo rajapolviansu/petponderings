@@ -31,6 +31,27 @@ describe("PoopReminderBanner", () => {
     expect(screen.getByRole("status")).toHaveTextContent("50")
   })
 
+  it("warns when a cat's last poop was over 24h ago", () => {
+    const entries: DiaryEntry[] = [
+      { ...baseEntry, id: "e1", date: "2024-01-01", weight: 0, hasPooped: true, created_at: hoursAgo(25) },
+    ]
+
+    render(<PoopReminderBanner entries={entries} petId="p1" petName="Miu" petSpecies="cat" />)
+
+    expect(screen.getByRole("status")).toHaveTextContent("Miu")
+    expect(screen.getByRole("status")).toHaveTextContent("25")
+  })
+
+  it("stays silent for a dog at 30h, below its longer 48h threshold", () => {
+    const entries: DiaryEntry[] = [
+      { ...baseEntry, id: "e1", date: "2024-01-01", weight: 0, hasPooped: true, created_at: hoursAgo(30) },
+    ]
+
+    render(<PoopReminderBanner entries={entries} petId="p1" petName="Roope" petSpecies="dog" />)
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
   it("stays silent when the last poop was recent", () => {
     const entries: DiaryEntry[] = [
       { ...baseEntry, id: "e1", date: "2024-01-01", weight: 0, hasPooped: true, created_at: hoursAgo(10) },

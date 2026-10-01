@@ -9,8 +9,12 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ### Added
 
-- Muistutus, jos kissan tai koiran kakkaamisesta on kulunut yli 48 tuntia: sovelluksessa näkyvä
-  ilmoituspalkki, sekä käyttäjän salliessa selainilmoitukset myös oikea järjestelmäilmoitus.
+- Muistutus, jos kissan kakkaamisesta on kulunut yli vuorokausi (koiralla edelleen 48 tuntia):
+  sovelluksessa näkyvä ilmoituspalkki, sekä käyttäjän salliessa selainilmoitukset myös oikea
+  järjestelmäilmoitus.
+- Push-ilmoitukset kakkamuistutukseen: Asetuksista voi sallia ilmoitukset, jotka tulevat
+  puhelimeen myös silloin, kun sovellus on suljettu. Vaatii palvelimelle VAPID-avainparin
+  (ks. `server/README.md`).
 
 ### Changed
 

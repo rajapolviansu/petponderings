@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react"
 import { UserSettingsPayload } from "../apiClient"
 import { useTranslation } from "../i18n/useTranslation"
 import { useTimeFormat } from "../i18n/useTimeFormat"
+import { usePushNotifications } from "../hooks/usePushNotifications"
 import type { Language } from "../i18n/translations"
 
 interface SettingsProps {
@@ -12,6 +13,7 @@ interface SettingsProps {
 const Settings = ({ nickname, onSave }: SettingsProps) => {
   const { t, language } = useTranslation()
   const { timeFormat } = useTimeFormat()
+  const { availability, isSubscribed, isBusy, error: pushError, enable, disable } = usePushNotifications()
   const [nicknameInput, setNicknameInput] = useState(nickname ?? "")
   const [selectedLanguage, setSelectedLanguage] = useState<Language>(language)
   const [selectedTimeFormat, setSelectedTimeFormat] = useState(timeFormat)
@@ -132,6 +134,44 @@ const Settings = ({ nickname, onSave }: SettingsProps) => {
           {isSaving ? t("common.saving") : t("settings.save")}
         </button>
       </form>
+
+      {(availability === "default" || availability === "denied" || availability === "granted") && (
+        <div className="mt-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+          <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">
+            {t("settings.notificationsLabel")}
+          </p>
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{t("settings.notificationsIntro")}</p>
+
+          {isSubscribed ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                {t("settings.notificationsEnabled")}
+              </span>
+              <button
+                type="button"
+                onClick={() => void disable()}
+                disabled={isBusy}
+                className="rounded-full bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-stone-500 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-stone-900/40 dark:text-stone-300 dark:hover:bg-stone-900/70"
+              >
+                {t("settings.disableNotifications")}
+              </button>
+            </div>
+          ) : availability === "denied" ? (
+            <p className="mt-2 text-xs font-semibold text-rose-500">{t("settings.notificationsDenied")}</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void enable()}
+              disabled={isBusy}
+              className="mt-2 w-fit rounded-full bg-orange-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+            >
+              {t("settings.enableNotifications")}
+            </button>
+          )}
+
+          {pushError && <p className="mt-2 text-xs font-semibold text-red-500">{t("settings.notificationsError")}</p>}
+        </div>
+      )}
 
       {error && <p className="mt-3 text-xs font-semibold text-red-500">{error}</p>}
       {notice && <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">{notice}</p>}
