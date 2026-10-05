@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import { buildApp } from "../src/app.js"
 import { db } from "../src/db/client.js"
-import { users } from "../src/db/schema.js"
+import { pets, users } from "../src/db/schema.js"
 
 let app: FastifyInstance
 
@@ -285,5 +285,46 @@ describe("POST /auth/reset-password", () => {
       payload: { token: resetToken, password: "somenewpassword1" },
     })
     expect(confirmResponse.statusCode).toBe(400)
+  })
+})
+
+describe("DELETE /auth/me", () => {
+  const deleteAccount = (cookie: string | undefined, payload: unknown) =>
+    app.inject({ method: "DELETE", url: "/auth/me", cookies: cookie ? { pp_session: cookie.split("=")[1] } : {}, payload })
+
+  it("requires authentication", async () => {
+    const response = await deleteAccount(undefined, { password: "supersecret123" })
+    expect(response.statusCode).toBe(401)
+  })
+
+  it("rejects a wrong password and keeps the account", async () => {
+    const email = "delete-wrong-password@example.com"
+    const cookie = sessionCookie(await register(email))
+
+    const response = await deleteAccount(cookie, { password: "not-the-password" })
+
+    expect(response.statusCode).toBe(403)
+    expect(await db.query.users.findFirst({ where: eq(users.email, email) })).toBeDefined()
+  })
+
+  it("requires a password in the body", async () => {
+    const cookie = sessionCookie(await register("delete-no-password@example.com"))
+    const response = await deleteAccount(cookie, {})
+    expect(response.statusCode).toBe(400)
+  })
+
+  it("deletes the user and their pets, and prevents further login", async () => {
+    const email = "delete-success@example.com"
+    const registered = await register(email)
+    const cookie = sessionCookie(registered)
+    const userId = registered.json().user.id as string
+    await db.insert(pets).values({ name: "Doomed", createdBy: userId })
+
+    const response = await deleteAccount(cookie, { password: "supersecret123" })
+
+    expect(response.statusCode).toBe(200)
+    expect(await db.query.users.findFirst({ where: eq(users.email, email) })).toBeUndefined()
+    expect(await db.query.pets.findFirst({ where: eq(pets.createdBy, userId) })).toBeUndefined()
+    expect((await login(email, "supersecret123")).statusCode).toBe(401)
   })
 })

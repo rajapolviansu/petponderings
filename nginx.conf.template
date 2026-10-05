@@ -81,6 +81,13 @@ server {
         try_files /favicon.ico =204;
     }
 
+    # Service-worker scripts have stable, unhashed URLs, so the one-year
+    # immutable policy below would pin clients to a stale worker. This must
+    # stay above that block: nginx uses the first matching regex location.
+    location ~ ^/(sw|push-sw|registerSW)\.js$ {
+        add_header Cache-Control "no-cache";
+    }
+
     location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2)$ {
         expires 1y;
         add_header Cache-Control "public, immutable";

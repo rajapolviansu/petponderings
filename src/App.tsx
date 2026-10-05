@@ -17,6 +17,7 @@ import OfflineBanner from "./components/OfflineBanner"
 import PoopReminderBanner from "./components/PoopReminderBanner"
 import ConfirmDialog from "./components/ConfirmDialog"
 import {
+  ApiError,
   ApiUser,
   authApi,
   describeApiError,
@@ -29,6 +30,7 @@ import {
 import { connectRealtime, disconnectRealtime, joinPetRoom, onRealtimeChange } from "./realtimeClient"
 import { useOnlineStatus } from "./hooks/useOnlineStatus"
 import { useRealtimeChange } from "./hooks/useRealtimeChange"
+import { clearOfflineDataForUser } from "./offline/db"
 import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./offline/cache"
 import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
 import { flushOutbox } from "./offline/syncOutbox"
@@ -232,6 +234,21 @@ function App() {
     } catch (err) {
       return describeApiError(err, t("settings.saveFailed"))
     }
+  }
+
+  /** Returns null on success (the session is ended), or a message to show in the Settings modal. */
+  const handleDeleteAccount = async (password: string): Promise<string | null> => {
+    const userId = session?.user?.id
+    try {
+      await authApi.deleteAccount(password)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) return t("settings.deleteAccountWrongPassword")
+      return describeApiError(err, t("settings.deleteAccountFailed"))
+    }
+    if (userId) await clearOfflineDataForUser(userId).catch(() => undefined)
+    setIsSettingsOpen(false)
+    setSession(null)
+    return null
   }
 
   const refreshPendingSyncCount = async (userId: string) => {
@@ -1269,7 +1286,11 @@ function App() {
             >
               ×
             </button>
-            <Settings nickname={session.user.nickname} onSave={handleSaveSettings} />
+            <Settings
+              nickname={session.user.nickname}
+              onSave={handleSaveSettings}
+              onDeleteAccount={handleDeleteAccount}
+            />
           </section>
         </div>
       )}

@@ -4,13 +4,16 @@ import { useTranslation } from "../i18n/useTranslation"
 import { useTimeFormat } from "../i18n/useTimeFormat"
 import { usePushNotifications } from "../hooks/usePushNotifications"
 import type { Language } from "../i18n/translations"
+import ConfirmDialog from "./ConfirmDialog"
 
 interface SettingsProps {
   nickname: string | null
   onSave: (settings: UserSettingsPayload) => Promise<string | null>
+  /** Returns null on success (the caller then ends the session), or an error message. */
+  onDeleteAccount: (password: string) => Promise<string | null>
 }
 
-const Settings = ({ nickname, onSave }: SettingsProps) => {
+const Settings = ({ nickname, onSave, onDeleteAccount }: SettingsProps) => {
   const { t, language } = useTranslation()
   const { timeFormat } = useTimeFormat()
   const { availability, isSubscribed, isBusy, error: pushError, enable, disable } = usePushNotifications()
@@ -20,6 +23,21 @@ const Settings = ({ nickname, onSave }: SettingsProps) => {
   const [isSaving, setIsSaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [isDeleteFormOpen, setIsDeleteFormOpen] = useState(false)
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
+  const [deletePassword, setDeletePassword] = useState("")
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const handleDeleteAccount = async () => {
+    setIsDeleteConfirmOpen(false)
+    setIsDeleting(true)
+    setDeleteError(null)
+    const failure = await onDeleteAccount(deletePassword)
+    // On success the session ends and this component unmounts.
+    setIsDeleting(false)
+    if (failure) setDeleteError(failure)
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -171,6 +189,74 @@ const Settings = ({ nickname, onSave }: SettingsProps) => {
 
           {pushError && <p className="mt-2 text-xs font-semibold text-red-500">{t("settings.notificationsError")}</p>}
         </div>
+      )}
+
+      <div className="mt-4 rounded-[1.5rem] border border-red-200 bg-red-50/60 p-4 dark:border-red-900/60 dark:bg-red-950/20">
+        <p className="text-xs font-semibold text-red-700 dark:text-red-300">{t("settings.deleteAccountLabel")}</p>
+        <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{t("settings.deleteAccountIntro")}</p>
+
+        {isDeleteFormOpen ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (deletePassword) setIsDeleteConfirmOpen(true)
+            }}
+            className="mt-3 grid gap-2"
+          >
+            <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
+              {t("settings.deleteAccountPasswordLabel")}
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(event) => setDeletePassword(event.target.value)}
+                autoComplete="current-password"
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-red-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={!deletePassword || isDeleting}
+                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300"
+              >
+                {isDeleting ? t("settings.deletingAccount") : t("settings.deleteAccountButton")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDeleteFormOpen(false)
+                  setDeletePassword("")
+                  setDeleteError(null)
+                }}
+                disabled={isDeleting}
+                className="rounded-xl bg-white/70 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-600 transition hover:bg-white dark:bg-stone-900/40 dark:text-stone-300"
+              >
+                {t("common.cancel")}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsDeleteFormOpen(true)}
+            className="mt-2 w-fit rounded-xl border border-red-300 px-4 py-2 text-xs font-black uppercase tracking-wider text-red-600 transition hover:bg-red-100 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/40"
+          >
+            {t("settings.deleteAccountButton")}
+          </button>
+        )}
+
+        {deleteError && <p className="mt-2 text-xs font-semibold text-red-500">{deleteError}</p>}
+      </div>
+
+      {isDeleteConfirmOpen && (
+        <ConfirmDialog
+          title={t("settings.deleteAccountConfirmTitle")}
+          message={t("settings.deleteAccountConfirmMessage")}
+          confirmLabel={t("settings.deleteAccountConfirm")}
+          cancelLabel={t("common.cancel")}
+          onConfirm={() => void handleDeleteAccount()}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+        />
       )}
 
       {error && <p className="mt-3 text-xs font-semibold text-red-500">{error}</p>}

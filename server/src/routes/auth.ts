@@ -1,14 +1,16 @@
 import { randomBytes } from "node:crypto"
-import { eq, isNotNull } from "drizzle-orm"
+import { eq, inArray, isNotNull, or } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
-import { users } from "../db/schema.js"
+import { entries, pets, users } from "../db/schema.js"
 import { env } from "../env.js"
 import { isUniqueViolation } from "../lib/dbErrors.js"
 import { sendPasswordResetEmail } from "../lib/email.js"
+import { deleteImageFile } from "../lib/imageStorage.js"
 import { hashPassword, verifyPassword } from "../lib/password.js"
 import { clearAuthCookie, readUserIdFromRequest, requireAuth, setAuthCookie, signAuthToken } from "../plugins/auth.js"
+import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -28,6 +30,8 @@ const settingsSchema = z
     timeFormat: z.enum(["24h", "12h"]).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: "No settings provided" })
+
+const deleteAccountSchema = z.object({ password: z.string().min(1, "Password is required") })
 
 const resetPasswordSchema = z.union([
   z.object({ email: z.string().trim().toLowerCase().email() }),
@@ -190,5 +194,57 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
     const [user] = await db.update(users).set(body.data).where(eq(users.id, request.userId!)).returning()
 
     return reply.send({ user: toPublicUser(user) })
+  })
+
+  /**
+   * Permanently deletes the account and its data. The password is re-checked
+   * so a hijacked session alone can't wipe an account. Foreign keys cascade
+   * to the user's pets (and through them to entries, members, food guides),
+   * entries they wrote, push subscriptions and memberships; stored images
+   * aren't covered by the database, so they are removed explicitly.
+   */
+  app.delete("/auth/me", { preHandler: requireAuth }, async (request, reply) => {
+    const body = deleteAccountSchema.safeParse(request.body)
+    if (!body.success) {
+      return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
+    }
+
+    const userId = request.userId!
+    const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
+    if (!user) {
+      clearAuthCookie(reply)
+      return reply.code(404).send({ error: "User not found" })
+    }
+    if (!(await verifyPassword(body.data.password, user.passwordHash))) {
+      return reply.code(403).send({ error: "Incorrect password" })
+    }
+
+    const ownedPetIds = (await db.select({ id: pets.id }).from(pets).where(eq(pets.createdBy, userId))).map(
+      (pet) => pet.id
+    )
+    const doomedEntries = await db
+      .select({ imagePaths: entries.imagePaths })
+      .from(entries)
+      .where(
+        ownedPetIds.length > 0
+          ? or(eq(entries.userId, userId), inArray(entries.petId, ownedPetIds))
+          : eq(entries.userId, userId)
+      )
+    const imagePaths = doomedEntries.flatMap((entry) => entry.imagePaths)
+
+    await db.delete(users).where(eq(users.id, userId))
+
+    for (const imagePath of imagePaths) {
+      try {
+        await deleteImageFile(imagePath)
+      } catch (error) {
+        // The account is already gone; a leftover file must not turn that into a failure.
+        request.log.error({ err: error, userId }, "Failed to delete image of deleted account")
+      }
+    }
+    for (const petId of ownedPetIds) broadcastToPetRoom(petId, "pets")
+
+    clearAuthCookie(reply)
+    return reply.send({ ok: true })
   })
 }
