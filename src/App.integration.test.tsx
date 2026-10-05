@@ -492,6 +492,19 @@ describe("App header nav", () => {
   })
 })
 
+describe("App theme picker", () => {
+  it("applies the halloween theme from settings", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: /asetukset/i }))
+    await user.click(screen.getByRole("button", { name: /halloween/i }))
+
+    expect(document.documentElement).toHaveClass("theme-halloween")
+    expect(document.documentElement).toHaveClass("dark")
+    expect(window.localStorage.getItem("pp-theme")).toBe("halloween")
+  })
+})
+
 describe("App species care flag filter", () => {
   beforeEach(() => {
     window.localStorage.setItem("pp-theme", "light")

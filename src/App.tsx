@@ -37,16 +37,14 @@ import { flushOutbox } from "./offline/syncOutbox"
 import { useTranslation } from "./i18n/useTranslation"
 import { setLanguage } from "./i18n/language"
 import { setTimeFormat } from "./i18n/timeFormat"
+import { Theme, THEME_STORAGE_KEY, applyThemeToDocument, isDarkBased, isTheme } from "./theme"
 import "./styles.css"
 
-type Theme = "light" | "dark"
-
-const THEME_STORAGE_KEY = "pp-theme"
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") return "light"
 
   const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
-  if (savedTheme === "light" || savedTheme === "dark") {
+  if (isTheme(savedTheme)) {
     return savedTheme
   }
 
@@ -381,8 +379,7 @@ function App() {
   }, [session?.user?.id, pets.map((pet) => pet.id).join(",")])
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark")
-    document.documentElement.style.colorScheme = theme
+    applyThemeToDocument(document, theme)
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
@@ -844,8 +841,7 @@ function App() {
     popupWindow.document.head.innerHTML = ""
     popupWindow.document.body.innerHTML = ""
     popupWindow.document.body.className = "bg-[#FDF8F3] text-stone-800 dark:bg-stone-950 dark:text-stone-100"
-    popupWindow.document.documentElement.classList.toggle("dark", theme === "dark")
-    popupWindow.document.documentElement.style.colorScheme = theme
+    applyThemeToDocument(popupWindow.document, theme)
 
     document.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
       popupWindow.document.head.appendChild(node.cloneNode(true))
@@ -883,14 +879,13 @@ function App() {
   }
 
   const toggleTheme = () => {
-    setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+    setTheme((previous) => (isDarkBased(previous) ? "light" : "dark"))
   }
 
   useEffect(() => {
     if (!reportPreviewWindow || reportPreviewWindow.closed) return
 
-    reportPreviewWindow.document.documentElement.classList.toggle("dark", theme === "dark")
-    reportPreviewWindow.document.documentElement.style.colorScheme = theme
+    applyThemeToDocument(reportPreviewWindow.document, theme)
   }, [reportPreviewWindow, theme])
 
   useEffect(() => {
@@ -931,7 +926,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
+    <div className="halloween-backdrop min-h-dvh bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
       <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
         <OfflineBanner isOnline={isOnline} pendingSyncCount={pendingSyncCount} />
         <PoopReminderBanner entries={entries} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
@@ -963,15 +958,15 @@ function App() {
               type="button"
               onClick={toggleTheme}
               className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
-              aria-label={theme === "dark" ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
+              aria-label={isDarkBased(theme) ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
             >
-              {theme === "dark" ? (
+              {isDarkBased(theme) ? (
                 <SunOutlineIcon className="h-5 w-5 shrink-0" />
               ) : (
                 <MoonOutlineIcon className="h-5 w-5 shrink-0" />
               )}
               <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
-                {theme === "dark" ? t("common.themeToLight") : t("common.themeToDark")}
+                {isDarkBased(theme) ? t("common.themeToLight") : t("common.themeToDark")}
               </span>
             </button>
             <button
@@ -1288,6 +1283,8 @@ function App() {
             </button>
             <Settings
               nickname={session.user.nickname}
+              theme={theme}
+              onThemeChange={setTheme}
               onSave={handleSaveSettings}
               onDeleteAccount={handleDeleteAccount}
             />

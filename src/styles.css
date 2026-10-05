@@ -3,6 +3,44 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --stone-50: 250 250 249;
+    --stone-100: 245 245 244;
+    --stone-200: 231 229 228;
+    --stone-300: 214 211 209;
+    --stone-400: 168 162 158;
+    --stone-500: 120 113 108;
+    --stone-600: 87 83 78;
+    --stone-700: 68 64 60;
+    --stone-800: 41 37 36;
+    --stone-900: 28 25 23;
+    --stone-950: 12 10 9;
+  }
+
+  /* Halloween: dark-based (also carries the `dark` class) with purple-tinted neutrals and orange accents. */
+  :root.theme-halloween {
+    --stone-50: 248 245 251;
+    --stone-100: 240 235 246;
+    --stone-200: 228 220 238;
+    --stone-300: 207 195 222;
+    --stone-400: 179 163 201;
+    --stone-500: 138 118 168;
+    --stone-600: 90 67 128;
+    --stone-700: 61 42 87;
+    --stone-800: 42 27 61;
+    --stone-900: 28 17 41;
+    --stone-950: 18 10 28;
+  }
+
+  :root.theme-halloween body,
+  :root.theme-halloween .halloween-backdrop {
+    background-image: radial-gradient(circle at 85% -10%, rgb(234 88 12 / 0.28), transparent 45%),
+      radial-gradient(circle at 0% 100%, rgb(126 34 206 / 0.3), transparent 50%);
+    background-attachment: fixed;
+  }
+}
+
+@layer base {
   body {
     @apply m-0 min-h-dvh bg-agama-bg font-sans text-agama-brown antialiased transition-colors dark:bg-stone-950 dark:text-stone-100;
   }
