@@ -16,6 +16,10 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
   puhelimeen myös silloin, kun sovellus on suljettu. Vaatii palvelimelle VAPID-avainparin
   (ks. `server/README.md`).
 
+- Käyttäjä voi poistaa tilinsä ja tietonsa pysyvästi Asetuksista (salasanavahvistus ja
+  varmistusdialogi). Poisto kattaa luodut lemmikit, merkinnät, kuvat, ilmoitustilaukset ja
+  selaimen offline-välimuistin.
+
 ### Changed
 
 ### Fixed

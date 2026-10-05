@@ -360,6 +360,16 @@ const fi = {
     notificationsEnabled: "Ilmoitukset käytössä",
     notificationsDenied: "Ilmoitukset on estetty selaimen asetuksista.",
     notificationsError: "Ilmoitusten käyttöönotto epäonnistui. Yritä myöhemmin uudelleen.",
+    deleteAccountLabel: "Poista tili ja tiedot",
+    deleteAccountIntro:
+      "Poistaa tilisi ja kaikki tietosi pysyvästi: luomasi lemmikit, merkinnät, kuvat ja ilmoitustilaukset. Toimintoa ei voi perua.",
+    deleteAccountPasswordLabel: "Vahvista salasanallasi",
+    deleteAccountButton: "Poista tilini",
+    deletingAccount: "Poistetaan...",
+    deleteAccountConfirmTitle: "Poistetaanko tili?",
+    deleteAccountConfirmMessage: "Kaikki tietosi poistetaan pysyvästi eikä niitä voi palauttaa.",
+    deleteAccountConfirm: "Poista pysyvästi",
+    deleteAccountFailed: "Tilin poistaminen epäonnistui.",
   },
 }
 
@@ -722,6 +732,16 @@ const en: TranslationTree = {
     notificationsEnabled: "Notifications enabled",
     notificationsDenied: "Notifications are blocked in your browser settings.",
     notificationsError: "Couldn't enable notifications. Please try again later.",
+    deleteAccountLabel: "Delete account and data",
+    deleteAccountIntro:
+      "Permanently deletes your account and all your data: the pets you created, entries, images and notification subscriptions. This cannot be undone.",
+    deleteAccountPasswordLabel: "Confirm with your password",
+    deleteAccountButton: "Delete my account",
+    deletingAccount: "Deleting...",
+    deleteAccountConfirmTitle: "Delete account?",
+    deleteAccountConfirmMessage: "All your data will be permanently deleted and cannot be restored.",
+    deleteAccountConfirm: "Delete permanently",
+    deleteAccountFailed: "Failed to delete the account.",
   },
 }
 

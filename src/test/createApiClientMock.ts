@@ -40,6 +40,7 @@ export function createApiClientMockModule() {
       login: vi.fn().mockResolvedValue({ user: mockSession.user }),
       register: vi.fn().mockResolvedValue({ user: mockSession.user }),
       logout: vi.fn().mockResolvedValue({ ok: true }),
+      deleteAccount: vi.fn().mockResolvedValue({ ok: true }),
       requestPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
       confirmPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
       updateSettings: vi.fn((settings: Partial<typeof mockSession.user>) =>

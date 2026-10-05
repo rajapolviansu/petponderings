@@ -80,6 +80,22 @@ export function getOfflineDb(): Promise<IDBPDatabase<OfflineDBSchema>> {
   return dbPromise
 }
 
+/** Removes every cached record and queued write belonging to one user (used on account deletion). */
+export async function clearOfflineDataForUser(userId: string): Promise<void> {
+  const db = await getOfflineDb()
+  const tx = db.transaction(["pets", "entries", "foodGuides", "outbox"], "readwrite")
+  await tx.objectStore("pets").delete(userId)
+  for (const store of ["entries", "foodGuides"] as const) {
+    for (const record of await tx.objectStore(store).getAll()) {
+      if (record.userId === userId) await tx.objectStore(store).delete(record.cacheKey)
+    }
+  }
+  for (const mutation of await tx.objectStore("outbox").index("userId").getAll(userId)) {
+    await tx.objectStore("outbox").delete(mutation.id)
+  }
+  await tx.done
+}
+
 /** Test-only: drops the cached connection so the next getOfflineDb() call reopens fresh. */
 export async function resetOfflineDbForTests(): Promise<void> {
   if (dbPromise) {

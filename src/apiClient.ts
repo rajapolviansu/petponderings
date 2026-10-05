@@ -146,6 +146,13 @@ export const authApi = {
 
   updateSettings: (settings: UserSettingsPayload) => patchJson<{ user: ApiUser }>("/auth/me", settings),
 
+  deleteAccount: (password: string) =>
+    apiRequest<{ ok: true }>("/auth/me", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    }),
+
   requestPasswordReset: (email: string) => postJson<{ ok: true }>("/auth/reset-password", { email }),
 
   confirmPasswordReset: (token: string, password: string) =>
