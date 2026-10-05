@@ -9,6 +9,7 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ### Added
 
+- Halloween-teema: teeman voi valita asetuksista (vaalea, tumma, halloween). Valinta tallentuu laitteelle.
 - Muistutus, jos kissan kakkaamisesta on kulunut yli vuorokausi (koiralla edelleen 48 tuntia):
   sovelluksessa näkyvä ilmoituspalkki, sekä käyttäjän salliessa selainilmoitukset myös oikea
   järjestelmäilmoitus.

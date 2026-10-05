@@ -4,16 +4,20 @@ import { useTranslation } from "../i18n/useTranslation"
 import { useTimeFormat } from "../i18n/useTimeFormat"
 import { usePushNotifications } from "../hooks/usePushNotifications"
 import type { Language } from "../i18n/translations"
+import { THEMES, Theme } from "../theme"
 import ConfirmDialog from "./ConfirmDialog"
 
 interface SettingsProps {
   nickname: string | null
+  theme: Theme
+  /** Theme is a per-device preference: applied immediately, not part of the saved account settings. */
+  onThemeChange: (theme: Theme) => void
   onSave: (settings: UserSettingsPayload) => Promise<string | null>
   /** Returns null on success (the caller then ends the session), or an error message. */
   onDeleteAccount: (password: string) => Promise<string | null>
 }
 
-const Settings = ({ nickname, onSave, onDeleteAccount }: SettingsProps) => {
+const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: SettingsProps) => {
   const { t, language } = useTranslation()
   const { timeFormat } = useTimeFormat()
   const { availability, isSubscribed, isBusy, error: pushError, enable, disable } = usePushNotifications()
@@ -141,6 +145,29 @@ const Settings = ({ nickname, onSave, onDeleteAccount }: SettingsProps) => {
             >
               {t("settings.timeFormat12h")}
             </button>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">{t("settings.themeLabel")}</p>
+          <div
+            className="mt-1 flex w-fit items-center gap-0.5 rounded-2xl border border-stone-200 bg-white p-1 shadow-sm dark:border-stone-700 dark:bg-stone-900"
+            role="group"
+            aria-label={t("settings.themeLabel")}
+          >
+            {THEMES.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => onThemeChange(option)}
+                aria-pressed={theme === option}
+                className={`rounded-xl px-3 py-1.5 text-[10px] font-bold transition-all ${
+                  theme === option ? "bg-stone-900 text-white dark:bg-orange-600" : "text-stone-400 dark:text-stone-400"
+                }`}
+              >
+                {t(`settings.theme_${option}`)}
+              </button>
+            ))}
           </div>
         </div>
 

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { ApiError, ApiUser, authApi, isApiConfigured } from '../apiClient'
 import { useTranslation } from '../i18n/useTranslation'
 import { PawIcon } from './PawIcon'
+import { Theme, isDarkBased } from "../theme"
 
-type Theme = "light" | "dark"
 type LoginView = "login" | "register" | "forgot" | "reset"
 
 const MIN_PASSWORD_LENGTH = 8
@@ -168,9 +168,9 @@ export default function Login({
           type="button"
           onClick={onToggleTheme}
           className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
-          aria-label={theme === "dark" ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
+          aria-label={isDarkBased(theme) ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
         >
-          {theme === "dark" ? t("common.themeToLight") : t("common.themeToDark")}
+          {isDarkBased(theme) ? t("common.themeToLight") : t("common.themeToDark")}
         </button>
 
         <div
