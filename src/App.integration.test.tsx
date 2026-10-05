@@ -416,6 +416,58 @@ describe("App settings", () => {
     expect(screen.getByRole("button", { name: "SETTINGS" })).toBeInTheDocument()
     expect(screen.getByText("Liskomestari")).toBeInTheDocument()
   })
+
+  it("deletes the account after password entry and confirmation, then returns to login", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: /^asetukset$/i }))
+    await user.click(screen.getByRole("button", { name: /^poista tilini$/i }))
+
+    // The delete button stays disabled until a password is entered.
+    expect(screen.getByRole("button", { name: /^poista tilini$/i })).toBeDisabled()
+    await user.type(screen.getByLabelText(/vahvista salasanallasi/i), "supersecret123")
+    await user.click(screen.getByRole("button", { name: /^poista tilini$/i }))
+
+    // Nothing is deleted until the confirmation dialog is accepted.
+    expect(authApi.deleteAccount).not.toHaveBeenCalled()
+    const dialog = screen.getByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: /^poista pysyvästi$/i }))
+
+    await waitFor(() => {
+      expect(authApi.deleteAccount).toHaveBeenCalledWith("supersecret123")
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { level: 1, name: mockPet.name })).not.toBeInTheDocument()
+    })
+    expect(screen.queryByRole("dialog", { name: /^asetukset$/i })).not.toBeInTheDocument()
+  })
+
+  it("keeps the user signed in and shows the error when account deletion fails", async () => {
+    vi.mocked(authApi.deleteAccount).mockRejectedValueOnce(new Error("Incorrect password"))
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: /^asetukset$/i }))
+    await user.click(screen.getByRole("button", { name: /^poista tilini$/i }))
+    await user.type(screen.getByLabelText(/vahvista salasanallasi/i), "wrong-password")
+    await user.click(screen.getByRole("button", { name: /^poista tilini$/i }))
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /^poista pysyvästi$/i }))
+
+    expect(await screen.findByText("Incorrect password")).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: /^asetukset$/i })).toBeInTheDocument()
+  })
+
+  it("does not delete anything when the confirmation is cancelled", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: /^asetukset$/i }))
+    await user.click(screen.getByRole("button", { name: /^poista tilini$/i }))
+    await user.type(screen.getByLabelText(/vahvista salasanallasi/i), "supersecret123")
+    await user.click(screen.getByRole("button", { name: /^poista tilini$/i }))
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /^peruuta$/i }))
+
+    expect(authApi.deleteAccount).not.toHaveBeenCalled()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  })
 })
 
 describe("App header nav", () => {
