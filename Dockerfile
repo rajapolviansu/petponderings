@@ -21,7 +21,7 @@ COPY . .
 # only if you deliberately want the browser to call the backend directly,
 # which brings CORS_ORIGIN and the SameSite=Lax cookie constraint back into
 # play (README.md).
-ARG VITE_API_URL
+ARG VITE_API_URL=/api
 
 # Turn the argument into an environment variable that Vite can read. Fail loudly
 # instead of silently building a bundle whose API base is baked in as "" (which

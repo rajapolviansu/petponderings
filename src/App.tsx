@@ -17,6 +17,7 @@ import OfflineBanner from "./components/OfflineBanner"
 import PoopReminderBanner from "./components/PoopReminderBanner"
 import ConfirmDialog from "./components/ConfirmDialog"
 import {
+  ApiError,
   ApiUser,
   authApi,
   describeApiError,
@@ -241,6 +242,7 @@ function App() {
     try {
       await authApi.deleteAccount(password)
     } catch (err) {
+      if (err instanceof ApiError && err.status === 403) return t("settings.deleteAccountWrongPassword")
       return describeApiError(err, t("settings.deleteAccountFailed"))
     }
     if (userId) await clearOfflineDataForUser(userId).catch(() => undefined)

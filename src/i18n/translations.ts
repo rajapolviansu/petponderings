@@ -370,6 +370,7 @@ const fi = {
     deleteAccountConfirmMessage: "Kaikki tietosi poistetaan pysyvästi eikä niitä voi palauttaa.",
     deleteAccountConfirm: "Poista pysyvästi",
     deleteAccountFailed: "Tilin poistaminen epäonnistui.",
+    deleteAccountWrongPassword: "Väärä salasana.",
   },
 }
 
@@ -742,6 +743,7 @@ const en: TranslationTree = {
     deleteAccountConfirmMessage: "All your data will be permanently deleted and cannot be restored.",
     deleteAccountConfirm: "Delete permanently",
     deleteAccountFailed: "Failed to delete the account.",
+    deleteAccountWrongPassword: "Incorrect password.",
   },
 }
 

@@ -174,6 +174,7 @@ docker run -d --name pet-ponderings-server \
   -v pet-ponderings-uploads:/app/uploads \
   -e DATABASE_URL=postgres://postgres:postgres@pet-ponderings-db:5432/pet_ponderings \
   -e JWT_SECRET=<at-least-16-characters> \
+  -e BREVO_API_KEY=<brevo-api-key> \
   -e CORS_ORIGIN=https://frontend-dev-pets.busydays.fi \
   -e COOKIE_SECURE=true \
   pet-ponderings-server
@@ -268,6 +269,7 @@ docker run --rm \
   --network pet-ponderings-net \
   -e DATABASE_URL=postgres://postgres:postgres@pet-ponderings-db:5432/pet_ponderings \
   -e JWT_SECRET=<same-as-on-the-server> \
+  -e BREVO_API_KEY=<same-as-on-the-server> \
   pet-ponderings-server npm run db:migrate:prod
 ```
 

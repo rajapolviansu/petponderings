@@ -38,7 +38,7 @@ Pet Ponderings is a warm, all-in-one web app for following your pets' daily life
 - Registration and login with a JWT in an httpOnly cookie
 - Password reset functionality
 - Per-pet access control: users can only access their own pets
-- Known gap: email delivery (password reset) isn't implemented yet
+- Password-reset emails are delivered via Brevo
 
 ## 🛠️ Technologies Used
 
@@ -114,7 +114,7 @@ Requires Node.js 20+, npm and Postgres 16 (Docker is the easiest way). Setup, en
 The root [`Dockerfile`](Dockerfile) builds the frontend (Vite + nginx, proxying `/api/*` to the backend) and [`server/Dockerfile`](server/Dockerfile) builds the backend. Run them as separate containers alongside Postgres.
 
 - `VITE_API_URL` is a build argument, so changing it requires a rebuild.
-- In production, override `JWT_SECRET`, `POSTGRES_PASSWORD`, `CORS_ORIGIN` and set `COOKIE_SECURE=true`; keep `EXPOSE_PASSWORD_RESET_TOKEN=false`.
+- In production, override `JWT_SECRET`, `POSTGRES_PASSWORD`, `CORS_ORIGIN` and set `COOKIE_SECURE=true`. Password-reset emails require `BREVO_API_KEY` and a verified `EMAIL_FROM`. Keep `EXPOSE_PASSWORD_RESET_TOKEN=false`.
 - Mount a persistent volume at `/app/uploads` on the backend, or use Backblaze B2 for images (see [`server/README.md`](server/README.md#storing-images-in-backblaze-b2)).
 
 See [`server/README.md`](server/README.md) for migrations, health checks and the rest of the backend setup.
