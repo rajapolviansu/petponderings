@@ -166,4 +166,28 @@ describe("EntryForm recent food chips", () => {
     const submittedEntry = onAdd.mock.calls[0][0] as DiaryEntry
     expect(submittedEntry.food).toBe("Kuivaruoka")
   })
+
+  it("removes a recent food chip without selecting it or filling the food input", async () => {
+    const user = userEvent.setup()
+    const onRemoveRecentFood = vi.fn()
+    render(
+      <EntryForm
+        onAdd={vi.fn()}
+        petSpecies="cat"
+        recentFoods={["Kuivaruoka", "Märkäruoka"]}
+        onRemoveRecentFood={onRemoveRecentFood}
+      />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Poista ehdotus: Kuivaruoka" }))
+
+    expect(onRemoveRecentFood).toHaveBeenCalledWith("Kuivaruoka")
+    expect(screen.getByPlaceholderText(/kuivaruokaa/i)).toHaveValue("")
+  })
+
+  it("shows no remove controls when no remove handler is given", () => {
+    render(<EntryForm onAdd={vi.fn()} petSpecies="cat" recentFoods={["Kuivaruoka"]} />)
+
+    expect(screen.queryByRole("button", { name: /poista ehdotus/i })).not.toBeInTheDocument()
+  })
 })

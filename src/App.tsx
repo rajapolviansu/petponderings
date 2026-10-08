@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { getRecentFoods, loadHiddenFoods, saveHiddenFoods } from "./utils/recentFoods"
 import { createPortal } from "react-dom"
 import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies, SPECIES_CARE_CATEGORIES } from "./types"
 import EntryForm from "./components/EntryForm"
@@ -119,6 +120,12 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [pets, setPets] = useState<Pet[]>([])
   const [activePetId, setActivePetId] = useState<string | null>(null)
+  // Tagged with its pet so a pet switch never applies (or saves) another pet's list.
+  const [hiddenFoodsState, setHiddenFoodsState] = useState<{ petId: string; foods: string[] } | null>(null)
+  const hiddenFoods = useMemo(
+    () => (hiddenFoodsState && hiddenFoodsState.petId === activePetId ? hiddenFoodsState.foods : loadHiddenFoods(activePetId)),
+    [hiddenFoodsState, activePetId]
+  )
   // The pets/pet_members realtime listener below doesn't re-subscribe on every
   // pet switch (its effect only depends on the set of pet ids, not which one is
   // active), so it needs this ref to read the *current* active pet instead of
@@ -653,6 +660,8 @@ function App() {
       return false
     }
 
+    unhideFood(entry.food)
+
     if (!isOnline) {
       await queueEntryInsert(entry, userId, activePetId)
       return true
@@ -690,6 +699,8 @@ function App() {
       alert(t("app.selectPetBeforeUpdate"))
       return false
     }
+
+    unhideFood(updated.food)
 
     if (!isOnline) {
       await queueEntryUpdate(updated, userId, activePetId)
@@ -783,18 +794,22 @@ function App() {
     })
     .sort((a, b) => a.date.localeCompare(b.date))
   const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
-  const recentFoods = useMemo(() => {
-    const seen = new Set<string>()
-    const unique: string[] = []
-    for (const entry of entries) {
-      const food = entry.food?.trim()
-      if (!food || seen.has(food)) continue
-      seen.add(food)
-      unique.push(food)
-      if (unique.length >= 5) break
-    }
-    return unique
-  }, [entries])
+  const recentFoods = useMemo(() => getRecentFoods(entries, hiddenFoods), [entries, hiddenFoods])
+
+  const hideRecentFood = (food: string) => {
+    if (!activePetId || hiddenFoods.includes(food)) return
+    const next = [...hiddenFoods, food]
+    setHiddenFoodsState({ petId: activePetId, foods: next })
+    saveHiddenFoods(activePetId, next)
+  }
+
+  const unhideFood = (food: string | undefined) => {
+    const trimmed = food?.trim()
+    if (!activePetId || !trimmed || !hiddenFoods.includes(trimmed)) return
+    const next = hiddenFoods.filter((hidden) => hidden !== trimmed)
+    setHiddenFoodsState({ petId: activePetId, foods: next })
+    saveHiddenFoods(activePetId, next)
+  }
   const speciesCareFilterOptions = (SPECIES_CARE_CATEGORIES[activePet?.species as PetSpecies] ?? []).map(
     (category) => ({ id: `care:${category.key}` as const, label: t(category.labelKey), icon: category.icon })
   )
@@ -1093,6 +1108,7 @@ function App() {
                   petId={activePetId || undefined}
                   petSpecies={activePet?.species}
                   recentFoods={recentFoods}
+                  onRemoveRecentFood={hideRecentFood}
                 />
               </div>
             </section>
@@ -1313,7 +1329,7 @@ function App() {
                 ×
               </button>
             </div>
-            <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} recentFoods={recentFoods} />
+            <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} recentFoods={recentFoods} onRemoveRecentFood={hideRecentFood} />
           </section>
         </div>
       )}

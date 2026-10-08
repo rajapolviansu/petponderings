@@ -23,11 +23,12 @@ interface Props {
   petId?: string
   petSpecies?: string
   recentFoods?: string[]
+  onRemoveRecentFood?: (food: string) => void
 }
 
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating" | "medicationGiven"
 
-const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies, recentFoods }: Props) => {
+const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies, recentFoods, onRemoveRecentFood }: Props) => {
   const { t } = useTranslation()
   const isOnline = useOnlineStatus()
   const [uploadingCount, setUploadingCount] = useState(0)
@@ -421,20 +422,37 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
           <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
           {recentFoods && recentFoods.length > 0 && (
             <div className="flex flex-wrap gap-2 px-1 pb-1" aria-label={t("entryForm.recentFoodsLabel")}>
-              {recentFoods.map((foodOption) => (
-                <button
-                  key={foodOption}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, food: foodOption })}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                    formData.food === foodOption
-                    ? "bg-orange-500 text-white"
-                    : "bg-stone-100 text-stone-500 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
-                  }`}
-                >
-                  {foodOption}
-                </button>
-              ))}
+              {recentFoods.map((foodOption) => {
+                const selected = formData.food === foodOption
+                return (
+                  <div
+                    key={foodOption}
+                    className={`flex items-center rounded-full text-xs font-bold transition-all ${
+                      selected
+                        ? "bg-orange-500 text-white"
+                        : "bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-300"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, food: foodOption })}
+                      className={`py-1.5 rounded-full ${onRemoveRecentFood ? "pl-3 pr-1" : "px-3"}`}
+                    >
+                      {foodOption}
+                    </button>
+                    {onRemoveRecentFood && (
+                      <button
+                        type="button"
+                        aria-label={t("entryForm.removeRecentFood", { food: foodOption })}
+                        onClick={() => onRemoveRecentFood(foodOption)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-base leading-none opacity-70 hover:opacity-100"
+                      >
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
           <input
