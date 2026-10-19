@@ -17,7 +17,7 @@ const formatEntryTime = (createdAt: string | undefined, hour12: boolean) => {
   return parsed.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit", hour12 })
 }
 
-const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petSpecies, recentFoods }: any) => {
+const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petSpecies, recentFoods, onRemoveRecentFood }: any) => {
   const { t } = useTranslation()
   const { timeFormat } = useTimeFormat()
 
@@ -44,7 +44,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
             <div className="rounded-[2.5rem] border-2 border-orange-200 bg-white p-6 shadow-2xl dark:border-orange-400/50 dark:bg-stone-900 dark:shadow-stone-950/60">
-              <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} petId={petId} petSpecies={petSpecies} recentFoods={recentFoods} />
+              <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} petId={petId} petSpecies={petSpecies} recentFoods={recentFoods} onRemoveRecentFood={onRemoveRecentFood} />
             </div>
           ) : (
             <div className="rounded-[2.5rem] border border-stone-100 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">

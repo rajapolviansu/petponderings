@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const sendTransacEmail = vi.fn()
 
 vi.mock("@getbrevo/brevo", () => ({
-  BrevoClient: vi.fn().mockImplementation(() => ({ transactionalEmails: { sendTransacEmail } })),
+  BrevoClient: class {
+    transactionalEmails = { sendTransacEmail }
+  },
 }))
 
 const { sendPasswordResetEmail } = await import("../src/lib/email.js")
