@@ -403,7 +403,7 @@ const fi = {
           "Lemmikkien tiedot: lemmikin nimi, laji, rotu, ikä ja muistiinpanot sekä päiväkirjamerkinnät, kuten paino, ruoka, vesi, hoitotoimet, lääkitys (nimi ja annostus), muistiinpanot ja liitetyt kuvat. Lisäksi lemmikkikohtaiset ruokaoppaat.",
           "Jaetut lemmikit: kun kutsut jonkun lemmikkisi käyttäjäksi, tallennamme hänen sähköpostiosoitteensa ja roolinsa.",
           "Ilmoitukset: jos sallit ilmoitukset, tallennamme selaimesi ilmoitustilauksen tiedot (osoite ja salausavaimet), jotta voimme lähettää muistutuksia.",
-          "Tekniset tiedot: palvelin voi kirjata tavanomaisia lokitietoja, kuten IP-osoitteen ja pyynnön ajankohdan, tietoturvan ja vianselvityksen vuoksi.",
+          "Tekniset tiedot: palvelin kirjaa tavanomaisia lokitietoja, kuten pyynnön ajankohdan, polun ja virheet, vianselvitystä varten. Käyttäjän IP-osoitetta ei kirjata.",
         ],
       },
       {
@@ -425,7 +425,7 @@ const fi = {
         title: "Kenelle tietoja luovutetaan",
         paragraphs: [
           "Palvelu pyörii UpCloudin palvelimilla EU-alueella. UpCloud toimii henkilötietojen käsittelijänä, ja sen kanssa on allekirjoitettu tietojenkäsittelysopimus. Tietoja ei myydä eikä luovuteta muille markkinointitarkoituksiin.",
-          "Lemmikkimerkintöihin liitetyt kuvat tallennetaan Backblaze B2 -pilvitallennukseen, joka toimii kuvien käsittelijänä.",
+          "Lemmikkimerkintöihin liitetyt kuvat tallennetaan Backblaze B2 -pilvitallennukseen, joka toimii kuvien käsittelijänä. Tallennus sijaitsee Yhdysvalloissa (us-east), joten kuvat siirtyvät EU:n ulkopuolelle. Siirrossa nojataan EU:n vakiosopimuslausekkeisiin.",
           "Salasanan palautusviestit lähetetään Brevo-palvelun kautta, jolle välitetään vastaanottajan sähköpostiosoite.",
           "Jos sallit ilmoitukset, ne kulkevat selaimesi valmistajan ilmoituspalvelun (esim. Google, Mozilla tai Apple) kautta.",
         ],
@@ -867,7 +867,7 @@ const en: TranslationTree = {
           "Pet data: a pet's name, species, breed, age and notes, plus diary entries such as weight, food, water, care events, medication (name and dosage), notes and attached images. Also each pet's food guide.",
           "Shared pets: when you invite someone to a pet, we store their email address and role.",
           "Notifications: if you allow notifications, we store your browser's push subscription details (endpoint and encryption keys) so we can send reminders.",
-          "Technical data: the server may keep ordinary logs, such as IP address and request time, for security and troubleshooting.",
+          "Technical data: the server keeps ordinary logs, such as request time, path and errors, for troubleshooting. Users' IP addresses are not logged.",
         ],
       },
       {
@@ -889,7 +889,7 @@ const en: TranslationTree = {
         title: "Who receives data",
         paragraphs: [
           "The service runs on UpCloud servers in the EU. UpCloud acts as a processor of personal data, and a data processing agreement has been signed with it. Data is not sold or passed on for marketing.",
-          "Images attached to pet entries are stored in Backblaze B2 cloud storage, which acts as a processor of those images.",
+          "Images attached to pet entries are stored in Backblaze B2 cloud storage, which acts as a processor of those images. The storage is located in the United States (us-east), so images are transferred outside the EU. The transfer relies on the EU standard contractual clauses.",
           "Password reset emails are sent through Brevo, which receives the recipient's email address.",
           "If you allow notifications, they are delivered through your browser vendor's push service (for example Google, Mozilla or Apple).",
         ],
