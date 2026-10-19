@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, ApiUser, authApi, isApiConfigured } from '../apiClient'
 import { useTranslation } from '../i18n/useTranslation'
 import { PawIcon } from './PawIcon'
+import { PrivacyPolicyDialog } from './PrivacyPolicy'
 import { Theme, isDarkBased } from "../theme"
 
 type LoginView = "login" | "register" | "forgot" | "reset"
@@ -33,6 +34,7 @@ export default function Login({
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false)
 
   useEffect(() => {
     setView(resetToken ? "reset" : "login")
@@ -449,7 +451,17 @@ export default function Login({
             <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-300 dark:text-stone-500">
               {t("login.footer")}
             </p>
+            {view === "register" && (
+              <button
+                type="button"
+                onClick={() => setIsPrivacyOpen(true)}
+                className="mt-2 text-[10px] font-bold uppercase tracking-wider text-stone-400 underline transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+              >
+                {t("privacy.heading")}
+              </button>
+            )}
           </footer>
+          {isPrivacyOpen && <PrivacyPolicyDialog onClose={() => setIsPrivacyOpen(false)} />}
         </div>
       </div>
     </div>

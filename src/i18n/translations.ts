@@ -380,6 +380,7 @@ const fi = {
   privacy: {
     heading: "Tietosuoja",
     openPolicy: "Lue tietosuojaseloste",
+    closePolicy: "Sulje",
     updated: "Päivitetty 19.10.2026",
     exportLabel: "Lataa tietosi",
     exportIntro:
@@ -843,6 +844,7 @@ const en: TranslationTree = {
   privacy: {
     heading: "Privacy",
     openPolicy: "Read the privacy policy",
+    closePolicy: "Close",
     updated: "Updated 19 October 2026",
     exportLabel: "Download your data",
     exportIntro:
