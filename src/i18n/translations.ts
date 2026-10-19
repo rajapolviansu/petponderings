@@ -425,7 +425,7 @@ const fi = {
         title: "Kenelle tietoja luovutetaan",
         paragraphs: [
           "Palvelu pyörii UpCloudin palvelimilla EU-alueella. UpCloud toimii henkilötietojen käsittelijänä, ja sen kanssa on allekirjoitettu tietojenkäsittelysopimus. Tietoja ei myydä eikä luovuteta muille markkinointitarkoituksiin.",
-          "Lemmikkimerkintöihin liitetyt kuvat tallennetaan Backblaze B2 -pilvitallennukseen, joka toimii kuvien käsittelijänä. Tallennus sijaitsee Yhdysvalloissa (us-east), joten kuvat siirtyvät EU:n ulkopuolelle. Siirrossa nojataan EU:n vakiosopimuslausekkeisiin.",
+          "Lemmikkimerkintöihin liitetyt kuvat tallennetaan Backblaze B2 -pilvitallennukseen, joka toimii kuvien käsittelijänä. Tallennus sijaitsee Yhdysvalloissa (us-east), joten kuvat siirtyvät EU:n ulkopuolelle. Siirrossa nojataan Backblazen tietojenkäsittelysopimukseen (DPA) sisältyviin EU:n vakiosopimuslausekkeisiin: https://www.backblaze.com/company/dpa.html",
           "Salasanan palautusviestit lähetetään Brevo-palvelun kautta, jolle välitetään vastaanottajan sähköpostiosoite.",
           "Jos sallit ilmoitukset, ne kulkevat selaimesi valmistajan ilmoituspalvelun (esim. Google, Mozilla tai Apple) kautta.",
         ],
@@ -889,7 +889,7 @@ const en: TranslationTree = {
         title: "Who receives data",
         paragraphs: [
           "The service runs on UpCloud servers in the EU. UpCloud acts as a processor of personal data, and a data processing agreement has been signed with it. Data is not sold or passed on for marketing.",
-          "Images attached to pet entries are stored in Backblaze B2 cloud storage, which acts as a processor of those images. The storage is located in the United States (us-east), so images are transferred outside the EU. The transfer relies on the EU standard contractual clauses.",
+          "Images attached to pet entries are stored in Backblaze B2 cloud storage, which acts as a processor of those images. The storage is located in the United States (us-east), so images are transferred outside the EU. The transfer relies on the EU standard contractual clauses included in Backblaze's data processing addendum (DPA): https://www.backblaze.com/company/dpa.html",
           "Password reset emails are sent through Brevo, which receives the recipient's email address.",
           "If you allow notifications, they are delivered through your browser vendor's push service (for example Google, Mozilla or Apple).",
         ],
