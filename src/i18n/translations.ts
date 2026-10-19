@@ -426,8 +426,8 @@ const fi = {
         paragraphs: [
           "Palvelu pyörii palvelinhotellissa EU-alueella. Palvelinhotelli toimii henkilötietojen käsittelijänä, ja sen kanssa on allekirjoitettu tietojenkäsittelysopimus. Tietoja ei myydä eikä luovuteta muille markkinointitarkoituksiin.",
           "Lemmikkimerkintöihin liitetyt kuvat tallennetaan pilvitallennuspalveluun, joka toimii kuvien käsittelijänä. Tallennus sijaitsee Yhdysvalloissa, joten kuvat siirtyvät EU:n ulkopuolelle. Siirrossa nojataan palveluntarjoajan tietojenkäsittelysopimukseen sisältyviin EU:n vakiosopimuslausekkeisiin.",
-          "Salasanan palautusviestit lähetetään Brevo-palvelun kautta, jolle välitetään vastaanottajan sähköpostiosoite.",
-          "Jos sallit ilmoitukset, ne kulkevat selaimesi valmistajan ilmoituspalvelun (esim. Google, Mozilla tai Apple) kautta.",
+          "Salasanan palautusviestit lähetetään sähköpostipalvelun kautta, jolle välitetään vastaanottajan sähköpostiosoite.",
+          "Jos sallit ilmoitukset, ne kulkevat selaimesi valmistajan ilmoituspalvelun kautta.",
         ],
       },
       {
@@ -890,8 +890,8 @@ const en: TranslationTree = {
         paragraphs: [
           "The service runs at a hosting provider in the EU. The hosting provider acts as a processor of personal data, and a data processing agreement has been signed with it. Data is not sold or passed on for marketing.",
           "Images attached to pet entries are stored in a cloud storage service, which acts as a processor of those images. The storage is located in the United States, so images are transferred outside the EU. The transfer relies on the EU standard contractual clauses included in the provider's data processing agreement.",
-          "Password reset emails are sent through Brevo, which receives the recipient's email address.",
-          "If you allow notifications, they are delivered through your browser vendor's push service (for example Google, Mozilla or Apple).",
+          "Password reset emails are sent through an email delivery service, which receives the recipient's email address.",
+          "If you allow notifications, they are delivered through your browser vendor's push service.",
         ],
       },
       {
