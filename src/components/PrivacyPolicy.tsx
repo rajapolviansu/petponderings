@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom"
 import { useTranslation } from "../i18n/useTranslation"
 import { translations } from "../i18n/translations"
 
@@ -30,7 +31,9 @@ interface PrivacyPolicyDialogProps {
 export const PrivacyPolicyDialog = ({ onClose }: PrivacyPolicyDialogProps) => {
   const { t } = useTranslation()
 
-  return (
+  // Portaled to <body>: inside the login card, a transformed/filtered ancestor
+  // would otherwise make "fixed" relative to the card instead of the viewport.
+  return createPortal(
     <div
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-stone-950/55 p-4"
       onClick={onClose}
@@ -53,6 +56,7 @@ export const PrivacyPolicyDialog = ({ onClose }: PrivacyPolicyDialogProps) => {
           {t("privacy.closePolicy")}
         </button>
       </section>
-    </div>
+    </div>,
+    document.body
   )
 }
