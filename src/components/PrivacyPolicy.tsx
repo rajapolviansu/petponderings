@@ -1,8 +1,7 @@
-import { createPortal } from "react-dom"
 import { useTranslation } from "../i18n/useTranslation"
 import { translations } from "../i18n/translations"
 
-/** The privacy policy text itself; the surrounding card or dialog is up to the caller. */
+/** The privacy policy text itself; the surrounding card is up to the caller. */
 export const PrivacyPolicyContent = () => {
   const { t, language } = useTranslation()
   const { sections } = translations[language].privacy
@@ -21,42 +20,5 @@ export const PrivacyPolicyContent = () => {
         </section>
       ))}
     </div>
-  )
-}
-
-interface PrivacyPolicyDialogProps {
-  onClose: () => void
-}
-
-export const PrivacyPolicyDialog = ({ onClose }: PrivacyPolicyDialogProps) => {
-  const { t } = useTranslation()
-
-  // Portaled to <body>: inside the login card, a transformed/filtered ancestor
-  // would otherwise make "fixed" relative to the card instead of the viewport.
-  return createPortal(
-    <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-stone-950/55 p-4"
-      onClick={onClose}
-      role="presentation"
-    >
-      <section
-        className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-white bg-white p-6 shadow-2xl shadow-stone-900/35 dark:border-stone-700 dark:bg-stone-900"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("privacy.heading")}
-      >
-        <h2 className="mb-3 text-lg font-black tracking-tight text-stone-900 dark:text-white">{t("privacy.heading")}</h2>
-        <PrivacyPolicyContent />
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-5 rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
-        >
-          {t("privacy.closePolicy")}
-        </button>
-      </section>
-    </div>,
-    document.body
   )
 }
