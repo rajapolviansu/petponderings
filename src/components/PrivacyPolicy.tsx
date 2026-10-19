@@ -1,26 +1,6 @@
 import { useTranslation } from "../i18n/useTranslation"
 import { translations } from "../i18n/translations"
 
-const URL_PATTERN = /(https?:\/\/\S+)/g
-
-/** Turns bare URLs in a policy paragraph into links; the rest stays plain text. */
-const renderParagraph = (paragraph: string) =>
-  paragraph.split(URL_PATTERN).map((part, index) =>
-    index % 2 === 1 ? (
-      <a
-        key={index}
-        href={part}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="break-all font-semibold text-orange-600 underline dark:text-orange-400"
-      >
-        {part}
-      </a>
-    ) : (
-      part
-    )
-  )
-
 /** The privacy policy text itself; the surrounding card or dialog is up to the caller. */
 export const PrivacyPolicyContent = () => {
   const { t, language } = useTranslation()
@@ -34,7 +14,7 @@ export const PrivacyPolicyContent = () => {
           <h3 className="text-sm font-black text-stone-900 dark:text-white">{section.title}</h3>
           {section.paragraphs.map((paragraph) => (
             <p key={paragraph} className="mt-1">
-              {renderParagraph(paragraph)}
+              {paragraph}
             </p>
           ))}
         </section>
