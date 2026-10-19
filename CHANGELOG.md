@@ -9,6 +9,8 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ### Added
 
+- Tietosuoja: tietosuojaseloste (suomeksi ja englanniksi) kirjautumissivulla ja Asetuksissa sekä
+  tietojen lataus JSON-tiedostona (`GET /auth/me/export`, GDPR:n tietojen siirrettävyys).
 - Halloween-teema: teeman voi valita asetuksista (vaalea, tumma, halloween). Valinta tallentuu laitteelle.
 - Muistutus, jos kissan kakkaamisesta on kulunut yli vuorokausi (koiralla edelleen 48 tuntia):
   sovelluksessa näkyvä ilmoituspalkki, sekä käyttäjän salliessa selainilmoitukset myös oikea

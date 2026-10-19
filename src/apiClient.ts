@@ -153,6 +153,9 @@ export const authApi = {
       body: JSON.stringify({ password })
     }),
 
+  /** The account's data as a parsed JSON document (GDPR data portability). */
+  exportData: () => apiRequest<unknown>("/auth/me/export"),
+
   requestPasswordReset: (email: string) => postJson<{ ok: true }>("/auth/reset-password", { email }),
 
   confirmPasswordReset: (token: string, password: string) =>

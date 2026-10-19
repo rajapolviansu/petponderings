@@ -328,3 +328,50 @@ describe("DELETE /auth/me", () => {
     expect((await login(email, "supersecret123")).statusCode).toBe(401)
   })
 })
+
+describe("GET /auth/me/export", () => {
+  it("requires authentication", async () => {
+    const response = await app.inject({ method: "GET", url: "/auth/me/export" })
+    expect(response.statusCode).toBe(401)
+  })
+
+  it("returns the account, its pets and entries as a downloadable JSON file", async () => {
+    const registered = await register("export-success@example.com")
+    const cookie = sessionCookie(registered)!.split("=")[1]
+    const created = await app.inject({
+      method: "POST",
+      url: "/pets",
+      cookies: { pp_session: cookie },
+      payload: { name: "Aamos", species: "lizard" },
+    })
+    const petId = created.json().pet.id as string
+    await app.inject({
+      method: "POST",
+      url: `/pets/${petId}/entries`,
+      cookies: { pp_session: cookie },
+      payload: { date: "2026-01-01", notes: "Söi hyvin" },
+    })
+
+    const response = await app.inject({ method: "GET", url: "/auth/me/export", cookies: { pp_session: cookie } })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.headers["content-disposition"]).toContain("attachment")
+    const body = response.json()
+    expect(body.account).toMatchObject({ email: "export-success@example.com" })
+    expect(body.account).not.toHaveProperty("passwordHash")
+    expect(body.pets).toHaveLength(1)
+    expect(body.pets[0]).toMatchObject({ name: "Aamos", yourRole: "owner" })
+    expect(body.pets[0].entries[0]).toMatchObject({ notes: "Söi hyvin", writtenByYou: true })
+    expect(body.pets[0].entries[0]).not.toHaveProperty("userId")
+  })
+
+  it("does not include pets the user is not a member of", async () => {
+    const owner = sessionCookie(await register("export-owner@example.com"))!.split("=")[1]
+    await app.inject({ method: "POST", url: "/pets", cookies: { pp_session: owner }, payload: { name: "Secret", species: "cat" } })
+    const stranger = sessionCookie(await register("export-stranger@example.com"))!.split("=")[1]
+
+    const response = await app.inject({ method: "GET", url: "/auth/me/export", cookies: { pp_session: stranger } })
+
+    expect(response.json().pets).toEqual([])
+  })
+})

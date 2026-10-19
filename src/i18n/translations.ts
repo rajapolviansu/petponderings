@@ -377,6 +377,91 @@ const fi = {
     deleteAccountFailed: "Tilin poistaminen epäonnistui.",
     deleteAccountWrongPassword: "Väärä salasana.",
   },
+  privacy: {
+    heading: "Tietosuoja",
+    openPolicy: "Lue tietosuojaseloste",
+    closePolicy: "Sulje",
+    updated: "Päivitetty 19.10.2026",
+    exportLabel: "Lataa tietosi",
+    exportIntro:
+      "Lataa kaikki tilisi tiedot (tili, lemmikit, merkinnät, ruokaoppaat ja kuvien linkit) JSON-tiedostona. Kuvalinkit vanhenevat tunnissa.",
+    exportButton: "Lataa tiedot (JSON)",
+    exporting: "Valmistellaan...",
+    exportFailed: "Tietojen lataaminen epäonnistui.",
+    sections: [
+      {
+        title: "Rekisterinpitäjä",
+        paragraphs: [
+          "Pet Ponderings on harrasteprojekti, jota ylläpitää Ansu Rajapolvi. Hän on henkilötietojesi rekisterinpitäjä.",
+          "Tietosuoja-asioissa voit ottaa yhteyttä osoitteeseen pets@busydays.fi.",
+        ],
+      },
+      {
+        title: "Mitä tietoja käsittelemme",
+        paragraphs: [
+          "Tilitiedot: sähköpostiosoite, salasana (tallennetaan vain tiivisteenä, ei selkokielisenä), nimimerkki sekä kieli- ja kellonaika-asetukset.",
+          "Lemmikkien tiedot: lemmikin nimi, laji, rotu, ikä ja muistiinpanot sekä päiväkirjamerkinnät, kuten paino, ruoka, vesi, hoitotoimet, lääkitys (nimi ja annostus), muistiinpanot ja liitetyt kuvat. Lisäksi lemmikkikohtaiset ruokaoppaat.",
+          "Jaetut lemmikit: kun kutsut jonkun lemmikkisi käyttäjäksi, tallennamme hänen sähköpostiosoitteensa ja roolinsa.",
+          "Ilmoitukset: jos sallit ilmoitukset, tallennamme selaimesi ilmoitustilauksen tiedot (osoite ja salausavaimet), jotta voimme lähettää muistutuksia.",
+          "Tekniset tiedot: palvelin voi kirjata tavanomaisia lokitietoja, kuten IP-osoitteen ja pyynnön ajankohdan, tietoturvan ja vianselvityksen vuoksi.",
+        ],
+      },
+      {
+        title: "Käyttötarkoitus ja peruste",
+        paragraphs: [
+          "Käytämme tietoja vain palvelun tuottamiseen: kirjautumiseen, päiväkirjan tallentamiseen ja jakamiseen, salasanan palautukseen ja halutessasi muistutusilmoituksiin.",
+          "Peruste on sopimus (palvelun tarjoaminen sinulle) ja ilmoitusten osalta suostumuksesi, jonka voit perua milloin tahansa. Tietoja ei käytetä markkinointiin, profilointiin eikä niitä myydä.",
+        ],
+      },
+      {
+        title: "Evästeet ja paikallinen tallennus",
+        paragraphs: [
+          "Sovellus käyttää yhtä välttämätöntä evästettä, jolla pysyt kirjautuneena. Se ei ole seurantaeväste.",
+          "Selaimesi tallentaa laitteelle myös asetuksia (esim. teema) sekä välimuistin ja offline-jonon, jotta sovellus toimii ilman yhteyttä. Nämä pysyvät laitteellasi.",
+          "Sovellus ei käytä analytiikkaa eikä mainos- tai seurantaevästeitä.",
+        ],
+      },
+      {
+        title: "Kenelle tietoja luovutetaan",
+        paragraphs: [
+          "Palvelu pyörii UpCloudin palvelimilla, jotka toimivat henkilötietojen käsittelijänä. Tietoja ei myydä eikä luovuteta muille markkinointitarkoituksiin.",
+          "Salasanan palautusviestit lähetetään Brevo-palvelun kautta, jolle välitetään vastaanottajan sähköpostiosoite.",
+          "Jos sallit ilmoitukset, ne kulkevat selaimesi valmistajan ilmoituspalvelun (esim. Google, Mozilla tai Apple) kautta.",
+        ],
+      },
+      {
+        title: "Jakaminen toisten käyttäjien kanssa",
+        paragraphs: [
+          "Kun jaat lemmikin toiselle käyttäjälle, hän näkee kyseisen lemmikin tiedot, merkinnät, lääkitystiedot ja kuvat roolinsa mukaisesti. Voit poistaa jäsenen lemmikin asetuksista.",
+        ],
+      },
+      {
+        title: "Säilytysaika",
+        paragraphs: [
+          "Säilytämme tietoja niin kauan kuin tilisi on olemassa. Kun poistat tilin, tilisi, luomasi lemmikit, merkinnät, kuvat ja ilmoitustilaukset poistetaan pysyvästi. Salasanan palautuslinkki vanhenee tunnissa.",
+        ],
+      },
+      {
+        title: "Oikeutesi",
+        paragraphs: [
+          "Sinulla on oikeus saada pääsy tietoihisi, oikaista ne, poistaa ne, rajoittaa tai vastustaa käsittelyä ja siirtää tiedot toiseen palveluun. Tietojen lataus ja tilin poisto onnistuvat suoraan Asetuksista.",
+          "Muissa pyynnöissä ota yhteyttä osoitteeseen pets@busydays.fi. Sinulla on myös oikeus tehdä valitus tietosuojavaltuutetulle (tietosuoja.fi).",
+        ],
+      },
+      {
+        title: "Tietoturva",
+        paragraphs: [
+          "Yhteys palveluun on salattu, salasanat tallennetaan tiivisteinä ja kirjautumiseväste ei ole luettavissa selaimen skripteillä. Käyttäjä näkee vain omat lemmikkinsä ja ne, joihin hänet on kutsuttu. Mikään järjestelmä ei silti ole täysin riskitön.",
+        ],
+      },
+      {
+        title: "Muutokset",
+        paragraphs: [
+          "Päivitämme tätä selostetta tarvittaessa. Voimassa oleva versio ja päivityspäivä näkyvät tällä sivulla.",
+        ],
+      },
+    ],
+  },
 }
 
 type TranslationTree = typeof fi
@@ -754,6 +839,91 @@ const en: TranslationTree = {
     deleteAccountConfirm: "Delete permanently",
     deleteAccountFailed: "Failed to delete the account.",
     deleteAccountWrongPassword: "Incorrect password.",
+  },
+  privacy: {
+    heading: "Privacy",
+    openPolicy: "Read the privacy policy",
+    closePolicy: "Close",
+    updated: "Updated 19 October 2026",
+    exportLabel: "Download your data",
+    exportIntro:
+      "Download all the data in your account (account, pets, entries, food guides and image links) as a JSON file. Image links expire after one hour.",
+    exportButton: "Download data (JSON)",
+    exporting: "Preparing...",
+    exportFailed: "Failed to download your data.",
+    sections: [
+      {
+        title: "Data controller",
+        paragraphs: [
+          "Pet Ponderings is a hobby project run by Ansu Rajapolvi, who is the controller of your personal data.",
+          "For privacy matters, contact pets@busydays.fi.",
+        ],
+      },
+      {
+        title: "What data we process",
+        paragraphs: [
+          "Account data: email address, password (stored only as a hash, never in plain text), nickname, and language and time-format settings.",
+          "Pet data: a pet's name, species, breed, age and notes, plus diary entries such as weight, food, water, care events, medication (name and dosage), notes and attached images. Also each pet's food guide.",
+          "Shared pets: when you invite someone to a pet, we store their email address and role.",
+          "Notifications: if you allow notifications, we store your browser's push subscription details (endpoint and encryption keys) so we can send reminders.",
+          "Technical data: the server may keep ordinary logs, such as IP address and request time, for security and troubleshooting.",
+        ],
+      },
+      {
+        title: "Purpose and legal basis",
+        paragraphs: [
+          "We use the data only to run the service: signing in, storing and sharing the diary, resetting passwords and, if you want, sending reminders.",
+          "The basis is contract (providing the service to you) and, for notifications, your consent, which you can withdraw at any time. Data is not used for marketing or profiling and is never sold.",
+        ],
+      },
+      {
+        title: "Cookies and local storage",
+        paragraphs: [
+          "The app uses one essential cookie that keeps you signed in. It is not a tracking cookie.",
+          "Your browser also stores settings (such as the theme) and a cache and offline queue on your device so the app works without a connection. These stay on your device.",
+          "The app uses no analytics and no advertising or tracking cookies.",
+        ],
+      },
+      {
+        title: "Who receives data",
+        paragraphs: [
+          "The service runs on UpCloud servers, which act as a processor of personal data. Data is not sold or passed on for marketing.",
+          "Password reset emails are sent through Brevo, which receives the recipient's email address.",
+          "If you allow notifications, they are delivered through your browser vendor's push service (for example Google, Mozilla or Apple).",
+        ],
+      },
+      {
+        title: "Sharing with other users",
+        paragraphs: [
+          "When you share a pet with another user, they can see that pet's details, entries, medication and images according to their role. You can remove a member in the pet's settings.",
+        ],
+      },
+      {
+        title: "Retention",
+        paragraphs: [
+          "We keep data for as long as your account exists. When you delete your account, your account, the pets you created, entries, images and notification subscriptions are permanently deleted. Password reset links expire after one hour.",
+        ],
+      },
+      {
+        title: "Your rights",
+        paragraphs: [
+          "You have the right to access, correct and delete your data, to restrict or object to processing, and to data portability. You can download your data and delete your account directly in Settings.",
+          "For any other request, contact pets@busydays.fi. You also have the right to lodge a complaint with your data protection authority (in Finland, the Data Protection Ombudsman, tietosuoja.fi).",
+        ],
+      },
+      {
+        title: "Security",
+        paragraphs: [
+          "The connection to the service is encrypted, passwords are stored as hashes and the sign-in cookie is not readable by browser scripts. Users can only see their own pets and those they have been invited to. No system is entirely risk-free, however.",
+        ],
+      },
+      {
+        title: "Changes",
+        paragraphs: [
+          "We update this policy when needed. The current version and its date are shown on this page.",
+        ],
+      },
+    ],
   },
 }
 

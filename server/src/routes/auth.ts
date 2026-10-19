@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto"
-import { eq, inArray, isNotNull, or } from "drizzle-orm"
+import { and, eq, inArray, isNotNull, or } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
-import { entries, pets, users } from "../db/schema.js"
+import { entries, foodGuide, petMembers, pets, pushSubscriptions, users } from "../db/schema.js"
 import { env } from "../env.js"
 import { isUniqueViolation } from "../lib/dbErrors.js"
 import { sendPasswordResetEmail } from "../lib/email.js"
+import { buildSignedImageUrl } from "../lib/imageSigning.js"
 import { deleteImageFile } from "../lib/imageStorage.js"
 import { hashPassword, verifyPassword } from "../lib/password.js"
 import { clearAuthCookie, readUserIdFromRequest, requireAuth, setAuthCookie, signAuthToken } from "../plugins/auth.js"
@@ -183,6 +184,80 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
   app.get("/auth/me", { preHandler: requireAuth }, async (request) => {
     const user = await db.query.users.findFirst({ where: eq(users.id, request.userId!) })
     return { user: user ? toPublicUser(user) : null }
+  })
+
+  /**
+   * GDPR data portability: everything the account holds, as one JSON document.
+   * Covers the pets the user is an accepted member of (with their entries and
+   * food guides), their push subscriptions and settings. Other people's data is
+   * left out - co-members' emails, and the author ids of entries written by
+   * someone else - and push subscription keys are secrets, so only the
+   * endpoint is included. Image links are signed and short-lived, like those
+   * the app itself uses.
+   */
+  app.get("/auth/me/export", { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.userId!
+    const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
+    if (!user) {
+      clearAuthCookie(reply)
+      return reply.code(404).send({ error: "User not found" })
+    }
+
+    const memberships = await db.query.petMembers.findMany({
+      where: and(eq(petMembers.userId, userId), isNotNull(petMembers.acceptedAt)),
+    })
+    const petIds = memberships.map((membership) => membership.petId)
+
+    const [petRows, entryRows, foodGuideRows, subscriptionRows] = await Promise.all([
+      petIds.length > 0 ? db.select().from(pets).where(inArray(pets.id, petIds)) : [],
+      petIds.length > 0 ? db.select().from(entries).where(inArray(entries.petId, petIds)) : [],
+      petIds.length > 0 ? db.select().from(foodGuide).where(inArray(foodGuide.petId, petIds)) : [],
+      db.select({ endpoint: pushSubscriptions.endpoint, createdAt: pushSubscriptions.createdAt })
+        .from(pushSubscriptions)
+        .where(eq(pushSubscriptions.userId, userId)),
+    ])
+
+    const roleByPetId = new Map(memberships.map((membership) => [membership.petId, membership.role]))
+
+    const exportPets = petRows.map((pet) => ({
+      id: pet.id,
+      name: pet.name,
+      species: pet.species,
+      breed: pet.breed,
+      age: pet.age,
+      notes: pet.notes,
+      createdAt: pet.createdAt,
+      updatedAt: pet.updatedAt,
+      yourRole: roleByPetId.get(pet.id),
+      entries: entryRows
+        .filter((entry) => entry.petId === pet.id)
+        .map(({ userId: authorId, petId: _petId, imagePaths, ...entry }) => ({
+          ...entry,
+          writtenByYou: authorId === userId,
+          images: imagePaths.map((path) => ({ path, url: buildSignedImageUrl(path) })),
+        })),
+      foodGuide: (() => {
+        const guide = foodGuideRows.find((row) => row.petId === pet.id)
+        return guide ? { content: guide.content, foodLists: guide.foodLists, updatedAt: guide.updatedAt } : null
+      })(),
+    }))
+
+    return reply
+      .header("Content-Disposition", 'attachment; filename="pet-ponderings-export.json"')
+      .send({
+        exportedAt: new Date().toISOString(),
+        account: {
+          id: user.id,
+          email: user.email,
+          nickname: user.nickname,
+          language: user.language,
+          timeFormat: user.timeFormat,
+          createdAt: user.createdAt,
+        },
+        pets: exportPets,
+        pushSubscriptions: subscriptionRows,
+        note: "Image links in this file expire after one hour.",
+      })
   })
 
   app.patch("/auth/me", { preHandler: requireAuth }, async (request, reply) => {

@@ -1,11 +1,12 @@
 import { FormEvent, useState } from "react"
-import { UserSettingsPayload } from "../apiClient"
+import { UserSettingsPayload, authApi, describeApiError } from "../apiClient"
 import { useTranslation } from "../i18n/useTranslation"
 import { useTimeFormat } from "../i18n/useTimeFormat"
 import { usePushNotifications } from "../hooks/usePushNotifications"
 import type { Language } from "../i18n/translations"
 import { THEMES, Theme } from "../theme"
 import ConfirmDialog from "./ConfirmDialog"
+import { PrivacyPolicyContent } from "./PrivacyPolicy"
 
 interface SettingsProps {
   nickname: string | null
@@ -32,6 +33,27 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
   const [deletePassword, setDeletePassword] = useState("")
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const [isExporting, setIsExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
+
+  const handleExport = async () => {
+    setIsExporting(true)
+    setExportError(null)
+    try {
+      const data = await authApi.exportData()
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }))
+      const link = document.createElement("a")
+      link.href = url
+      link.download = "pet-ponderings-export.json"
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setExportError(describeApiError(err, t("privacy.exportFailed")))
+    } finally {
+      setIsExporting(false)
+    }
+  }
 
   const handleDeleteAccount = async () => {
     setIsDeleteConfirmOpen(false)
@@ -217,6 +239,31 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
           {pushError && <p className="mt-2 text-xs font-semibold text-red-500">{t("settings.notificationsError")}</p>}
         </div>
       )}
+
+      <div className="mt-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+        <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">{t("privacy.heading")}</p>
+
+        <details className="mt-2">
+          <summary className="w-fit cursor-pointer text-xs font-semibold text-orange-600 dark:text-orange-400">
+            {t("privacy.openPolicy")}
+          </summary>
+          <div className="mt-3">
+            <PrivacyPolicyContent />
+          </div>
+        </details>
+
+        <p className="mt-4 text-xs font-semibold text-stone-500 dark:text-stone-300">{t("privacy.exportLabel")}</p>
+        <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{t("privacy.exportIntro")}</p>
+        <button
+          type="button"
+          onClick={() => void handleExport()}
+          disabled={isExporting}
+          className="mt-2 w-fit rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+        >
+          {isExporting ? t("privacy.exporting") : t("privacy.exportButton")}
+        </button>
+        {exportError && <p className="mt-2 text-xs font-semibold text-red-500">{exportError}</p>}
+      </div>
 
       <div className="mt-4 rounded-[1.5rem] border border-red-200 bg-red-50/60 p-4 dark:border-red-900/60 dark:bg-red-950/20">
         <p className="text-xs font-semibold text-red-700 dark:text-red-300">{t("settings.deleteAccountLabel")}</p>
