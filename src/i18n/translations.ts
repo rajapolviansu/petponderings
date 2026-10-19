@@ -424,7 +424,8 @@ const fi = {
       {
         title: "Kenelle tietoja luovutetaan",
         paragraphs: [
-          "Palvelu pyörii UpCloudin palvelimilla, jotka toimivat henkilötietojen käsittelijänä. Tietoja ei myydä eikä luovuteta muille markkinointitarkoituksiin.",
+          "Palvelu pyörii UpCloudin palvelimilla EU-alueella. UpCloud toimii henkilötietojen käsittelijänä, ja sen kanssa on allekirjoitettu tietojenkäsittelysopimus. Tietoja ei myydä eikä luovuteta muille markkinointitarkoituksiin.",
+          "Lemmikkimerkintöihin liitetyt kuvat tallennetaan Backblaze B2 -pilvitallennukseen, joka toimii kuvien käsittelijänä.",
           "Salasanan palautusviestit lähetetään Brevo-palvelun kautta, jolle välitetään vastaanottajan sähköpostiosoite.",
           "Jos sallit ilmoitukset, ne kulkevat selaimesi valmistajan ilmoituspalvelun (esim. Google, Mozilla tai Apple) kautta.",
         ],
@@ -887,7 +888,8 @@ const en: TranslationTree = {
       {
         title: "Who receives data",
         paragraphs: [
-          "The service runs on UpCloud servers, which act as a processor of personal data. Data is not sold or passed on for marketing.",
+          "The service runs on UpCloud servers in the EU. UpCloud acts as a processor of personal data, and a data processing agreement has been signed with it. Data is not sold or passed on for marketing.",
+          "Images attached to pet entries are stored in Backblaze B2 cloud storage, which acts as a processor of those images.",
           "Password reset emails are sent through Brevo, which receives the recipient's email address.",
           "If you allow notifications, they are delivered through your browser vendor's push service (for example Google, Mozilla or Apple).",
         ],
