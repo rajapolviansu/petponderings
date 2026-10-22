@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { and, eq, or } from "drizzle-orm"
+import { eq, inArray, isNotNull, or } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
