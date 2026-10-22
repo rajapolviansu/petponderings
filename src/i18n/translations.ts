@@ -382,12 +382,6 @@ const fi = {
     openPolicy: "Lue tietosuojaseloste",
     closePolicy: "Sulje",
     updated: "Päivitetty 19.10.2026",
-    exportLabel: "Lataa tietosi",
-    exportIntro:
-      "Lataa kaikki tilisi tiedot (tili, lemmikit, merkinnät, ruokaoppaat ja kuvien linkit) JSON-tiedostona. Kuvalinkit vanhenevat tunnissa.",
-    exportButton: "Lataa tiedot (JSON)",
-    exporting: "Valmistellaan...",
-    exportFailed: "Tietojen lataaminen epäonnistui.",
     sections: [
       {
         title: "Rekisterinpitäjä",
@@ -445,8 +439,8 @@ const fi = {
       {
         title: "Oikeutesi",
         paragraphs: [
-          "Sinulla on oikeus saada pääsy tietoihisi, oikaista ne, poistaa ne, rajoittaa tai vastustaa käsittelyä ja siirtää tiedot toiseen palveluun. Tietojen lataus ja tilin poisto onnistuvat suoraan Asetuksista.",
-          "Muissa pyynnöissä ota yhteyttä osoitteeseen pets@busydays.fi. Sinulla on myös oikeus tehdä valitus tietosuojavaltuutetulle (tietosuoja.fi).",
+          "Sinulla on oikeus saada pääsy tietoihisi, oikaista ne, poistaa ne, rajoittaa tai vastustaa käsittelyä ja siirtää tiedot toiseen palveluun. Tilin ja kaikki sen tiedot voit poistaa suoraan Asetuksista.",
+          "Voit pyytää kopion tiedoistasi tai esittää muun pyynnön ottamalla yhteyttä osoitteeseen pets@busydays.fi. Vastaamme kuukauden kuluessa, ja voimme pyytää sinua varmistamaan henkilöllisyytesi. Sinulla on myös oikeus tehdä valitus tietosuojavaltuutetulle (tietosuoja.fi).",
         ],
       },
       {
@@ -846,12 +840,6 @@ const en: TranslationTree = {
     openPolicy: "Read the privacy policy",
     closePolicy: "Close",
     updated: "Updated 19 October 2026",
-    exportLabel: "Download your data",
-    exportIntro:
-      "Download all the data in your account (account, pets, entries, food guides and image links) as a JSON file. Image links expire after one hour.",
-    exportButton: "Download data (JSON)",
-    exporting: "Preparing...",
-    exportFailed: "Failed to download your data.",
     sections: [
       {
         title: "Data controller",
@@ -909,8 +897,8 @@ const en: TranslationTree = {
       {
         title: "Your rights",
         paragraphs: [
-          "You have the right to access, correct and delete your data, to restrict or object to processing, and to data portability. You can download your data and delete your account directly in Settings.",
-          "For any other request, contact pets@busydays.fi. You also have the right to lodge a complaint with your data protection authority (in Finland, the Data Protection Ombudsman, tietosuoja.fi).",
+          "You have the right to access, correct and delete your data, to restrict or object to processing, and to data portability. You can delete your account and all its data directly in Settings.",
+          "To request a copy of your data, or for any other request, contact pets@busydays.fi. We reply within one month and may ask you to verify your identity. You also have the right to lodge a complaint with your data protection authority (in Finland, the Data Protection Ombudsman, tietosuoja.fi).",
         ],
       },
       {
