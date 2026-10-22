@@ -33,7 +33,7 @@ Pet Ponderings is a warm, all-in-one web app for following your pets' daily life
 - Settings for language and time format
 - Multi-language UI (i18n)
 - Account deletion in settings (password re-check; permanently removes the account and its data)
-- Privacy policy (FI/EN) on the registration form and in settings, plus an export of your data as a readable PDF (generated in the browser from `GET /auth/me/export`, which is also downloadable as JSON)
+- Privacy policy (FI/EN) on the registration form and in settings, with data copies available on request by email
 
 ### 🔒 Authentication & Security
 - Registration and login with a JWT in an httpOnly cookie
