@@ -19,7 +19,7 @@ interface SettingsProps {
 }
 
 const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: SettingsProps) => {
-  const { t, language } = useTranslation()
+  const { t, language, locale } = useTranslation()
   const { timeFormat } = useTimeFormat()
   const { availability, isSubscribed, isBusy, error: pushError, enable, disable } = usePushNotifications()
   const [nicknameInput, setNicknameInput] = useState(nickname ?? "")
@@ -37,17 +37,26 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
 
-  const handleExport = async () => {
+  const saveBlob = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = filename
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleExport = async (format: "pdf" | "json") => {
     setIsExporting(true)
     setExportError(null)
     try {
       const data = await authApi.exportData()
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }))
-      const link = document.createElement("a")
-      link.href = url
-      link.download = "pet-ponderings-export.json"
-      link.click()
-      URL.revokeObjectURL(url)
+      if (format === "pdf") {
+        const { buildExportPdf } = await import("../utils/exportPdf")
+        saveBlob(await buildExportPdf(data, t, locale), "pet-ponderings-export.pdf")
+      } else {
+        saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), "pet-ponderings-export.json")
+      }
     } catch (err) {
       setExportError(describeApiError(err, t("privacy.exportFailed")))
     } finally {
@@ -256,11 +265,19 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
         <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{t("privacy.exportIntro")}</p>
         <button
           type="button"
-          onClick={() => void handleExport()}
+          onClick={() => void handleExport("pdf")}
           disabled={isExporting}
           className="mt-2 w-fit rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
         >
           {isExporting ? t("privacy.exporting") : t("privacy.exportButton")}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleExport("json")}
+          disabled={isExporting}
+          className="ml-3 mt-2 w-fit text-xs font-semibold text-stone-500 underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-stone-400"
+        >
+          {t("privacy.exportJsonButton")}
         </button>
         {exportError && <p className="mt-2 text-xs font-semibold text-red-500">{exportError}</p>}
       </div>

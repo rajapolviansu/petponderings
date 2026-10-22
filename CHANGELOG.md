@@ -25,6 +25,9 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ### Changed
 
+- Tietojen lataus Asetuksissa tuottaa nyt oletuksena luettavan PDF-tiedoston (tili, lemmikit, merkinnät,
+  ruokaoppaat). JSON on edelleen ladattavissa erillisestä linkistä.
+
 ### Fixed
 
 - Sovelluksen päivittäminen (esim. vetämällä ylhäältä alas) ei enää vaihda aktiivista lemmikkiä
