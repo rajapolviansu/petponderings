@@ -144,6 +144,7 @@ function App() {
   const [filter, setFilter] = useState<
     'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water' | 'medication' | `care:${string}`
   >('all')
+  const [filterOpen, setFilterOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [isPetsLoading, setIsPetsLoading] = useState(false)
   const [isCreatingPet, setIsCreatingPet] = useState(false)
@@ -1043,18 +1044,38 @@ function App() {
 
             {/* FILTTERIT */}
             <section className="no-print space-y-2">
-              <div className="px-2 space-y-0.5">
+              <button
+                type="button"
+                onClick={() => setFilterOpen((open) => !open)}
+                aria-expanded={filterOpen}
+                className="flex w-full items-center justify-between gap-2 px-2 text-left"
+              >
                 <h3 className="flex items-center gap-1.5 text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
                   {t("app.filterHeading")}
                 </h3>
-                <p className="text-xs text-stone-400 dark:text-stone-500">{t("app.filterDescription")}</p>
-              </div>
-              <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+                <span
+                  aria-hidden="true"
+                  className={`text-stone-400 transition-transform dark:text-stone-400 ${filterOpen ? 'rotate-180' : ''}`}
+                >
+                  ▾
+                </span>
+              </button>
+              {filterOpen && (
+                <p className="px-2 text-xs text-stone-400 dark:text-stone-500">{t("app.filterDescription")}</p>
+              )}
+              <div
+                className={`rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900 ${
+                  filterOpen ? '' : 'hidden'
+                }`}
+              >
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {filterOptions.map((f) => (
                     <button
                       key={f.id}
-                      onClick={() => setFilter(f.id as any)}
+                      onClick={() => {
+                        setFilter(f.id as any)
+                        setFilterOpen(false)
+                      }}
                       title={f.label}
                       aria-pressed={filter === f.id}
                       className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
