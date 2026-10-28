@@ -9,7 +9,7 @@ import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 const upsertFoodGuideSchema = z.object({
   content: z.string().default(""),
-  foodLists: z.record(z.unknown()).default({}),
+  foodLists: z.record(z.string(), z.unknown()).default({}),
 })
 
 export const registerFoodGuideRoutes = async (app: FastifyInstance) => {

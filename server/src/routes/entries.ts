@@ -37,7 +37,7 @@ const entryFieldsSchema = z.object({
   medicationGiven: z.boolean().optional(),
   medicationName: z.string().trim().optional(),
   medicationDosage: z.string().trim().optional(),
-  careFlags: z.record(z.boolean()).optional(),
+  careFlags: z.record(z.string(), z.boolean()).optional(),
   imagePaths: z.array(z.string()).optional(),
 })
 
