@@ -856,7 +856,7 @@ function App() {
     popupWindow.document.title = t("app.reportPopupTitle")
     popupWindow.document.head.innerHTML = ""
     popupWindow.document.body.innerHTML = ""
-    popupWindow.document.body.className = "bg-[#FDF8F3] text-stone-800 dark:bg-stone-950 dark:text-stone-100"
+    popupWindow.document.body.className = "bg-agama-bg text-stone-800 dark:bg-stone-950 dark:text-stone-100"
     applyThemeToDocument(popupWindow.document, theme)
 
     document.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
@@ -942,7 +942,7 @@ function App() {
   }
 
   return (
-    <div className="halloween-backdrop min-h-dvh bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
+    <div className="halloween-backdrop min-h-dvh bg-agama-bg text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
       <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
         <OfflineBanner isOnline={isOnline} pendingSyncCount={pendingSyncCount} />
         <PoopReminderBanner entries={entries} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
@@ -953,7 +953,7 @@ function App() {
             <button
               type="button"
               onClick={() => setIsPetManagerOpen(true)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
             >
               <PawOutlineIcon className="h-5 w-5 shrink-0" />
               <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
@@ -963,7 +963,7 @@ function App() {
             <button
               type="button"
               onClick={() => setIsSettingsOpen(true)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
             >
               <GearIcon className="h-5 w-5 shrink-0" />
               <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
@@ -973,7 +973,7 @@ function App() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
               aria-label={isDarkBased(theme) ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
             >
               {isDarkBased(theme) ? (
@@ -988,7 +988,7 @@ function App() {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-400 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-300 lg:px-3"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-400 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-300 lg:px-3"
             >
               <LogoutIcon className="h-5 w-5 shrink-0" />
               <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
@@ -1064,7 +1064,7 @@ function App() {
                 <p className="px-2 text-xs text-stone-400 dark:text-stone-500">{t("app.filterDescription")}</p>
               )}
               <div
-                className={`rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900 ${
+                className={`rounded-[1.75rem] border border-stone-200/80 bg-surface p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900 ${
                   filterOpen ? '' : 'hidden'
                 }`}
               >
@@ -1095,7 +1095,7 @@ function App() {
                   <span>{t("app.filterActive", { label: activeFilterLabel })}</span>
                   <button
                     onClick={() => setFilter('all')}
-                    className="rounded-full bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-700 transition-all hover:bg-white dark:bg-stone-900/40 dark:text-orange-300 dark:hover:bg-stone-900/70"
+                    className="rounded-full bg-surface/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-700 transition-all hover:bg-surface dark:bg-stone-900/40 dark:text-orange-300 dark:hover:bg-stone-900/70"
                   >
                     {t("app.filterClear")}
                   </button>
@@ -1137,7 +1137,7 @@ function App() {
             <hr className="no-print border-stone-200/50 my-10 dark:border-stone-700/70" />
 
             {/* TULOSTUS / RAPORTTI */}
-            <section className="no-print rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
+            <section className="no-print rounded-[2rem] border border-stone-200 bg-surface p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
               <div className="flex flex-col gap-4">
                 <div>
                   <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
@@ -1153,7 +1153,7 @@ function App() {
                       type="date"
                       value={reportFrom}
                       onChange={(event) => setReportFrom(event.target.value)}
-                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                     />
                   </label>
                   <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
@@ -1162,7 +1162,7 @@ function App() {
                       type="date"
                       value={reportTo}
                       onChange={(event) => setReportTo(event.target.value)}
-                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                     />
                   </label>
                 </div>
@@ -1207,7 +1207,7 @@ function App() {
       </section>
       <nav
         aria-label={t("app.bottomNavAria")}
-        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
+        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
       >
         <div className="mx-auto grid max-w-[760px] grid-cols-3 gap-2">
           <button
@@ -1269,7 +1269,7 @@ function App() {
               type="button"
               onClick={() => setIsPetManagerOpen(false)}
               aria-label={t("common.close")}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
@@ -1314,7 +1314,7 @@ function App() {
               type="button"
               onClick={() => setIsSettingsOpen(false)}
               aria-label={t("common.close")}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
@@ -1334,7 +1334,7 @@ function App() {
           onClick={() => setIsEntryFormOpen(false)}
         >
           <section
-            className="min-h-dvh w-full max-h-dvh overflow-y-auto rounded-none border-0 bg-white p-5 shadow-none sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-[2.5rem] sm:border sm:border-white sm:p-8 sm:shadow-2xl sm:shadow-stone-900/35 dark:bg-stone-900 dark:sm:border-stone-700"
+            className="min-h-dvh w-full max-h-dvh overflow-y-auto rounded-none border-0 bg-surface p-5 shadow-none sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-[2.5rem] sm:border sm:border-surface sm:p-8 sm:shadow-2xl sm:shadow-stone-900/35 dark:bg-stone-900 dark:sm:border-stone-700"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">

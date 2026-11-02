@@ -40,7 +40,7 @@ export const PrivacyPolicyDialog = ({ onClose }: PrivacyPolicyDialogProps) => {
       role="presentation"
     >
       <section
-        className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-white bg-white p-6 shadow-2xl shadow-stone-900/35 dark:border-stone-700 dark:bg-stone-900"
+        className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-surface bg-surface p-6 shadow-2xl shadow-stone-900/35 dark:border-stone-700 dark:bg-stone-900"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"

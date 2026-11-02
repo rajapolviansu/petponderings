@@ -48,7 +48,7 @@ const PetDetailsModal = ({ pet, isSaving, error, onSave, onClose }: PetDetailsMo
       role="presentation"
     >
       <section
-        className="relative min-h-dvh w-full rounded-none border-0 bg-white p-5 pt-16 shadow-none sm:min-h-0 sm:max-w-2xl sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700"
+        className="relative min-h-dvh w-full rounded-none border-0 bg-surface p-5 pt-16 shadow-none sm:min-h-0 sm:max-w-2xl sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -80,7 +80,7 @@ const PetDetailsModal = ({ pet, isSaving, error, onSave, onClose }: PetDetailsMo
                   setSpecies(event.target.value as PetSpecies)
                   setBreed("")
                 }}
-                className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
               >
                 {SPECIES_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -96,7 +96,7 @@ const PetDetailsModal = ({ pet, isSaving, error, onSave, onClose }: PetDetailsMo
               onChange={setBreed}
               suggestions={breedSuggestions}
               placeholder={breedPlaceholder}
-              inputClassName="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              inputClassName="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
 
             <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
@@ -108,7 +108,7 @@ const PetDetailsModal = ({ pet, isSaving, error, onSave, onClose }: PetDetailsMo
                 value={age}
                 onChange={(event) => setAge(event.target.value)}
                 placeholder={t("petDetails.agePlaceholder")}
-                className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
               />
             </label>
           </div>
@@ -120,7 +120,7 @@ const PetDetailsModal = ({ pet, isSaving, error, onSave, onClose }: PetDetailsMo
               onChange={(event) => setNotes(event.target.value)}
               placeholder={t("petDetails.extraInfoPlaceholder")}
               rows={3}
-              className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </label>
 
