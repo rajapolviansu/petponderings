@@ -18,8 +18,8 @@ export default defineConfig(() => {
             'Sulava päiväkirja kaikille lemmikeillesi: syöminen, juominen, paino, pituus, lepo ja hoitotapahtumat samassa näkymässä.',
           start_url: '/',
           display: 'standalone',
-          background_color: '#ffffff',
-          theme_color: '#f97316',
+          background_color: '#ece6db',
+          theme_color: '#ece6db',
           icons: [
             { src: '/icon-192x192.svg', sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
             { src: '/icon-512x512.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }

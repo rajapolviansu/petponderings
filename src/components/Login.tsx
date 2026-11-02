@@ -158,7 +158,7 @@ export default function Login({
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-[#FDF8F3] p-6 transition-colors dark:bg-stone-950">
+    <div className="relative flex min-h-dvh flex-col bg-agama-bg p-6 transition-colors dark:bg-stone-950">
       {/* Koristeelementti taustalla */}
       <div
         aria-hidden="true"
@@ -169,14 +169,14 @@ export default function Login({
         <button
           type="button"
           onClick={onToggleTheme}
-          className="text-[10px] bg-white/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
+          className="text-[10px] bg-surface/60 backdrop-blur-md text-stone-500 px-4 py-2 rounded-2xl font-bold border border-stone-100 shadow-sm active:scale-95 transition-all dark:bg-stone-800/80 dark:border-stone-700 dark:text-stone-200"
           aria-label={isDarkBased(theme) ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
         >
           {isDarkBased(theme) ? t("common.themeToLight") : t("common.themeToDark")}
         </button>
 
         <div
-          className="flex items-center gap-0.5 rounded-2xl border border-stone-100 bg-white/60 p-1 shadow-sm backdrop-blur-md dark:border-stone-700 dark:bg-stone-800/80"
+          className="flex items-center gap-0.5 rounded-2xl border border-stone-100 bg-surface/60 p-1 shadow-sm backdrop-blur-md dark:border-stone-700 dark:bg-stone-800/80"
           role="group"
           aria-label="Language"
         >
@@ -210,7 +210,7 @@ export default function Login({
       </div>
 
       <div className="flex flex-1 w-full max-w-sm mx-auto flex-col justify-center relative">
-        <div className="rounded-[3rem] border border-white bg-white/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
+        <div className="rounded-[3rem] border border-surface bg-surface/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
 
           <header className="flex flex-col items-center mb-10">
             <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] shadow-xl shadow-orange-200 flex items-center justify-center mb-4 transform -rotate-6">
@@ -225,9 +225,9 @@ export default function Login({
               role="alert"
               className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-[11px] font-bold leading-snug text-amber-900"
             >
-              {t("login.apiNotConfiguredLine1")} <code className="rounded bg-white/80 px-1">.env</code>{' '}
-              {t("login.apiNotConfiguredLine2")} <code className="rounded bg-white/80 px-1">VITE_API_URL</code>,{' '}
-              {t("login.apiNotConfiguredLine3")} <code className="rounded bg-white/80 px-1">npm run dev</code>{' '}
+              {t("login.apiNotConfiguredLine1")} <code className="rounded bg-surface/80 px-1">.env</code>{' '}
+              {t("login.apiNotConfiguredLine2")} <code className="rounded bg-surface/80 px-1">VITE_API_URL</code>,{' '}
+              {t("login.apiNotConfiguredLine3")} <code className="rounded bg-surface/80 px-1">npm run dev</code>{' '}
               {t("login.apiNotConfiguredLine4")}
             </div>
           )}
@@ -259,7 +259,7 @@ export default function Login({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("login.emailPlaceholder")}
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
@@ -281,7 +281,7 @@ export default function Login({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
@@ -313,7 +313,7 @@ export default function Login({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("login.emailPlaceholder")}
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
@@ -326,7 +326,7 @@ export default function Login({
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   minLength={8}
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
@@ -339,7 +339,7 @@ export default function Login({
                   onChange={(e) => setRegisterConfirmPassword(e.target.value)}
                   placeholder="••••••••"
                   minLength={8}
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
@@ -374,7 +374,7 @@ export default function Login({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("login.emailPlaceholder")}
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
@@ -410,7 +410,7 @@ export default function Login({
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
                   minLength={8}
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>
@@ -423,7 +423,7 @@ export default function Login({
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
                   minLength={8}
-                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+                  className="w-full rounded-3xl border-none bg-stone-50 p-4 text-stone-800 outline-none transition-all placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
                   required
                 />
               </div>

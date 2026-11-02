@@ -73,7 +73,7 @@ const PetMembersManager = ({ petId, petName, currentUserId }: PetMembersManagerP
   }
 
   return (
-    <section className="mt-5 rounded-[1.5rem] border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900/60">
+    <section className="mt-5 rounded-[1.5rem] border border-stone-200 bg-surface p-4 dark:border-stone-700 dark:bg-stone-900/60">
       <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
         {t("petMembers.heading", { name: petName })}
       </p>
@@ -110,7 +110,7 @@ const PetMembersManager = ({ petId, petName, currentUserId }: PetMembersManagerP
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder={t("petMembers.emailPlaceholder")}
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
           />
           <button
             type="submit"

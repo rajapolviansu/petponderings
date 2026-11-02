@@ -11,7 +11,7 @@ export const isTheme = (value: unknown): value is Theme =>
 export const isDarkBased = (theme: Theme) => theme !== "light"
 
 const THEME_COLORS: Record<Theme, string> = {
-  light: "#f97316",
+  light: "#ece6db",
   dark: "#0c0a09",
   halloween: "#120a1c",
 }

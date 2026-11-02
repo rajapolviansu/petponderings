@@ -72,7 +72,7 @@ const PetManager = ({
   }
 
   return (
-    <section className="no-print min-h-dvh rounded-none border-0 bg-white p-5 pt-16 shadow-none sm:min-h-0 sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700">
+    <section className="no-print min-h-dvh rounded-none border-0 bg-surface p-5 pt-16 shadow-none sm:min-h-0 sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
@@ -142,7 +142,7 @@ const PetManager = ({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t("petManager.petNamePlaceholder")}
-              className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </label>
 
@@ -154,7 +154,7 @@ const PetManager = ({
                 setSpecies(event.target.value as PetSpecies)
                 setBreed("")
               }}
-              className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             >
               {SPECIES_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -170,7 +170,7 @@ const PetManager = ({
             onChange={setBreed}
             suggestions={breedSuggestions}
             placeholder={breedPlaceholder}
-            inputClassName="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            inputClassName="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
           />
 
           <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
@@ -182,7 +182,7 @@ const PetManager = ({
               value={age}
               onChange={(event) => setAge(event.target.value)}
               placeholder={t("petManager.agePlaceholder")}
-              className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </label>
         </div>
@@ -201,7 +201,7 @@ const PetManager = ({
       {error && <p className="mt-3 text-xs font-semibold text-red-500">{error}</p>}
       {notice && <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">{notice}</p>}
       {!isLoading && pets.length === 0 && (
-        <p className="mt-4 rounded-2xl border border-dashed border-stone-200 bg-white px-4 py-5 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
+        <p className="mt-4 rounded-2xl border border-dashed border-stone-200 bg-surface px-4 py-5 text-center text-sm text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
           {t("petManager.emptyState")}
         </p>
       )}

@@ -65,7 +65,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
   }
 
   return (
-    <section className="no-print min-h-dvh rounded-none border-0 bg-white p-5 pt-16 shadow-none sm:min-h-0 sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700">
+    <section className="no-print min-h-dvh rounded-none border-0 bg-surface p-5 pt-16 shadow-none sm:min-h-0 sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700">
       <div className="mb-4">
         <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
           {t("settings.subheading")}
@@ -85,14 +85,14 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
             onChange={(event) => setNicknameInput(event.target.value)}
             placeholder={t("settings.nicknamePlaceholder")}
             maxLength={50}
-            className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
           />
         </label>
 
         <div>
           <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">{t("settings.languageLabel")}</p>
           <div
-            className="mt-1 flex w-fit items-center gap-0.5 rounded-2xl border border-stone-200 bg-white p-1 shadow-sm dark:border-stone-700 dark:bg-stone-900"
+            className="mt-1 flex w-fit items-center gap-0.5 rounded-2xl border border-stone-200 bg-surface p-1 shadow-sm dark:border-stone-700 dark:bg-stone-900"
             role="group"
             aria-label={t("settings.languageLabel")}
           >
@@ -122,7 +122,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
         <div>
           <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">{t("settings.timeFormatLabel")}</p>
           <div
-            className="mt-1 flex w-fit items-center gap-0.5 rounded-2xl border border-stone-200 bg-white p-1 shadow-sm dark:border-stone-700 dark:bg-stone-900"
+            className="mt-1 flex w-fit items-center gap-0.5 rounded-2xl border border-stone-200 bg-surface p-1 shadow-sm dark:border-stone-700 dark:bg-stone-900"
             role="group"
             aria-label={t("settings.timeFormatLabel")}
           >
@@ -152,7 +152,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
         <div>
           <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">{t("settings.themeLabel")}</p>
           <div
-            className="mt-1 flex w-fit items-center gap-0.5 rounded-2xl border border-stone-200 bg-white p-1 shadow-sm dark:border-stone-700 dark:bg-stone-900"
+            className="mt-1 flex w-fit items-center gap-0.5 rounded-2xl border border-stone-200 bg-surface p-1 shadow-sm dark:border-stone-700 dark:bg-stone-900"
             role="group"
             aria-label={t("settings.themeLabel")}
           >
@@ -197,7 +197,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
                 type="button"
                 onClick={() => void disable()}
                 disabled={isBusy}
-                className="rounded-full bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-stone-500 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-stone-900/40 dark:text-stone-300 dark:hover:bg-stone-900/70"
+                className="rounded-full bg-surface/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-stone-500 transition-all hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60 dark:bg-stone-900/40 dark:text-stone-300 dark:hover:bg-stone-900/70"
               >
                 {t("settings.disableNotifications")}
               </button>
@@ -251,7 +251,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
                 value={deletePassword}
                 onChange={(event) => setDeletePassword(event.target.value)}
                 autoComplete="current-password"
-                className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-red-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-800 outline-none ring-red-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
               />
             </label>
             <div className="flex flex-wrap gap-2">
@@ -270,7 +270,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
                   setDeleteError(null)
                 }}
                 disabled={isDeleting}
-                className="rounded-xl bg-white/70 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-600 transition hover:bg-white dark:bg-stone-900/40 dark:text-stone-300"
+                className="rounded-xl bg-surface/70 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-600 transition hover:bg-surface dark:bg-stone-900/40 dark:text-stone-300"
               >
                 {t("common.cancel")}
               </button>
