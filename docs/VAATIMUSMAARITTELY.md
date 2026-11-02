@@ -4,7 +4,7 @@
 |---|---|
 | **Versio** | 1.0 (luonnos) |
 | **Päiväys** | 2.11.2026 |
-| **Sovelluksen versio** | 2.1.0 + Unreleased (ks. [`CHANGELOG.md`](../CHANGELOG.md)) |
+| **Sovelluksen versio** | 2.2.0 (ks. [`CHANGELOG.md`](../CHANGELOG.md)) |
 | **Tila** | Laadittu olemassa olevan toteutuksen pohjalta (koodi, README, CHANGELOG, tietokantaskeema) |
 
 > Tämä dokumentti kuvaa, **mitä** sovelluksen tulee tehdä. Tekninen toteutus on kuvattu tiedostoissa

@@ -7,6 +7,8 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-11-02
+
 ### Added
 
 - Tietosuoja: tietosuojaseloste (suomeksi ja englanniksi) rekisteröitymislomakkeella ja Asetuksissa sekä
