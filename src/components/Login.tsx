@@ -188,7 +188,7 @@ export default function Login({
             className={`rounded-xl px-3 py-1.5 text-[10px] font-bold transition-all ${
               language === "fi"
                 ? "bg-stone-900 text-white dark:bg-orange-600"
-                : "text-stone-400 dark:text-stone-400"
+                : "text-stone-600 dark:text-stone-400"
             }`}
           >
             FI
@@ -201,7 +201,7 @@ export default function Login({
             className={`rounded-xl px-3 py-1.5 text-[10px] font-bold transition-all ${
               language === "en"
                 ? "bg-stone-900 text-white dark:bg-orange-600"
-                : "text-stone-400 dark:text-stone-400"
+                : "text-stone-600 dark:text-stone-400"
             }`}
           >
             EN
@@ -217,7 +217,7 @@ export default function Login({
               <PawIcon className="w-9 h-9 text-white" />
             </div>
             <h1 className="text-3xl font-black text-stone-900 tracking-tight dark:text-white">Pet Ponderings</h1>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("login.tagline")}</p>
+            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-600 dark:text-stone-300">{t("login.tagline")}</p>
           </header>
 
           {!isApiConfigured && (
@@ -253,7 +253,7 @@ export default function Login({
           {view === "login" && (
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
+                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
@@ -266,12 +266,12 @@ export default function Login({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between pr-4">
-                  <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
+                  <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
                   <button
                     type="button"
                     onClick={switchToForgot}
                     disabled={!isApiConfigured}
-                    className="text-[10px] font-bold text-orange-600 transition hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-400 dark:hover:text-orange-300"
+                    className="text-[10px] font-bold text-orange-700 transition hover:text-orange-900 disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-400 dark:hover:text-orange-300"
                   >
                     {t("login.forgotPassword")}
                   </button>
@@ -297,7 +297,7 @@ export default function Login({
                 type="button"
                 onClick={switchToRegister}
                 disabled={!isApiConfigured}
-                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-stone-500 dark:hover:text-stone-300"
+                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-600 transition hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-50 dark:text-stone-500 dark:hover:text-stone-300"
               >
                 {t("login.noAccount")}
               </button>
@@ -307,7 +307,7 @@ export default function Login({
           {view === "register" && (
             <form onSubmit={handleRegister} className="space-y-6">
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
+                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
@@ -319,7 +319,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
+                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
                 <input
                   type="password"
                   value={password}
@@ -332,7 +332,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
+                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
                 <input
                   type="password"
                   value={registerConfirmPassword}
@@ -354,7 +354,7 @@ export default function Login({
               <button
                 type="button"
                 onClick={switchToLogin}
-                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-600 transition hover:text-stone-900 dark:text-stone-500 dark:hover:text-stone-300"
               >
                 {t("login.haveAccount")}
               </button>
@@ -368,7 +368,7 @@ export default function Login({
               </p>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
+                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
@@ -389,7 +389,7 @@ export default function Login({
               <button
                 type="button"
                 onClick={switchToLogin}
-                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-600 transition hover:text-stone-900 dark:text-stone-500 dark:hover:text-stone-300"
               >
                 {t("login.backToLogin")}
               </button>
@@ -403,7 +403,7 @@ export default function Login({
               </p>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.newPasswordLabel")}</label>
+                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.newPasswordLabel")}</label>
                 <input
                   type="password"
                   value={newPassword}
@@ -416,7 +416,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
+                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -439,7 +439,7 @@ export default function Login({
                 <button
                   type="button"
                   onClick={switchToLogin}
-                  className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-400 transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+                  className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-stone-600 transition hover:text-stone-900 dark:text-stone-500 dark:hover:text-stone-300"
                 >
                   {t("login.backToLogin")}
                 </button>
@@ -448,14 +448,14 @@ export default function Login({
           )}
 
           <footer className="mt-10 text-center">
-            <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-300 dark:text-stone-500">
+            <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-600 dark:text-stone-500">
               {t("login.footer")}
             </p>
             {view === "register" && (
               <button
                 type="button"
                 onClick={() => setIsPrivacyOpen(true)}
-                className="mt-2 text-[10px] font-bold uppercase tracking-wider text-stone-400 underline transition hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300"
+                className="mt-2 text-[10px] font-bold uppercase tracking-wider text-stone-600 underline transition hover:text-stone-900 dark:text-stone-500 dark:hover:text-stone-300"
               >
                 {t("privacy.heading")}
               </button>
