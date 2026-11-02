@@ -199,8 +199,8 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
   /**
    * Permanently deletes the account and its data. The password is re-checked
    * so a hijacked session alone can't wipe an account. Foreign keys cascade
-   * to the user's pets (and through them to entries, members, food guides),
-   * entries they wrote, push subscriptions and memberships; stored images
+   * to the user's pets (and through them to entries, food guides),
+   * entries they wrote and push subscriptions; stored images
    * aren't covered by the database, so they are removed explicitly.
    */
   app.delete("/auth/me", { preHandler: requireAuth }, async (request, reply) => {

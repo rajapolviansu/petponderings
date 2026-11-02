@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm"
 import {
   AnyPgColumn,
   boolean,
@@ -9,7 +8,6 @@ import {
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
@@ -44,31 +42,6 @@ export const pets = pgTable("pets", {
     onDelete: "set null",
   }),
 })
-
-export const petMembers = pgTable(
-  "pet_members",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    petId: uuid("pet_id")
-      .notNull()
-      .references(() => pets.id, { onDelete: "cascade" }),
-    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
-    email: text("email"),
-    role: text("role").notNull().default("owner"),
-    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("pet_members_pet_id_idx").on(table.petId),
-    index("pet_members_user_id_idx").on(table.userId),
-    uniqueIndex("pet_members_pet_user_unique")
-      .on(table.petId, table.userId)
-      .where(sql`${table.userId} is not null`),
-    uniqueIndex("pet_members_pet_email_unique")
-      .on(table.petId, sql`lower(${table.email})`)
-      .where(sql`${table.email} is not null`),
-  ]
-)
 
 export const entries = pgTable(
   "entries",

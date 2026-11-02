@@ -25,7 +25,7 @@ describe("GET /pets/:petId/food-guide", () => {
     expect(response.json()).toEqual({ foodGuide: null })
   })
 
-  it("rejects a non-member with 404", async () => {
+  it("rejects a non-owner with 404", async () => {
     const { cookie: owner } = await registerUser(app, "food-guide-owner@example.com")
     const { cookie: stranger } = await registerUser(app, "food-guide-stranger@example.com")
     const petId = await createPet(owner)
@@ -36,7 +36,7 @@ describe("GET /pets/:petId/food-guide", () => {
 })
 
 describe("PUT /pets/:petId/food-guide", () => {
-  it("creates then updates the guide, readable by any pet member", async () => {
+  it("creates then updates the guide, readable by the owner", async () => {
     const { cookie: owner } = await registerUser(app, "food-guide-upsert-owner@example.com")
     const petId = await createPet(owner)
 
@@ -58,25 +58,5 @@ describe("PUT /pets/:petId/food-guide", () => {
 
     const fetched = await authedInject(app, owner, { method: "GET", url: `/pets/${petId}/food-guide` })
     expect(fetched.json().foodGuide).toMatchObject({ content: "Syö matoja", foodLists: { insects: ["mealworm"] } })
-  })
-
-  it("rejects a viewer with 403", async () => {
-    const { cookie: owner } = await registerUser(app, "food-guide-viewer-owner@example.com")
-    const { cookie: viewer, response: viewerRegistered } = await registerUser(app, "food-guide-viewer@example.com")
-    const petId = await createPet(owner)
-
-    await authedInject(app, owner, {
-      method: "POST",
-      url: `/pets/${petId}/members`,
-      payload: { email: viewerRegistered.json().user.email, role: "viewer" },
-    })
-    await authedInject(app, viewer, { method: "POST", url: "/pet-memberships/claim" })
-
-    const response = await authedInject(app, viewer, {
-      method: "PUT",
-      url: `/pets/${petId}/food-guide`,
-      payload: { content: "Hijack" },
-    })
-    expect(response.statusCode).toBe(403)
   })
 })

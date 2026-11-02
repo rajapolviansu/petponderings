@@ -55,9 +55,6 @@ export function createApiClientMockModule() {
       ),
       remove: vi.fn().mockResolvedValue({ ok: true }),
     },
-    petMembershipsApi: {
-      claim: vi.fn().mockResolvedValue({ ok: true }),
-    },
     entriesApi: {
       list: vi.fn().mockResolvedValue([]),
       // The server returns the stored row — echo the input back so the

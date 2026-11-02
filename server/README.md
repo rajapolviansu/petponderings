@@ -30,38 +30,25 @@ npm run dev             # starts the server at http://localhost:3001
 
 The login is stored as a JWT in an httpOnly cookie (`pp_session`).
 
-### Pets, memberships, entries and the food guide
+### Pets, entries and the food guide
 
-Every route below requires a login. Pet-specific routes additionally check the
-caller's membership/role on each request (`src/plugins/petAuth.ts`,
-`src/lib/petAccess.ts`) at the application level. The roles are `owner`,
-`editor` and `viewer`; `owner`/`editor` may edit, all members may read, and
-only an `owner` manages memberships.
+Every route below requires a login. A pet belongs to exactly one user (its
+creator, `pets.created_by`); pet-specific routes check on each request that
+the caller owns the pet (`src/plugins/petAuth.ts`, `src/lib/petAccess.ts`)
+and answer 404 otherwise.
 
-- `GET /pets` — the caller's accepted pets
-- `POST /pets` — `{ name, species, memberEmails? }`, creates the pet, makes the
-  caller an accepted owner and adds the `memberEmails` addresses as pending
-  invitations (with the `owner` role)
-- `GET /pets/:petId` — 404 if the caller is not a member
-- `PATCH /pets/:petId` — `{ name?, species? }`, `owner` only
-- `DELETE /pets/:petId` — `owner` only
-- `POST /pet-memberships/claim` — attaches pending email invitations to the
-  caller's account when the caller's own email matches; the frontend calls
-  this when loading pets (`src/App.tsx`)
-- `GET /pets/:petId/members` — the member list
-- `POST /pets/:petId/members` — `{ email, role? }` (defaults to `viewer`),
-  `owner` only; 409 if that email is already a member
-- `PATCH /pets/:petId/members/:memberId` — `{ role }`, `owner` only; 409 if the
-  change would leave the pet without a single accepted owner
-- `DELETE /pets/:petId/members/:memberId` — `owner` only, same 409 guard
+- `GET /pets` — the caller's pets
+- `POST /pets` — `{ name, species, breed?, age?, notes? }`, creates a pet owned by the caller
+- `GET /pets/:petId` — 404 if the caller does not own the pet
+- `PATCH /pets/:petId` — `{ name?, species? }`
+- `DELETE /pets/:petId`
 - `GET /pets/:petId/entries` — entries by date (newest first)
-- `POST /pets/:petId/entries` — requires the `owner`/`editor` role
+- `POST /pets/:petId/entries`
 - `GET /pets/:petId/entries/:entryId`
-- `PATCH /pets/:petId/entries/:entryId` — requires the `owner`/`editor` role
-- `DELETE /pets/:petId/entries/:entryId` — requires the `owner`/`editor` role
+- `PATCH /pets/:petId/entries/:entryId`
+- `DELETE /pets/:petId/entries/:entryId`
 - `GET /pets/:petId/food-guide` — `{ foodGuide: null }` if nothing is stored yet
-- `PUT /pets/:petId/food-guide` — `{ content, foodLists }` (upsert), requires the
-  `owner`/`editor` role
+- `PUT /pets/:petId/food-guide` — `{ content, foodLists }` (upsert)
 
 ### Entry images
 
@@ -77,14 +64,13 @@ file's actual bytes (magic bytes,
 Content-Type, which can always be forged.
 
 - `POST /pets/:petId/entries/:entryId/images` — `multipart/form-data`,
-  field `file`; requires the `owner`/`editor` role. Returns
+  field `file`. Returns
   `{ entry, path, url }`, where `url` is an immediately usable signed link.
 - `GET /pets/:petId/entries/:entryId/images/signed-url?path=...` — returns a
   fresh `{ url }` for an existing path belonging to that entry (valid for one
   hour, see `src/lib/imageSigning.ts`); this is what the frontend's
   `resolveStorageImageUrl.ts` calls
-- `DELETE /pets/:petId/entries/:entryId/images` — `{ path }`, requires the
-  `owner`/`editor` role; deletes the file from disk and the path from the
+- `DELETE /pets/:petId/entries/:entryId/images` — `{ path }`; deletes the file from disk and the path from the
   `imagePaths` list
 - `GET /storage/image?path=&expires=&signature=` — the public (no login) serving
   route for signed links; the HMAC is computed with `JWT_SECRET` and the link
@@ -110,11 +96,11 @@ open, the client joins and leaves per-pet rooms with these messages:
 { "type": "leave", "petId": "<uuid>" }
 ```
 
-A `join` is answered with `{ "type": "joined", "petId": ... }` if the caller is a
-member of that pet, otherwise with
+A `join` is answered with `{ "type": "joined", "petId": ... }` if the caller owns
+that pet, otherwise with
 `{ "type": "error", "message": ..., "petId": ... }`.
 Room members are sent `{ "type": "change", "table": ..., "petId": ... }`
-whenever that pet's `entries`, `pets`, `pet_members` or `food_guide` rows change
+whenever that pet's `entries`, `pets` or `food_guide` rows change
 (it does not include the data itself — after receiving the message the client
 fetches fresh data with an ordinary REST call). Implementation: `server/src/realtime/rooms.ts` (the room
 registry and broadcast) and `server/src/realtime/websocket.ts` (connection
@@ -129,7 +115,7 @@ subscribe through the `src/hooks/useRealtimeChange.ts` hook.
 
 A background job (`server/src/jobs/poopReminderJob.ts`) checks every 15
 minutes whether a cat's (24h) or dog's (48h) most recent `hasPooped` entry is
-overdue, and if so sends a Web Push notification to every accepted member of
+overdue, and if so sends a Web Push notification to the owner of
 that pet — this is what reaches the phone even when the app itself is fully
 closed, unlike the in-app reminder banner (`PoopReminderBanner.tsx`), which
 can only fire while a page is open to run its JS.
@@ -319,4 +305,4 @@ truncate the tables after each test. Requires the same local Postgres as
 ## Schema
 
 `src/db/schema.ts` contains the Drizzle schema for the `users`, `pets`,
-`pet_members`, `entries`, `food_guide` and `push_subscriptions` tables.
+`entries`, `food_guide` and `push_subscriptions` tables.

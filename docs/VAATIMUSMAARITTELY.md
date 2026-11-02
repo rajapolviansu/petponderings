@@ -27,14 +27,13 @@ koira, papukaija, käärme, rotta, hamsteri ja muu).
 
 - Kirjata lemmikin päivittäinen hoito nopeasti ja vaivattomasti, myös puhelimella ja ilman verkkoyhteyttä.
 - Antaa kokonaiskuva lemmikin kehityksestä (paino, hoitotoimet) ja tuottaa eläinlääkärille sopiva raportti.
-- Mahdollistaa lemmikin hoidon jakaminen perheen tai muiden hoitajien kesken.
 - Muistuttaa hoitajaa asioista, jotka helposti unohtuvat (esim. kakkaaminen).
 - Suojata käyttäjän henkilötiedot ja noudattaa tietosuojavaatimuksia.
 
 ### 1.3 Rajaukset (ei kuulu sovellukseen)
 
 - Ei eläinlääketieteellistä diagnosointia tai hoitosuosituksia. Ruokaopas on käyttäjän omaa sisältöä.
-- Ei maksullisia ominaisuuksia, mainoksia tai sosiaalista mediaa (julkinen jakaminen, seuraajat).
+- Ei maksullisia ominaisuuksia, mainoksia tai sosiaalista mediaa.
 - Ei natiivisovelluksia: sovellus toimitetaan verkkosovelluksena (PWA).
 - Ei lemmikkiin liittyvää kaupankäyntiä tai eläinlääkärivarausta.
 
@@ -42,38 +41,25 @@ koira, papukaija, käärme, rotta, hamsteri ja muu).
 
 | Termi | Selitys |
 |---|---|
-| Lemmikki | Seurattava eläin; kuuluu yhdelle tai useammalle käyttäjälle |
+| Lemmikki | Seurattava eläin; kuuluu yhdelle käyttäjälle (omistajalle) |
 | Merkintä (entry) | Yhden päivän päiväkirjamerkintä lemmikille |
 | Hoitotoimi / hoitomerkintä | Merkinnässä kirjattava tapahtuma, esim. kakkaaminen, nahanluonti, lääkitys |
-| Jäsen | Käyttäjä, jolla on rooli lemmikin tietoihin (omistaja, muokkaaja, katselija) |
 | Outbox | Laitteen paikallinen jono offline-tilassa tehdyille muutoksille |
 | PWA | Asennettava verkkosovellus (Progressive Web App) |
 
 ---
 
-## 2. Käyttäjät ja roolit
+## 2. Käyttäjät ja oikeudet
 
 ### 2.1 Käyttäjäryhmät
 
-- **Lemmikinomistaja** – pääkäyttäjä; pitää päiväkirjaa yhdelle tai useammalle lemmikille.
-- **Perheenjäsen / hoitaja** – kirjaa hoitoa jaetulle lemmikille tai seuraa sitä.
-- **Katselija** – esim. eläinlääkäri tai lemmikkihoitaja, joka vain lukee tietoja.
+- **Lemmikinomistaja** – ainoa käyttäjätyyppi; pitää päiväkirjaa yhdelle tai useammalle omalle lemmikilleen.
 
-### 2.2 Roolit ja oikeudet lemmikkikohtaisesti
+### 2.2 Oikeudet
 
-Oikeudet määräytyvät lemmikkikohtaisen jäsenyyden roolin mukaan. Käyttäjä pääsee käsiksi vain
-niihin lemmikkeihin, joiden jäsen hän on.
-
-| Toiminto | Omistaja | Muokkaaja | Katselija |
-|---|:-:|:-:|:-:|
-| Lemmikin tietojen ja merkintöjen katselu | ✔ | ✔ | ✔ |
-| Ruokaoppaan katselu | ✔ | ✔ | ✔ |
-| Merkintöjen lisäys, muokkaus, poisto | ✔ | ✔ | – |
-| Kuvien lisäys ja poisto | ✔ | ✔ | – |
-| Ruokaoppaan muokkaus | ✔ | ✔ | – |
-| Lemmikin tietojen muokkaus | ✔ | – | – |
-| Lemmikin poisto | ✔ | – | – |
-| Jäsenten kutsuminen, roolien muutos, jäsenen poisto | ✔ | – | – |
+Lemmikillä on täsmälleen yksi omistaja: käyttäjä, joka sen on luonut. Omistaja voi katsella ja
+muokata lemmikin tietoja, merkintöjä, kuvia ja ruokaopasta sekä poistaa lemmikin. Käyttäjä ei näe
+eikä voi muokata muiden käyttäjien lemmikkejä; rajaus pakotetaan palvelimella.
 
 ---
 
@@ -102,7 +88,7 @@ Kaikki alla olevat vaatimukset on toteutettu nykyisessä sovelluksessa, ellei to
 | FR-PET-01 | Käyttäjä voi luoda useita lemmikkejä. Pakolliset tiedot: nimi ja laji. | M |
 | FR-PET-02 | Lajivaihtoehdot: lisko, kissa, koira, papukaija, käärme, rotta, hamsteri, muu. | M |
 | FR-PET-03 | Valinnaiset tiedot: rotu, ikä, vapaa muistiinpano. Rodulle on automaattitäydennys. | S |
-| FR-PET-04 | Lemmikin luoja tulee automaattisesti sen omistajaksi. | M |
+| FR-PET-04 | Lemmikin luoja on sen ainoa omistaja. | M |
 | FR-PET-05 | Omistaja voi muokata lemmikin tietoja ja poistaa lemmikin. Poisto poistaa myös sen merkinnät ja kuvat. | M |
 | FR-PET-06 | Käyttäjä näkee ja voi vaihtaa aktiivisen lemmikin. Sovellus muistaa viimeksi valitun lemmikin myös päivityksen jälkeen. | M |
 | FR-PET-07 | Lomake ja näkymät mukautuvat lajin mukaan (ks. 3.3). | M |
@@ -111,7 +97,7 @@ Kaikki alla olevat vaatimukset on toteutettu nykyisessä sovelluksessa, ellei to
 
 | ID | Vaatimus | Prio |
 |---|---|:-:|
-| FR-ENT-01 | Käyttäjä voi lisätä, muokata ja poistaa päiväkirjamerkinnän lemmikille (rooli omistaja tai muokkaaja). | M |
+| FR-ENT-01 | Käyttäjä voi lisätä, muokata ja poistaa päiväkirjamerkinnän lemmikille . | M |
 | FR-ENT-02 | Merkinnän tiedot: päivämäärä (pakollinen), ruoka, vesi, paino, pituus, mieliala, vapaa muistiinpano. | M |
 | FR-ENT-03 | Yhteiset hoitomerkinnät: kakkaaminen, lääkitys (lääkkeen nimi ja annos). | M |
 | FR-ENT-04 | Liskoille ja käärmeille: nahanluonti, kalsium, kalsium + D3, vitamiini sekä lepotila (brumaatio). | M |
@@ -126,7 +112,7 @@ Kaikki alla olevat vaatimukset on toteutettu nykyisessä sovelluksessa, ellei to
 | ID | Vaatimus | Prio |
 |---|---|:-:|
 | FR-FOOD-01 | Jokaisella lemmikillä on oma ruokaopas: vapaa teksti sekä ruokalistat. | S |
-| FR-FOOD-02 | Kaikki jäsenet voivat katsella opasta; omistaja ja muokkaaja voivat muokata sitä. | S |
+| FR-FOOD-02 | Omistaja voi katsella ja muokata opasta. | S |
 
 ### 3.5 Tilastot ja raportit
 
@@ -136,35 +122,25 @@ Kaikki alla olevat vaatimukset on toteutettu nykyisessä sovelluksessa, ellei to
 | FR-STAT-02 | Lepotilaa (brumaatiota) tarvitseville lajeille näytetään lepotilatilastot. | S |
 | FR-STAT-03 | Tulostettava eläinlääkäriraportti sisältää lemmikin tiedot ja eläinlääkärille olennaiset merkintätiedot. | M |
 
-### 3.6 Jakaminen ja jäsenyydet
-
-| ID | Vaatimus | Prio |
-|---|---|:-:|
-| FR-MEM-01 | Omistaja voi kutsua käyttäjän lemmikin jäseneksi sähköpostiosoitteella ja valita roolin (omistaja, muokkaaja, katselija). | M |
-| FR-MEM-02 | Kutsu voidaan tehdä osoitteelle, jolla ei vielä ole tiliä. Kutsu toteutuu (claim), kun käyttäjä rekisteröityy tai kirjautuu kyseisellä osoitteella. | M |
-| FR-MEM-03 | Omistaja voi muuttaa jäsenen roolin ja poistaa jäsenen. | M |
-| FR-MEM-04 | Lemmikillä on aina oltava vähintään yksi hyväksytty omistaja; viimeisen omistajan poisto tai alentaminen estetään. | M |
-| FR-MEM-05 | Käyttäjä näkee ja voi muokata vain niitä lemmikkejä, joiden jäsen hän on; rajaus pakotetaan palvelimella. | M |
-
-### 3.7 Muistutukset ja ilmoitukset
+### 3.6 Muistutukset ja ilmoitukset
 
 | ID | Vaatimus | Prio |
 |---|---|:-:|
 | FR-NOT-01 | Sovelluksessa näytetään muistutuspalkki, jos kissan kakkaamisesta on kulunut yli 24 tuntia tai koiran yli 48 tuntia. | S |
-| FR-NOT-02 | Käyttäjä voi sallia push-ilmoitukset Asetuksista. Palvelin lähettää kakkamuistutuksen kaikille lemmikin hyväksytyille jäsenille, joilla on ilmoitustilaus, myös sovelluksen ollessa suljettuna. | S |
+| FR-NOT-02 | Käyttäjä voi sallia push-ilmoitukset Asetuksista. Palvelin lähettää kakkamuistutuksen lemmikin omistajalle, jolla on ilmoitustilaus, myös sovelluksen ollessa suljettuna. | S |
 | FR-NOT-03 | Muistutus lähetetään kerran per kakkamerkintä, ei toistuvasti jokaisella tarkistuskerralla. Palvelin tarkistaa tilanteen 15 minuutin välein. | S |
 | FR-NOT-04 | Push-ilmoitus lähetetään käyttäjän kielellä (fi/en). | S |
 | FR-NOT-05 | Jos palvelimelle ei ole määritetty VAPID-avaimia, push-ilmoitukset ovat pois käytöstä ilman virheitä; sovelluksen sisäinen muistutus toimii silti. | S |
 | FR-NOT-06 | Yksittäisen ilmoitustilauksen epäonnistuminen (esim. vanhentunut tilaus) ei estä muiden ilmoitusten lähettämistä. Vanhentuneet tilaukset poistetaan. | S |
 
-### 3.8 Reaaliaikainen synkronointi
+### 3.7 Reaaliaikainen synkronointi
 
 | ID | Vaatimus | Prio |
 |---|---|:-:|
-| FR-RT-01 | Muutokset (merkinnät, lemmikit) päivittyvät WebSocket-yhteydellä muille samaan lemmikkiin oikeutetuille avoimille istunnoille ja laitteille ilman sivun uudelleenlatausta. | S |
-| FR-RT-02 | Reaaliaikaviestit lähetetään vain lemmikin jäsenille. | M |
+| FR-RT-01 | Muutokset (merkinnät, lemmikit) päivittyvät WebSocket-yhteydellä käyttäjän muille avoimille istunnoille ja laitteille ilman sivun uudelleenlatausta. | S |
+| FR-RT-02 | Reaaliaikaviestit lähetetään vain lemmikin omistajalle. | M |
 
-### 3.9 Offline-tuki (PWA)
+### 3.8 Offline-tuki (PWA)
 
 Tarkempi kuvaus: [`OFFLINE_SUPPORT.md`](OFFLINE_SUPPORT.md).
 
@@ -173,12 +149,12 @@ Tarkempi kuvaus: [`OFFLINE_SUPPORT.md`](OFFLINE_SUPPORT.md).
 | FR-OFF-01 | Sovellus on asennettavissa mobiililaitteelle ja työpöydälle (PWA). | M |
 | FR-OFF-02 | Sovelluskuori ja aiemmin ladatut tiedot (lemmikit, merkinnät, ruokaopas) ovat luettavissa ilman verkkoyhteyttä. | M |
 | FR-OFF-03 | Merkintöjen ja ruokaoppaan lisäys, muokkaus ja poisto onnistuu offline-tilassa; muutokset jonotetaan ja synkronoidaan automaattisesti yhteyden palatessa. | M |
-| FR-OFF-04 | Offline-välimuisti ja outbox eritellään käyttäjäkohtaisesti, jotta jaetulla laitteella tiedot eivät vuoda tilien välillä. | M |
+| FR-OFF-04 | Offline-välimuisti ja outbox eritellään käyttäjäkohtaisesti, jotta samaa laitetta käyttävien tilien tiedot eivät vuoda tilien välillä. | M |
 | FR-OFF-05 | Offline-tilasta ilmoitetaan käyttäjälle selkeällä bannerilla. | S |
 | FR-OFF-06 | Kuvien lisäys on offline-tilassa estetty ja siitä kerrotaan käyttäjälle (tunnettu rajoite; ks. **[Avoin]** kohta 8). | S |
 | FR-OFF-07 | Sovellus päivittyy automaattisesti uuden version julkaisun jälkeen. | S |
 
-### 3.10 Asetukset ja kielituki
+### 3.9 Asetukset ja kielituki
 
 | ID | Vaatimus | Prio |
 |---|---|:-:|
@@ -187,7 +163,7 @@ Tarkempi kuvaus: [`OFFLINE_SUPPORT.md`](OFFLINE_SUPPORT.md).
 | FR-SET-03 | Käyttäjä voi valita teeman: vaalea, tumma tai Halloween. Valinta tallentuu laitteelle. | C |
 | FR-SET-04 | Asetuksista pääsee lukemaan tietosuojaselosteen, ja siellä ohjeistetaan pyytämään tietojen kopio sähköpostilla. | M |
 
-### 3.11 Kuvien tallennus
+### 3.10 Kuvien tallennus
 
 | ID | Vaatimus | Prio |
 |---|---|:-:|
@@ -204,7 +180,7 @@ Tarkempi kuvaus: [`OFFLINE_SUPPORT.md`](OFFLINE_SUPPORT.md).
 | ID | Vaatimus |
 |---|---|
 | NFR-SEC-01 | Istunto välitetään httpOnly-evästeellä; tuotannossa `COOKIE_SECURE=true` ja liikenne HTTPS:n yli. |
-| NFR-SEC-02 | Pääsynhallinta tarkistetaan palvelimella jokaisessa lemmikkikohtaisessa kutsussa roolin mukaan (ks. 2.2). Käyttöliittymän piilotukseen ei luoteta. |
+| NFR-SEC-02 | Pääsynhallinta tarkistetaan palvelimella jokaisessa lemmikkikohtaisessa kutsussa: vain lemmikin omistaja pääsee käsiksi sen tietoihin (ks. 2.2). Käyttöliittymän piilotukseen ei luoteta. |
 | NFR-SEC-03 | Kaikki API-syötteet validoidaan palvelimella (zod). |
 | NFR-SEC-04 | CORS rajataan ympäristömuuttujalla määritettyyn alkuperään. |
 | NFR-SEC-05 | Salasanan palautuksen tunnus tallennetaan tiivisteenä ja vanhenee. Tunnusta ei saa palauttaa API-vastauksessa tuotannossa (`EXPOSE_PASSWORD_RESET_TOKEN=false`). |
@@ -264,13 +240,12 @@ Täydellinen skeema: [`server/src/db/schema.ts`](../server/src/db/schema.ts).
 |---|---|---|
 | `users` | Käyttäjätili | email (uniikki), password_hash, nickname, language, time_format |
 | `pets` | Lemmikki | name, species, breed, age, notes, created_by |
-| `pet_members` | Lemmikin jäsenyys | pet_id, user_id tai email (kutsu), role (owner/editor/viewer), accepted_at |
 | `entries` | Päiväkirjamerkintä | pet_id, user_id, date, food, water, weight, length, mood, notes, hoitomerkinnät, care_flags (JSON), image_paths (max 3) |
 | `food_guide` | Lemmikin ruokaopas | pet_id, content, food_lists (JSON) |
 | `push_subscriptions` | Selaimen push-tilaus | user_id, endpoint (uniikki), p256dh, auth |
 
-Suhteet: käyttäjä ↔ lemmikki on moni-moneen `pet_members`-taulun kautta. Lemmikin poisto poistaa
-sen merkinnät, jäsenyydet ja ruokaoppaan (`ON DELETE CASCADE`); käyttäjän poisto poistaa hänen
+Suhteet: käyttäjä ja lemmikki ovat yksi-moneen (`pets.created_by`). Lemmikin poisto poistaa
+sen merkinnät ja ruokaoppaan (`ON DELETE CASCADE`); käyttäjän poisto poistaa hänen
 luomansa lemmikit ja ilmoitustilaukset.
 
 ---
@@ -284,7 +259,6 @@ välittää `/api/*`-kutsut backendille.
 |---|---|
 | Tunnistautuminen | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/auth/reset-password`; `GET /auth/session`, `GET/PATCH/DELETE /auth/me` |
 | Lemmikit | `GET/POST /pets`, `GET/PATCH/DELETE /pets/:petId` |
-| Jäsenet | `GET/POST /pets/:petId/members`, `PATCH/DELETE /pets/:petId/members/:memberId`, `POST /pet-memberships/claim` |
 | Merkinnät | `GET/POST /pets/:petId/entries`, `GET/PATCH/DELETE /pets/:petId/entries/:entryId` |
 | Merkinnän kuvat | `POST/GET/DELETE` kuville merkinnän alla; `GET /storage/image` |
 | Ruokaopas | `GET/PUT /pets/:petId/food-guide` |
@@ -315,9 +289,9 @@ Tekniikat: React 18 + TypeScript + Vite + Tailwind (frontend), Fastify 5 + Drizz
 4. **Kielet** – onko tarkoitus lisätä muita kieliä kuin suomi ja englanti?
 5. **Tietojen vienti** – tietojen kopio pyydetään nyt sähköpostilla; halutaanko itsepalveluna toteutettu vienti (esim. CSV/JSON)?
 6. **Muistutukset muille lajeille** – kakkamuistutus koskee vain kissoja ja koiria; halutaanko muita muistutuksia (lääkitys, rokotukset, punnitus)?
-7. **Tapahtumahistoria** – merkinnän muokkaushistoriaa ei tallenneta; tarvitaanko sitä jaetuissa lemmikeissä?
+7. **Tapahtumahistoria** – merkinnän muokkaushistoriaa ei tallenneta; tarvitaanko sitä?
 8. **Salasanan palautuksen ja kirjautumisen väärinkäytön esto** – tarvitaanko kirjautumisyritysten rajoitus (rate limiting) tai kaksivaiheinen tunnistus?
-9. **Dokumentaation ajantasaisuus** – `README.md` ei vielä mainitse jaettuja lemmikkejä (jäsenyydet) ja push-ilmoituksia ominaisuuslistassaan.
+9. **Dokumentaation ajantasaisuus** – `README.md` ei vielä mainitse push-ilmoituksia ominaisuuslistassaan.
 
 ---
 
@@ -326,7 +300,7 @@ Tekniikat: React 18 + TypeScript + Vite + Tailwind (frontend), Fastify 5 + Drizz
 Sovelluksen katsotaan täyttävän vaatimukset, kun:
 
 1. Uusi käyttäjä voi rekisteröityä, luoda lemmikin, kirjata merkinnän kuvineen ja nähdä sen tilastoissa.
-2. Toinen käyttäjä voidaan kutsua lemmikin muokkaajaksi tai katselijaksi, ja hänen oikeutensa vastaavat taulukkoa 2.2.
+2. Käyttäjä näkee ja voi muokata vain omia lemmikkejään.
 3. Merkinnän tekeminen offline-tilassa onnistuu ja se synkronoituu yhteyden palatessa ilman datahävikkiä.
 4. Kissan tai koiran kakkamuistutus tulee sovelluksessa ja (sallittaessa) push-ilmoituksena.
 5. Tulostettava eläinlääkäriraportti voidaan tuottaa.

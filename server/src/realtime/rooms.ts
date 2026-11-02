@@ -1,6 +1,6 @@
 import type { WebSocket } from "ws"
 
-export type RealtimeTable = "entries" | "pets" | "pet_members" | "food_guide"
+export type RealtimeTable = "entries" | "pets" | "food_guide"
 
 const rooms = new Map<string, Set<WebSocket>>()
 

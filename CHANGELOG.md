@@ -25,6 +25,14 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ### Changed
 
+- Lemmikillä on yksi omistaja (sen luonut käyttäjä). Kakkamuistutuksen push-ilmoitus lähtee omistajalle.
+
+### Removed
+
+- Lemmikin jakaminen: kutsut, jäsenyydet ja roolit (omistaja/muokkaaja/katselija) sekä niihin liittyvät
+  rajapinnat (`/pets/:petId/members`, `/pet-memberships/claim`). Tietokannan `pet_members`-taulu poistetaan
+  migraatiolla `0006_drop_pet_members`.
+
 ### Fixed
 
 - Sovelluksen päivittäminen (esim. vetämällä ylhäältä alas) ei enää vaihda aktiivista lemmikkiä
