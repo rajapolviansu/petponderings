@@ -557,6 +557,8 @@ describe("App species care flag filter", () => {
     expect(await screen.findByText("Poroa")).toBeInTheDocument()
     expect(screen.getByText("Kanaa")).toBeInTheDocument()
 
+    // The entry filter is collapsed by default — open it to reach the care flag chips.
+    await user.click(screen.getByRole("button", { name: /suodata merkintöjä/i }))
     await user.click(screen.getByRole("button", { name: /rokote/i }))
 
     expect(screen.getByText("Poroa")).toBeInTheDocument()
