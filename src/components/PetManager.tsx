@@ -16,7 +16,6 @@ interface PetManagerProps {
   onCreatePet: (
     name: string,
     species: PetSpecies,
-    memberEmails: string[],
     breed: string,
     age: number | null
   ) => Promise<boolean>
@@ -59,7 +58,6 @@ const PetManager = ({
     const wasCreated = await onCreatePet(
       trimmedName,
       species,
-      [],
       breed.trim(),
       parsedAge !== null && Number.isFinite(parsedAge) ? parsedAge : null
     )

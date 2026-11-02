@@ -69,7 +69,7 @@ const fi = {
     noConnection: "Palvelimeen ei saatu yhteyttä.",
     sessionExpired: "Istunto vanheni. Kirjaudu uudelleen.",
     forbidden: "Sinulla ei ole oikeutta tähän toimintoon.",
-    notFound: "Kohdetta ei löytynyt — se on ehkä poistettu tai jaettu oikeus on peruttu.",
+    notFound: "Kohdetta ei löytynyt — se on ehkä poistettu.",
     requestFailed: "Pyyntö epäonnistui ({{status}}).",
   },
   login: {
@@ -147,7 +147,6 @@ const fi = {
     previewWindowBlocked: "Esikatseluikkunaa ei voitu avata. Tarkista selaimen ponnahdusikkuna-asetus.",
     syncDroppedOne: "1 jonossa ollut muutos hylättiin synkronoinnissa (kohde poistettu, oikeudet muuttuneet tai muutos oli jo tallennettu).",
     syncDroppedOther: "{{count}} jonossa ollutta muutosta hylättiin synkronoinnissa (kohde poistettu, oikeudet muuttuneet tai muutos oli jo tallennettu).",
-    petInvitedNotice: "Kutsuttu: {{emails}}. Kutsuttu näkee lemmikin kirjautumalla samalla sähköpostiosoitteella.",
     loadPetsFailed: "Lemmikkien haku epäonnistui.",
     showingCachedData: "Ei yhteyttä palvelimeen — näytetään viimeksi tallennetut tiedot.",
     createPetFailed: "Lemmikin luonti epäonnistui.",
@@ -245,9 +244,9 @@ const fi = {
     categoryTreats: "Herkut",
     categoryDanger: "Vältä",
     noPetHeading: "Ruokaopas",
-    noPetBody: "Valitse tai luo lemmikki, jotta voit avata sen omistajien yhteisen ruokaoppaan.",
+    noPetBody: "Valitse tai luo lemmikki, jotta voit avata sen ruokaoppaan.",
     heading: "Ruokaopas",
-    description: "Muokkaa valitun lemmikin ruokintaohjetta. Kaikki omistajat näkevät muutokset reaaliajassa.",
+    description: "Muokkaa valitun lemmikin ruokintaohjetta. Muutokset näkyvät reaaliajassa kaikilla avoimilla laitteillasi.",
     edit: "Muokkaa",
     loadingGuide: "Haetaan ruokaopasta...",
     saveGuide: "Tallenna ruokaopas",
@@ -277,30 +276,9 @@ const fi = {
     breedPlaceholderGeneric: "Esim. rotu tai kanta",
     ageLabel: "Ikä vuosina (valinnainen)",
     agePlaceholder: "Esim. 2",
-    membersLabel: "Muut omistajat sähköpostilla (valinnainen)",
-    membersPlaceholder: "toinen.omistaja@example.com",
     creating: "Luodaan...",
-    helperText:
-      "Kutsuttu omistaja saa sähköpostiin kirjautumislinkin. Kun hän kirjautuu samalla osoitteella, lemmikki ja yhteiset merkinnät tulevat näkyviin.",
     emptyState: "Luo ensimmäinen lemmikki, jotta päiväkirjamerkintöjä voi tallentaa.",
     deletePetAria: "Poista {{name}}",
-  },
-  petMembers: {
-    heading: "Omistajat – {{name}}",
-    description:
-      "Kutsu toinen omistaja jakamaan tämä lemmikki. Kutsuttu saa täydet omistajan oikeudet heti, kun hän kirjautuu samalla sähköpostiosoitteella.",
-    you: "sinä",
-    roleOwner: "Omistaja",
-    roleEditor: "Muokkaaja",
-    roleViewer: "Katselija",
-    statusPending: "Odottaa",
-    emailPlaceholder: "toinen.omistaja@example.com",
-    inviteButton: "Kutsu omistajaksi",
-    inviting: "Kutsutaan...",
-    inviteSuccess: "Kutsuttu: {{email}}. Kutsuttu saa omistajan oikeudet kirjautuessaan samalla osoitteella.",
-    inviteFailed: "Kutsuminen epäonnistui.",
-    duplicateMember: "Tämä henkilö on jo lemmikin jäsen.",
-    onlyOwnersNotice: "Vain omistajat voivat kutsua uusia jäseniä.",
   },
   petDetails: {
     heading: "Lemmikin tiedot",
@@ -395,7 +373,6 @@ const fi = {
         paragraphs: [
           "Tilitiedot: sähköpostiosoite, salasana (tallennetaan vain tiivisteenä, ei selkokielisenä), nimimerkki sekä kieli- ja kellonaika-asetukset.",
           "Lemmikkien tiedot: lemmikin nimi, laji, rotu, ikä ja muistiinpanot sekä päiväkirjamerkinnät, kuten paino, ruoka, vesi, hoitotoimet, lääkitys (nimi ja annostus), muistiinpanot ja liitetyt kuvat. Lisäksi lemmikkikohtaiset ruokaoppaat.",
-          "Jaetut lemmikit: kun kutsut jonkun lemmikkisi käyttäjäksi, tallennamme hänen sähköpostiosoitteensa ja roolinsa.",
           "Ilmoitukset: jos sallit ilmoitukset, tallennamme selaimesi ilmoitustilauksen tiedot (osoite ja salausavaimet), jotta voimme lähettää muistutuksia.",
           "Tekniset tiedot: palvelin kirjaa tavanomaisia lokitietoja, kuten pyynnön ajankohdan, polun ja virheet, vianselvitystä varten. Käyttäjän IP-osoitetta ei kirjata.",
         ],
@@ -403,7 +380,7 @@ const fi = {
       {
         title: "Käyttötarkoitus ja peruste",
         paragraphs: [
-          "Käytämme tietoja vain palvelun tuottamiseen: kirjautumiseen, päiväkirjan tallentamiseen ja jakamiseen, salasanan palautukseen ja halutessasi muistutusilmoituksiin.",
+          "Käytämme tietoja vain palvelun tuottamiseen: kirjautumiseen, päiväkirjan tallentamiseen, salasanan palautukseen ja halutessasi muistutusilmoituksiin.",
           "Peruste on sopimus (palvelun tarjoaminen sinulle) ja ilmoitusten osalta suostumuksesi, jonka voit perua milloin tahansa. Tietoja ei käytetä markkinointiin, profilointiin eikä niitä myydä.",
         ],
       },
@@ -425,12 +402,6 @@ const fi = {
         ],
       },
       {
-        title: "Jakaminen toisten käyttäjien kanssa",
-        paragraphs: [
-          "Kun jaat lemmikin toiselle käyttäjälle, hän näkee kyseisen lemmikin tiedot, merkinnät, lääkitystiedot ja kuvat roolinsa mukaisesti. Voit poistaa jäsenen lemmikin asetuksista.",
-        ],
-      },
-      {
         title: "Säilytysaika",
         paragraphs: [
           "Säilytämme tietoja niin kauan kuin tilisi on olemassa. Kun poistat tilin, tilisi, luomasi lemmikit, merkinnät, kuvat ja ilmoitustilaukset poistetaan pysyvästi. Salasanan palautuslinkki vanhenee tunnissa.",
@@ -446,7 +417,7 @@ const fi = {
       {
         title: "Tietoturva",
         paragraphs: [
-          "Yhteys palveluun on salattu, salasanat tallennetaan tiivisteinä ja kirjautumiseväste ei ole luettavissa selaimen skripteillä. Käyttäjä näkee vain omat lemmikkinsä ja ne, joihin hänet on kutsuttu. Mikään järjestelmä ei silti ole täysin riskitön.",
+          "Yhteys palveluun on salattu, salasanat tallennetaan tiivisteinä ja kirjautumiseväste ei ole luettavissa selaimen skripteillä. Käyttäjä näkee vain omat lemmikkinsä. Mikään järjestelmä ei silti ole täysin riskitön.",
         ],
       },
       {
@@ -525,7 +496,7 @@ const en: TranslationTree = {
     noConnection: "Could not connect to the server.",
     sessionExpired: "Your session has expired. Please log in again.",
     forbidden: "You don't have permission to do this.",
-    notFound: "Item not found — it may have been deleted or your shared access was revoked.",
+    notFound: "Item not found — it may have been deleted.",
     requestFailed: "Request failed ({{status}}).",
   },
   login: {
@@ -605,7 +576,6 @@ const en: TranslationTree = {
       "1 queued change was discarded during sync (the item was deleted, permissions changed, or the change was already saved).",
     syncDroppedOther:
       "{{count}} queued changes were discarded during sync (the item was deleted, permissions changed, or the change was already saved).",
-    petInvitedNotice: "Invited: {{emails}}. The invited person will see the pet once they log in with the same email address.",
     loadPetsFailed: "Failed to load pets.",
     showingCachedData: "No connection to the server — showing the last saved data.",
     createPetFailed: "Failed to create pet.",
@@ -703,9 +673,9 @@ const en: TranslationTree = {
     categoryTreats: "Treats",
     categoryDanger: "Avoid",
     noPetHeading: "Food guide",
-    noPetBody: "Select or create a pet to open its owners' shared food guide.",
+    noPetBody: "Select or create a pet to open its food guide.",
     heading: "Food guide",
-    description: "Edit the selected pet's feeding guide. All owners see changes in real time.",
+    description: "Edit the selected pet's feeding guide. Changes show up in real time on all your open devices.",
     edit: "Edit",
     loadingGuide: "Loading food guide...",
     saveGuide: "Save food guide",
@@ -735,30 +705,9 @@ const en: TranslationTree = {
     breedPlaceholderGeneric: "E.g. breed or strain",
     ageLabel: "Age in years (optional)",
     agePlaceholder: "E.g. 2",
-    membersLabel: "Other owners by email (optional)",
-    membersPlaceholder: "other.owner@example.com",
     creating: "Creating...",
-    helperText:
-      "The invited owner will receive a login link by email. Once they log in with the same address, the pet and its shared entries will appear.",
     emptyState: "Create your first pet so you can start saving diary entries.",
     deletePetAria: "Delete {{name}}",
-  },
-  petMembers: {
-    heading: "Owners – {{name}}",
-    description:
-      "Invite another owner to share this pet. The invited person gets full owner access as soon as they log in with the same email address.",
-    you: "you",
-    roleOwner: "Owner",
-    roleEditor: "Editor",
-    roleViewer: "Viewer",
-    statusPending: "Pending",
-    emailPlaceholder: "other.owner@example.com",
-    inviteButton: "Invite as owner",
-    inviting: "Inviting...",
-    inviteSuccess: "Invited: {{email}}. They'll get owner access once they log in with the same address.",
-    inviteFailed: "Failed to send the invite.",
-    duplicateMember: "This person is already a member of this pet.",
-    onlyOwnersNotice: "Only owners can invite new members.",
   },
   petDetails: {
     heading: "Pet details",
@@ -853,7 +802,6 @@ const en: TranslationTree = {
         paragraphs: [
           "Account data: email address, password (stored only as a hash, never in plain text), nickname, and language and time-format settings.",
           "Pet data: a pet's name, species, breed, age and notes, plus diary entries such as weight, food, water, care events, medication (name and dosage), notes and attached images. Also each pet's food guide.",
-          "Shared pets: when you invite someone to a pet, we store their email address and role.",
           "Notifications: if you allow notifications, we store your browser's push subscription details (endpoint and encryption keys) so we can send reminders.",
           "Technical data: the server keeps ordinary logs, such as request time, path and errors, for troubleshooting. Users' IP addresses are not logged.",
         ],
@@ -861,7 +809,7 @@ const en: TranslationTree = {
       {
         title: "Purpose and legal basis",
         paragraphs: [
-          "We use the data only to run the service: signing in, storing and sharing the diary, resetting passwords and, if you want, sending reminders.",
+          "We use the data only to run the service: signing in, storing the diary, resetting passwords and, if you want, sending reminders.",
           "The basis is contract (providing the service to you) and, for notifications, your consent, which you can withdraw at any time. Data is not used for marketing or profiling and is never sold.",
         ],
       },
@@ -883,12 +831,6 @@ const en: TranslationTree = {
         ],
       },
       {
-        title: "Sharing with other users",
-        paragraphs: [
-          "When you share a pet with another user, they can see that pet's details, entries, medication and images according to their role. You can remove a member in the pet's settings.",
-        ],
-      },
-      {
         title: "Retention",
         paragraphs: [
           "We keep data for as long as your account exists. When you delete your account, your account, the pets you created, entries, images and notification subscriptions are permanently deleted. Password reset links expire after one hour.",
@@ -904,7 +846,7 @@ const en: TranslationTree = {
       {
         title: "Security",
         paragraphs: [
-          "The connection to the service is encrypted, passwords are stored as hashes and the sign-in cookie is not readable by browser scripts. Users can only see their own pets and those they have been invited to. No system is entirely risk-free, however.",
+          "The connection to the service is encrypted, passwords are stored as hashes and the sign-in cookie is not readable by browser scripts. Users can only see their own pets. No system is entirely risk-free, however.",
         ],
       },
       {

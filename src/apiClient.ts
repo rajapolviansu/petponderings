@@ -1,4 +1,4 @@
-import type { DiaryEntry, Pet, PetMember, PetMemberRole, PetSpecies } from "./types"
+import type { DiaryEntry, Pet, PetSpecies } from "./types"
 import { t } from "./i18n/language"
 
 export class ApiError extends Error {
@@ -204,16 +204,6 @@ interface ApiEntry {
   createdAt: string
 }
 
-interface ApiPetMember {
-  id: string
-  petId: string
-  userId: string | null
-  email: string | null
-  role: PetMemberRole
-  acceptedAt: string | null
-  createdAt: string
-}
-
 export interface ApiFoodGuide {
   petId: string
   userId: string | null
@@ -312,13 +302,12 @@ export const petsApi = {
   create: async (
     name: string,
     species: PetSpecies,
-    memberEmails: string[],
     breed?: string,
     age?: number | null
   ): Promise<Pet> => {
     const { pet } = await postJson<{ pet: ApiPet }>(
       "/pets",
-      omitEmpty({ name, species, memberEmails, breed: breed || undefined, age })
+      omitEmpty({ name, species, breed: breed || undefined, age })
     )
     return toPet(pet)
   },
@@ -344,33 +333,6 @@ export const petsApi = {
   },
 
   remove: (petId: string) => apiRequest<{ ok: true }>(`/pets/${petId}`, { method: "DELETE" })
-}
-
-export const petMembershipsApi = {
-  /** Replaces the claim_pet_memberships_for_current_user RPC. */
-  claim: () => apiRequest<{ ok: true }>("/pet-memberships/claim", { method: "POST" })
-}
-
-const toPetMember = (row: ApiPetMember): PetMember => ({
-  id: row.id,
-  pet_id: row.petId,
-  user_id: row.userId,
-  email: row.email,
-  role: row.role,
-  accepted_at: row.acceptedAt,
-  created_at: row.createdAt
-})
-
-export const petMembersApi = {
-  list: async (petId: string): Promise<PetMember[]> => {
-    const { members } = await apiRequest<{ members: ApiPetMember[] }>(`/pets/${petId}/members`)
-    return members.map(toPetMember)
-  },
-
-  invite: async (petId: string, email: string, role: PetMemberRole): Promise<PetMember> => {
-    const { member } = await postJson<{ member: ApiPetMember }>(`/pets/${petId}/members`, { email, role })
-    return toPetMember(member)
-  }
 }
 
 export const entriesApi = {

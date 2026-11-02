@@ -7,6 +7,8 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-11-02
+
 ### Added
 
 - Tietosuoja: tietosuojaseloste (suomeksi ja englanniksi) rekisteröitymislomakkeella ja Asetuksissa sekä
@@ -24,6 +26,14 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
   selaimen offline-välimuistin.
 
 ### Changed
+
+- Lemmikillä on yksi omistaja (sen luonut käyttäjä). Kakkamuistutuksen push-ilmoitus lähtee omistajalle.
+
+### Removed
+
+- Lemmikin jakaminen: kutsut, jäsenyydet ja roolit (omistaja/muokkaaja/katselija) sekä niihin liittyvät
+  rajapinnat (`/pets/:petId/members`, `/pet-memberships/claim`). Tietokannan `pet_members`-taulu poistetaan
+  migraatiolla `0006_drop_pet_members`.
 
 ### Fixed
 

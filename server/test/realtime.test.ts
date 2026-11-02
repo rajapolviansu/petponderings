@@ -49,7 +49,7 @@ describe("GET /realtime", () => {
     expect(statusCode).toBe(401)
   })
 
-  it("rejects joining a pet the caller isn't a member of", async () => {
+  it("rejects joining a pet the caller doesn't own", async () => {
     const { cookie: owner } = await registerUser(app, "realtime-join-owner@example.com")
     const { cookie: stranger } = await registerUser(app, "realtime-join-stranger@example.com")
     const petId = await createPet(owner)
@@ -93,25 +93,6 @@ describe("GET /realtime", () => {
     })
 
     await expect(changePromise).resolves.toMatchObject({ type: "change", table: "food_guide", petId })
-    socket.close()
-  })
-
-  it("broadcasts a pet_members change to joined room members", async () => {
-    const { cookie: owner } = await registerUser(app, "realtime-members-owner@example.com")
-    const petId = await createPet(owner)
-
-    const socket = await connect(owner)
-    socket.send(JSON.stringify({ type: "join", petId }))
-    await expect(nextMessage(socket)).resolves.toMatchObject({ type: "joined", petId })
-
-    const changePromise = nextMessage(socket)
-    await authedInject(app, owner, {
-      method: "POST",
-      url: `/pets/${petId}/members`,
-      payload: { email: "realtime-invitee@example.com", role: "viewer" },
-    })
-
-    await expect(changePromise).resolves.toMatchObject({ type: "change", table: "pet_members", petId })
     socket.close()
   })
 

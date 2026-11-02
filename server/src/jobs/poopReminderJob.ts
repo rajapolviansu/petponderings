@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm"
+import { and, desc, eq, inArray } from "drizzle-orm"
 import { db } from "../db/client.js"
-import { entries, petMembers, pets, pushSubscriptions, users } from "../db/schema.js"
+import { entries, pets, pushSubscriptions, users } from "../db/schema.js"
 import { PushSubscriptionGoneError, isPushConfigured, sendPushNotification } from "../lib/webPush.js"
 
 const PUSH_COPY: Record<"fi" | "en", (petName: string, hours: number) => { title: string; body: string }> = {
@@ -34,16 +34,8 @@ const findLatestPoopEntry = async (petId: string) =>
     orderBy: desc(entries.createdAt),
   })
 
-const acceptedMemberUserIds = async (petId: string): Promise<string[]> => {
-  const members = await db.query.petMembers.findMany({
-    where: and(eq(petMembers.petId, petId), isNotNull(petMembers.acceptedAt), isNotNull(petMembers.userId)),
-  })
-  return members.map((member) => member.userId!).filter(Boolean)
-}
-
-const notifyPetMembers = async (petId: string, petName: string, hours: number) => {
-  const userIds = await acceptedMemberUserIds(petId)
-  if (userIds.length === 0) return
+const notifyPetOwner = async (petId: string, ownerId: string, petName: string, hours: number) => {
+  const userIds = [ownerId]
 
   const rows = await db
     .select({ subscription: pushSubscriptions, language: users.language })
@@ -56,7 +48,7 @@ const notifyPetMembers = async (petId: string, petName: string, hours: number) =
   // marks the entry as handled once this settles. Letting one bad
   // subscription (a transient network error, not just an expired one) abort
   // the batch would leave the entry unmarked, and the next run would re-push
-  // to every member again, including the ones that already got notified.
+  // to the owner again.
   await Promise.all(
     rows.map(async ({ subscription, language }) => {
       const copy = PUSH_COPY[language === "en" ? "en" : "fi"](petName, hours)
@@ -78,8 +70,7 @@ const notifyPetMembers = async (petId: string, petName: string, hours: number) =
 
 /**
  * Checks every pet whose species has a reminder threshold and, if its most
- * recent hasPooped entry is overdue, pushes a notification to its accepted
- * members - this is what lets the reminder reach a phone even while the app
+ * recent hasPooped entry is overdue, pushes a notification to its owner - this is what lets the reminder reach a phone even while the app
  * itself is fully closed (the in-app banner can only fire while a page is
  * open to run its JS). Notifies at most once per overdue entry, tracked via
  * pets.lastPoopReminderSentFor.
@@ -101,7 +92,7 @@ export const runPoopReminderCheck = async (): Promise<void> => {
     if (hoursSince < thresholdHours) continue
     if (pet.lastPoopReminderSentFor === latestPoop.id) continue
 
-    await notifyPetMembers(pet.id, pet.name, Math.floor(hoursSince))
+    await notifyPetOwner(pet.id, pet.createdBy, pet.name, Math.floor(hoursSince))
     await db.update(pets).set({ lastPoopReminderSentFor: latestPoop.id }).where(eq(pets.id, pet.id))
   }
 }

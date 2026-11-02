@@ -23,7 +23,6 @@ import {
   authApi,
   describeApiError,
   entriesApi,
-  petMembershipsApi,
   petsApi,
   setUnauthorizedHandler,
   UserSettingsPayload
@@ -57,13 +56,6 @@ const toDateInputValue = (date: Date) => {
   const month = String(date.getMonth() + 1).padStart(2, "0")
   const day = String(date.getDate()).padStart(2, "0")
   return `${year}-${month}-${day}`
-}
-
-const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
-  const ownEmail = currentUserEmail?.trim().toLowerCase()
-  return Array.from(new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))).filter(
-    (email) => email !== ownEmail
-  )
 }
 
 type AuthUser = ApiUser
@@ -126,7 +118,7 @@ function App() {
     () => (hiddenFoodsState && hiddenFoodsState.petId === activePetId ? hiddenFoodsState.foods : loadHiddenFoods(activePetId)),
     [hiddenFoodsState, activePetId]
   )
-  // The pets/pet_members realtime listener below doesn't re-subscribe on every
+  // The pets realtime listener below doesn't re-subscribe on every
   // pet switch (its effect only depends on the set of pet ids, not which one is
   // active), so it needs this ref to read the *current* active pet instead of
   // whatever was active when the listener was registered.
@@ -363,9 +355,9 @@ function App() {
   // after the user has since switched pets).
   useRealtimeChange(activePetId, ["entries"], () => setEntriesRefreshToken((token) => token + 1))
 
-  // pets/pet_members changes broadcast to the pet's own room, so every pet
-  // the user currently has needs to be joined — not just the active one —
-  // to notice e.g. a co-owner renaming a pet or changing membership roles.
+  // pets changes broadcast to the pet's own room, so every pet the user
+  // currently has needs to be joined — not just the active one — to notice
+  // e.g. a pet being renamed or deleted from another of their devices.
   useEffect(() => {
     const userId = session?.user?.id
     if (!userId || pets.length === 0) return
@@ -374,7 +366,7 @@ function App() {
     const leaveRooms = pets.map((pet) => joinPetRoom(pet.id))
     const unsubscribe = onRealtimeChange((message) => {
       if (cancelled) return
-      if (message.table === "pets" || message.table === "pet_members") {
+      if (message.table === "pets") {
         void loadPets(activePetIdRef.current ?? undefined)
       }
     })
@@ -435,12 +427,6 @@ function App() {
     }
 
     try {
-      try {
-        await petMembershipsApi.claim()
-      } catch (claimErr: any) {
-        console.warn("Lemmikkijäsenyyksien hyväksyntä epäonnistui:", claimErr.message)
-      }
-
       const nextPets = await petsApi.list()
       if (!isLatest()) return
       setPets(nextPets)
@@ -515,7 +501,6 @@ function App() {
   const createPet = async (
     name: string,
     species: PetSpecies,
-    memberEmails: string[],
     breed: string,
     age: number | null
   ) => {
@@ -530,17 +515,7 @@ function App() {
     setPetNotice(null)
 
     try {
-      const currentUserEmail = session.user.email?.trim().toLowerCase() || null
-      const invitedEmails = uniqueEmails(memberEmails, currentUserEmail)
-
-      const pet = await petsApi.create(name, species, invitedEmails, breed, age)
-
-      // Invite emails await their own issue — the server has no mail sending yet.
-      // The invite activates when the invited person logs in with the same address:
-      // /pet-memberships/claim attaches the pending membership to their account.
-      if (invitedEmails.length > 0) {
-        setPetNotice(t("app.petInvitedNotice", { emails: invitedEmails.join(", ") }))
-      }
+      const pet = await petsApi.create(name, species, breed, age)
 
       await loadPets(pet.id)
       return true
@@ -617,11 +592,10 @@ function App() {
   const createPetAndClose = async (
     name: string,
     species: PetSpecies,
-    memberEmails: string[],
     breed: string,
     age: number | null
   ) => {
-    const wasCreated = await createPet(name, species, memberEmails, breed, age)
+    const wasCreated = await createPet(name, species, breed, age)
     if (wasCreated) setIsPetManagerOpen(false)
     return wasCreated
   }

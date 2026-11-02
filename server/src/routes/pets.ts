@@ -1,10 +1,10 @@
-import { and, eq, isNotNull } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
-import { petMembers, pets, users } from "../db/schema.js"
+import { pets } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
-import { requirePetMember, requirePetOwner } from "../plugins/petAuth.js"
+import { requirePetOwner } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 export const PET_SPECIES = ["lizard", "cat", "dog", "parrot", "snake", "rat", "hamster", "other"] as const
@@ -63,7 +63,6 @@ const createPetSchema = z.object({
   breed: breedInput,
   age: ageInput.optional(),
   notes: notesInput,
-  memberEmails: z.array(z.string().trim().toLowerCase().email()).default([]),
 })
 
 const updatePetSchema = z
@@ -78,17 +77,15 @@ const updatePetSchema = z
 
 export const registerPetRoutes = async (app: FastifyInstance) => {
   app.get("/pets", { preHandler: requireAuth }, async (request) => {
-    const rows = await db
-      .select({ pet: pets })
-      .from(petMembers)
-      .innerJoin(pets, eq(pets.id, petMembers.petId))
-      .where(and(eq(petMembers.userId, request.userId!), isNotNull(petMembers.acceptedAt)))
-      .orderBy(pets.createdAt)
+    const rows = await db.query.pets.findMany({
+      where: eq(pets.createdBy, request.userId!),
+      orderBy: pets.createdAt,
+    })
 
-    return { pets: rows.map((row) => row.pet) }
+    return { pets: rows }
   })
 
-  app.get("/pets/:petId", { preHandler: [requireAuth, requirePetMember] }, async (request) => {
+  app.get("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
     const pet = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
     return { pet }
@@ -100,33 +97,11 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
     }
 
-    const userId = request.userId!
-    const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
-    if (!user) return reply.code(401).send({ error: "Not authenticated" })
-
-    const { name, species, breed, age, notes, memberEmails } = body.data
-    const ownerEmail = user.email.trim().toLowerCase()
-    const invitedEmails = [...new Set(memberEmails.filter((email) => email !== ownerEmail))]
-
-    const pet = await db.transaction(async (tx) => {
-      const [createdPet] = await tx.insert(pets).values({ name, species, breed, age, notes, createdBy: userId }).returning()
-
-      await tx.insert(petMembers).values({
-        petId: createdPet.id,
-        userId,
-        email: ownerEmail,
-        role: "owner",
-        acceptedAt: new Date(),
-      })
-
-      if (invitedEmails.length > 0) {
-        await tx
-          .insert(petMembers)
-          .values(invitedEmails.map((email) => ({ petId: createdPet.id, email, role: "owner" as const })))
-      }
-
-      return createdPet
-    })
+    const { name, species, breed, age, notes } = body.data
+    const [pet] = await db
+      .insert(pets)
+      .values({ name, species, breed, age, notes, createdBy: request.userId! })
+      .returning()
 
     return reply.code(201).send({ pet })
   })
