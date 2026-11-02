@@ -943,7 +943,7 @@ function App() {
 
   return (
     <div className="halloween-backdrop min-h-dvh bg-agama-bg text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
-      <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
+      <div className="mx-auto max-w-[1120px] px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-0 sm:p-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <OfflineBanner isOnline={isOnline} pendingSyncCount={pendingSyncCount} />
         <PoopReminderBanner entries={entries} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
 
@@ -1207,7 +1207,7 @@ function App() {
       </section>
       <nav
         aria-label={t("app.bottomNavAria")}
-        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
+        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
       >
         <div className="mx-auto grid max-w-[760px] grid-cols-3 gap-2">
           <button
