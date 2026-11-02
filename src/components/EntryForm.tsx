@@ -392,7 +392,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
               placeholder={t("entryForm.medicationPlaceholder")}
               value={formData.medicationName ?? ""}
               onChange={(e) => setFormData({ ...formData, medicationName: e.target.value })}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
             />
           </div>
           <div className="space-y-1">
@@ -401,20 +401,20 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
               placeholder={t("entryForm.dosagePlaceholder")}
               value={formData.medicationDosage ?? ""}
               onChange={(e) => setFormData({ ...formData, medicationDosage: e.target.value })}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
             />
           </div>
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         <div>
           <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dateLabel")}</label>
           <input 
             type="date" 
             value={formData.date}
             onChange={(e) => setFormData({...formData, date: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 text-stone-800 font-bold focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
+            className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 text-stone-800 font-bold focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
           />
         </div>
 
@@ -459,7 +459,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
             placeholder={t(foodPlaceholderKey)}
             value={formData.food}
             onChange={(e) => setFormData({...formData, food: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+            className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
@@ -486,7 +486,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
                 setFormData({ ...formData, water: Math.max(0, parsed) })
               }}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
             />
           </div>
         )}
@@ -499,7 +499,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
               step="any"
               value={formData.weight ? gramsToDisplayWeight(formData.weight, weightUnit) : ''}
               onChange={(e) => setFormData({...formData, weight: displayWeightToGrams(Number(e.target.value), weightUnit)})}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
             />
           </div>
           {showLength && (
@@ -509,7 +509,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
                 type="number"
                 value={formData.length || ''}
                 onChange={(e) => setFormData({...formData, length: Number(e.target.value)})}
-                className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
+                className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
               />
             </div>
           )}
@@ -521,7 +521,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
             placeholder={t("entryForm.notesPlaceholder")}
             value={formData.notes}
             onChange={(e) => setFormData({...formData, notes: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+            className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 h-20 sm:h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
@@ -572,7 +572,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         <button
           type="submit"
           disabled={isUploadingImage}
-          className="w-full bg-orange-600 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full bg-orange-600 text-white font-black py-4 sm:py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isUploadingImage ? t("entryForm.uploadingImages") : editingEntry ? t("entryForm.saveChanges") : t("entryForm.saveEntry")}
         </button>
