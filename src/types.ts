@@ -94,6 +94,8 @@ export interface Pet {
   breed?: string | null;
   age?: number | null;
   notes?: string | null;
+  /** Short-lived signed URL path to the profile photo, or null when none is set. */
+  photo_url?: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;

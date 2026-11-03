@@ -7,6 +7,11 @@ ja versiointi noudattaa [Semantic Versioning](https://semver.org/) -periaatetta.
 
 ## [Unreleased]
 
+### Added
+
+- Lemmikin profiilikuvan voi vaihtaa omaan kuvaan (Lemmikin tiedot -ikkunassa) ja poistaa. Kuva näkyy
+  etusivun otsikossa lajin emojin sijaan.
+
 ## [2.2.0] - 2026-11-02
 
 ### Added

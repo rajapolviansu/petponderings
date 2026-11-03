@@ -53,6 +53,10 @@ export function createApiClientMockModule() {
       update: vi.fn((petId: string, updates: Partial<Pet>) =>
         Promise.resolve({ ...mockPet, id: petId, ...updates })
       ),
+      uploadPhoto: vi.fn((petId: string) =>
+        Promise.resolve({ ...mockPet, id: petId, photo_url: "http://localhost:3001/storage/image?path=x" })
+      ),
+      removePhoto: vi.fn((petId: string) => Promise.resolve({ ...mockPet, id: petId, photo_url: null })),
       remove: vi.fn().mockResolvedValue({ ok: true }),
     },
     entriesApi: {
