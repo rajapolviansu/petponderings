@@ -568,16 +568,16 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         )}
       </div>
 
-      <div className="flex flex-col gap-2 pt-2">
+      <div className="flex flex-row gap-3 pt-2">
         <button
           type="submit"
           disabled={isUploadingImage}
-          className="w-full bg-orange-600 text-white font-black py-4 sm:py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-0 bg-orange-600 text-white font-black py-4 sm:py-5 px-3 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-wider text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isUploadingImage ? t("entryForm.uploadingImages") : editingEntry ? t("entryForm.saveChanges") : t("entryForm.saveEntry")}
         </button>
         {onCancelEdit && (
-          <button type="button" onClick={handleCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
+          <button type="button" onClick={handleCancelEdit} className="flex-1 min-w-0 bg-stone-100 text-stone-600 border border-stone-200 font-black py-4 sm:py-5 px-3 rounded-[2rem] hover:bg-stone-200 active:scale-[0.98] transition-all uppercase tracking-wider text-sm dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700 dark:hover:bg-stone-700">
             {t("common.cancel")}
           </button>
         )}
