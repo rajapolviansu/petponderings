@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "./App"
 import { authApi, entriesApi, foodGuideApi, petsApi, setUnauthorizedHandler } from "./apiClient"
@@ -703,6 +703,74 @@ describe("App pet details modal", () => {
     })
     expect(screen.getByText("Parta-agama • 3 v.")).toBeInTheDocument()
     expect(screen.getByText("Pitää lämpimästä")).toBeInTheDocument()
+  })
+
+  it("uploads a new profile photo and shows it in the header and the details modal", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    const photoUrl = "http://localhost:3001/storage/image?path=pet-photo.png"
+    vi.mocked(petsApi.list).mockResolvedValueOnce([{ ...mockPet, photo_url: photoUrl }])
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+    expect(within(dialog).queryByRole("img")).not.toBeInTheDocument()
+
+    const file = new File(["png-bytes"], "lemmikki.png", { type: "image/png" })
+    await user.upload(within(dialog).getByTestId("pet-photo-input"), file)
+
+    await waitFor(() => expect(petsApi.uploadPhoto).toHaveBeenCalledWith(mockPet.id, file))
+
+    const altText = `${mockPet.name} – profiilikuva`
+    await waitFor(() => expect(screen.getAllByAltText(altText)).toHaveLength(2))
+    for (const image of screen.getAllByAltText(altText)) {
+      expect(image).toHaveAttribute("src", photoUrl)
+    }
+    expect(within(dialog).getByRole("button", { name: /vaihda kuva/i })).toBeInTheDocument()
+  })
+
+  it("rejects a non-image file without calling the API", async () => {
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+
+    const file = new File(["hello"], "notes.txt", { type: "text/plain" })
+    // fireEvent bypasses the input's accept filter, as a drag-and-drop or an "all files" picker would
+    fireEvent.change(within(dialog).getByTestId("pet-photo-input"), { target: { files: [file] } })
+
+    expect(await within(dialog).findByText(/valitse kuvatiedosto/i)).toBeInTheDocument()
+    expect(petsApi.uploadPhoto).not.toHaveBeenCalled()
+  })
+
+  it("shows an error when the photo upload fails and keeps the previous avatar", async () => {
+    vi.mocked(petsApi.uploadPhoto).mockRejectedValueOnce(new Error("Unsupported image type"))
+    const { user } = await renderAuthenticatedApp()
+
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+
+    await user.upload(
+      within(dialog).getByTestId("pet-photo-input"),
+      new File(["png-bytes"], "lemmikki.png", { type: "image/png" })
+    )
+
+    expect(await within(dialog).findByText("Unsupported image type")).toBeInTheDocument()
+    expect(screen.queryByAltText(`${mockPet.name} – profiilikuva`)).not.toBeInTheDocument()
+  })
+
+  it("removes the profile photo", async () => {
+    const photoUrl = "http://localhost:3001/storage/image?path=pet-photo.png"
+    vi.mocked(petsApi.list).mockResolvedValueOnce([{ ...mockPet, photo_url: photoUrl }])
+    const { user } = await renderAuthenticatedApp()
+    expect(screen.getByAltText(`${mockPet.name} – profiilikuva`)).toBeInTheDocument()
+
+    vi.mocked(petsApi.list).mockResolvedValueOnce([{ ...mockPet, photo_url: null }])
+    await user.click(screen.getByRole("button", { name: mockPet.name }))
+    const dialog = await screen.findByRole("dialog", { name: "Lemmikin tiedot" })
+    await user.click(within(dialog).getByRole("button", { name: /poista kuva/i }))
+
+    await waitFor(() => expect(petsApi.removePhoto).toHaveBeenCalledWith(mockPet.id))
+    await waitFor(() => expect(screen.queryByAltText(`${mockPet.name} – profiilikuva`)).not.toBeInTheDocument())
   })
 
   it("clears an existing breed, age and extra info when the fields are emptied and saved", async () => {
