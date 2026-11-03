@@ -317,7 +317,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     <button
       type="button"
       onClick={() => setFormData({ ...formData, [field]: !formData[field] })}
-      className={`flex flex-col items-center justify-center px-1 py-1.5 rounded-2xl border-2 transition-all duration-300 min-h-[44px] sm:min-h-[64px] sm:p-2 sm:rounded-[1.5rem] ${
+      className={`flex flex-col items-center justify-center px-1 py-2.5 rounded-2xl border-2 transition-all duration-300 min-h-[60px] sm:min-h-[64px] sm:p-2 sm:rounded-[1.5rem] ${
         formData[field]
         ? `${color} border-transparent shadow-lg scale-105`
         : "bg-surface border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
@@ -341,7 +341,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     <button
       type="button"
       onClick={() => toggleCareFlag(flagKey)}
-      className={`flex flex-col items-center justify-center px-1 py-1.5 rounded-2xl border-2 transition-all duration-300 min-h-[44px] sm:min-h-[64px] sm:p-2 sm:rounded-[1.5rem] ${
+      className={`flex flex-col items-center justify-center px-1 py-2.5 rounded-2xl border-2 transition-all duration-300 min-h-[60px] sm:min-h-[64px] sm:p-2 sm:rounded-[1.5rem] ${
         formData.care_flags?.[flagKey]
         ? `${color} border-transparent shadow-lg scale-105`
         : "bg-surface border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
