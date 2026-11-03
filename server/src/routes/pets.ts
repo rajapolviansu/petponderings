@@ -6,6 +6,16 @@ import { pets } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetOwner } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
+import { buildSignedImageUrl } from "../lib/imageSigning.js"
+import { buildPetPhotoStoragePath, deleteImageFile, saveImageFile, sniffImageMimeType } from "../lib/imageStorage.js"
+
+type PetRow = typeof pets.$inferSelect
+
+/** Adds a short-lived signed URL for the pet's profile photo (null when it has none). */
+const serializePet = (pet: PetRow) => ({
+  ...pet,
+  photoUrl: pet.photoPath ? buildSignedImageUrl(pet.photoPath) : null,
+})
 
 export const PET_SPECIES = ["lizard", "cat", "dog", "parrot", "snake", "rat", "hamster", "other"] as const
 
@@ -82,13 +92,13 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
       orderBy: pets.createdAt,
     })
 
-    return { pets: rows }
+    return { pets: rows.map(serializePet) }
   })
 
   app.get("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
     const pet = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
-    return { pet }
+    return { pet: pet ? serializePet(pet) : pet }
   })
 
   app.post("/pets", { preHandler: requireAuth }, async (request, reply) => {
@@ -103,7 +113,7 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
       .values({ name, species, breed, age, notes, createdBy: request.userId! })
       .returning()
 
-    return reply.code(201).send({ pet })
+    return reply.code(201).send({ pet: serializePet(pet) })
   })
 
   app.patch("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
@@ -120,12 +130,84 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
       .returning()
 
     broadcastToPetRoom(petId, "pets")
-    return { pet }
+    return { pet: serializePet(pet) }
+  })
+
+  app.put("/pets/:petId/photo", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
+    const { petId } = request.params as { petId: string }
+
+    const file = await request.file()
+    if (!file) return reply.code(400).send({ error: "No image file provided" })
+
+    let buffer: Buffer
+    try {
+      buffer = await file.toBuffer()
+    } catch (error) {
+      if ((error as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE") {
+        return reply.code(413).send({ error: "Image exceeds the 50MB size limit" })
+      }
+      throw error
+    }
+
+    // Trust the file bytes, not the client-declared Content-Type.
+    const mimeType = sniffImageMimeType(buffer)
+    const relativePath = mimeType ? buildPetPhotoStoragePath(petId, mimeType) : null
+    if (!relativePath) return reply.code(415).send({ error: "Unsupported image type" })
+
+    const existing = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
+    await saveImageFile(relativePath, buffer)
+
+    let pet
+    try {
+      ;[pet] = await db
+        .update(pets)
+        .set({ photoPath: relativePath, updatedAt: new Date() })
+        .where(eq(pets.id, petId))
+        .returning()
+    } catch (error) {
+      await deleteImageFile(relativePath)
+      throw error
+    }
+
+    if (existing?.photoPath) {
+      await deleteImageFile(existing.photoPath).catch((error) => {
+        request.log.error({ err: error, path: existing.photoPath }, "Failed to delete replaced pet photo")
+      })
+    }
+
+    broadcastToPetRoom(petId, "pets")
+    return { pet: serializePet(pet) }
+  })
+
+  app.delete("/pets/:petId/photo", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
+    const { petId } = request.params as { petId: string }
+    const existing = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
+
+    const [pet] = await db
+      .update(pets)
+      .set({ photoPath: null, updatedAt: new Date() })
+      .where(eq(pets.id, petId))
+      .returning()
+
+    if (existing?.photoPath) {
+      await deleteImageFile(existing.photoPath).catch((error) => {
+        request.log.error({ err: error, path: existing.photoPath }, "Failed to delete pet photo")
+      })
+    }
+
+    broadcastToPetRoom(petId, "pets")
+    return { pet: serializePet(pet) }
   })
 
   app.delete("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
+    const existing = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
     await db.delete(pets).where(eq(pets.id, petId))
+    if (existing?.photoPath) {
+      await deleteImageFile(existing.photoPath).catch((error) => {
+        request.log.error({ err: error, path: existing.photoPath }, "Failed to delete pet photo")
+      })
+    }
     broadcastToPetRoom(petId, "pets")
     return { ok: true }
   })

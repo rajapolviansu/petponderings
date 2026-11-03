@@ -153,6 +153,8 @@ function App() {
   const [isPetDetailsOpen, setIsPetDetailsOpen] = useState(false)
   const [isSavingPetDetails, setIsSavingPetDetails] = useState(false)
   const [petDetailsError, setPetDetailsError] = useState<string | null>(null)
+  const [isPetPhotoBusy, setIsPetPhotoBusy] = useState(false)
+  const [petPhotoError, setPetPhotoError] = useState<string | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
@@ -544,6 +546,40 @@ function App() {
       return false
     } finally {
       setIsSavingPetDetails(false)
+    }
+  }
+
+  const handleUploadPetPhoto = async (file: File) => {
+    if (!activePetId) return
+
+    setIsPetPhotoBusy(true)
+    setPetPhotoError(null)
+
+    try {
+      await petsApi.uploadPhoto(activePetId, file)
+      await loadPets(activePetId)
+    } catch (err: any) {
+      console.error("Lemmikin kuvan tallennus epäonnistui:", err.message)
+      setPetPhotoError(describeApiError(err, t("petDetails.photoFailed")))
+    } finally {
+      setIsPetPhotoBusy(false)
+    }
+  }
+
+  const handleRemovePetPhoto = async () => {
+    if (!activePetId) return
+
+    setIsPetPhotoBusy(true)
+    setPetPhotoError(null)
+
+    try {
+      await petsApi.removePhoto(activePetId)
+      await loadPets(activePetId)
+    } catch (err: any) {
+      console.error("Lemmikin kuvan poisto epäonnistui:", err.message)
+      setPetPhotoError(describeApiError(err, t("petDetails.photoFailed")))
+    } finally {
+      setIsPetPhotoBusy(false)
     }
   }
 
@@ -971,9 +1007,17 @@ function App() {
             </button>
           </nav>
 
-          <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
-            {SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon ?? (
-              <PawIcon className="h-8 w-8 text-white" />
+          <div className="w-16 h-16 overflow-hidden bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
+            {activePet?.photo_url ? (
+              <img
+                src={activePet.photo_url}
+                alt={t("petDetails.photoAlt", { name: activePet.name })}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon ?? (
+                <PawIcon className="h-8 w-8 text-white" />
+              )
             )}
           </div>
           <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
@@ -982,6 +1026,7 @@ function App() {
                 type="button"
                 onClick={() => {
                   setPetDetailsError(null)
+                  setPetPhotoError(null)
                   setIsPetDetailsOpen(true)
                 }}
                 title={t("petDetails.heading")}
@@ -1268,6 +1313,10 @@ function App() {
           isSaving={isSavingPetDetails}
           error={petDetailsError}
           onSave={handleUpdatePet}
+          isPhotoBusy={isPetPhotoBusy}
+          photoError={petPhotoError}
+          onUploadPhoto={handleUploadPetPhoto}
+          onRemovePhoto={handleRemovePetPhoto}
           onClose={() => setIsPetDetailsOpen(false)}
         />
       )}

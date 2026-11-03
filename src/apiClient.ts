@@ -174,6 +174,7 @@ interface ApiPet {
   breed: string | null
   age: string | null
   notes: string | null
+  photoUrl: string | null
   createdBy: string
   createdAt: string
   updatedAt: string
@@ -228,6 +229,7 @@ const toPet = (row: ApiPet): Pet => ({
   breed: row.breed,
   age: row.age === null ? null : Number(row.age),
   notes: row.notes,
+  photo_url: row.photoUrl ? apiUrl(row.photoUrl) : null,
   created_by: row.createdBy,
   created_at: row.createdAt,
   updated_at: row.updatedAt
@@ -329,6 +331,18 @@ export const petsApi = {
     if (updates.notes !== undefined) payload.notes = updates.notes || null
 
     const { pet } = await patchJson<{ pet: ApiPet }>(`/pets/${petId}`, payload)
+    return toPet(pet)
+  },
+
+  uploadPhoto: async (petId: string, file: File): Promise<Pet> => {
+    const formData = new FormData()
+    formData.append("file", file)
+    const { pet } = await apiRequest<{ pet: ApiPet }>(`/pets/${petId}/photo`, { method: "PUT", body: formData })
+    return toPet(pet)
+  },
+
+  removePhoto: async (petId: string): Promise<Pet> => {
+    const { pet } = await apiRequest<{ pet: ApiPet }>(`/pets/${petId}/photo`, { method: "DELETE" })
     return toPet(pet)
   },
 
