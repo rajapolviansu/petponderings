@@ -7,6 +7,7 @@ import type { Language } from "../i18n/translations"
 import { THEMES, Theme } from "../theme"
 import ConfirmDialog from "./ConfirmDialog"
 import { PrivacyPolicyContent } from "./PrivacyPolicy"
+import { LogoutIcon } from "./NavIcons"
 
 interface SettingsProps {
   nickname: string | null
@@ -14,11 +15,13 @@ interface SettingsProps {
   /** Theme is a per-device preference: applied immediately, not part of the saved account settings. */
   onThemeChange: (theme: Theme) => void
   onSave: (settings: UserSettingsPayload) => Promise<string | null>
+  /** Ends the session; the caller then unmounts this component. */
+  onLogout: () => Promise<void>
   /** Returns null on success (the caller then ends the session), or an error message. */
   onDeleteAccount: (password: string) => Promise<string | null>
 }
 
-const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: SettingsProps) => {
+const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAccount }: SettingsProps) => {
   const { t, language } = useTranslation()
   const { timeFormat } = useTimeFormat()
   const { availability, isSubscribed, isBusy, error: pushError, enable, disable } = usePushNotifications()
@@ -230,6 +233,17 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onDeleteAccount }: S
             <PrivacyPolicyContent />
           </div>
         </details>
+      </div>
+
+      <div className="mt-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+        <button
+          type="button"
+          onClick={() => void onLogout()}
+          className="flex w-fit items-center gap-1.5 rounded-xl border border-stone-300 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-600 transition hover:bg-surface dark:border-stone-600 dark:text-stone-300 dark:hover:bg-stone-900/70"
+        >
+          <LogoutIcon className="h-5 w-5 shrink-0" />
+          {t("app.logout")}
+        </button>
       </div>
 
       <div className="mt-4 rounded-[1.5rem] border border-red-200 bg-red-50/60 p-4 dark:border-red-900/60 dark:bg-red-950/20">
