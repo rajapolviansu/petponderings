@@ -50,7 +50,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
             <div className="rounded-[2.5rem] border border-stone-100 bg-surface p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
               <div className="flex justify-between items-center mb-4">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h4 className="text-lg font-black text-stone-900 dark:text-stone-100">
+                  <h4 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
                     {formatEntryDate(entry.date)}
                   </h4>
                   {entryTime && (
@@ -67,37 +67,37 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
 
               <div className="flex flex-wrap gap-2 mb-4">
                 {entry.hasPooped && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-600 dark:bg-orange-900/30 dark:text-orange-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-orange-600 dark:bg-orange-900/30 dark:text-orange-300">
                     <Glyph icon="💩" className="h-3 w-3" /> {t("tags.poop")}
                   </span>
                 )}
                 {isReptile && entry.isShedding && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-blue-600 dark:bg-blue-900/30 dark:text-blue-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:bg-blue-900/30 dark:text-blue-300">
                     <Glyph icon="🦎" className="h-3 w-3" /> {t("tags.shed")}
                   </span>
                 )}
                 {isReptile && entry.calciumGiven && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
                     <Glyph icon="🦴" className="h-3 w-3" /> {t("tags.calcium")}
                   </span>
                 )}
                 {isReptile && entry.vitaminGiven && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     <Glyph icon="💊" className="h-3 w-3" /> {t("tags.vitamin")}
                   </span>
                 )}
                 {isReptile && entry.calciumD3Given && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                     <Glyph icon="☀️" className="h-3 w-3" /> {t("tags.calciumD3")}
                   </span>
                 )}
                 {isReptile && entry.is_brumating && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
                     <Glyph icon="❄️" className="h-3 w-3" /> {t("tags.brumating")}
                   </span>
                 )}
                 {entry.medicationGiven && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
                     <Glyph icon="💉" className="h-3 w-3" /> {t("tags.medicationSingular")}{entry.medicationName ? `: ${entry.medicationName}` : ""}{entry.medicationDosage ? ` (${entry.medicationDosage})` : ""}
                   </span>
                 )}
@@ -106,13 +106,13 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
                   .map((category) => (
                     <span
                       key={category.key}
-                      className="inline-flex items-center gap-1 rounded-full bg-stone-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+                      className="inline-flex items-center gap-1 rounded-full bg-stone-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-stone-600 dark:bg-stone-800 dark:text-stone-300"
                     >
                       <Glyph icon={category.icon} className="h-3 w-3" /> {t(category.labelKey)}
                     </span>
                   ))}
                 {Number(entry.water) > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300">
                     <Glyph icon="💧" className="h-3 w-3" /> {t("tags.water")} {entry.water} ml
                   </span>
                 )}

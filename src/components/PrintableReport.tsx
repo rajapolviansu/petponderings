@@ -56,7 +56,7 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
     <article className="rounded-[2rem] border border-stone-200 bg-surface p-6 text-stone-900 shadow-sm sm:p-8 print-card">
       <header className="border-b border-stone-200 pb-5">
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-400">{t("printableReport.forVetVisit")}</p>
-        <h2 className="mt-2 text-2xl font-black tracking-tight text-stone-900">{t("printableReport.title")}</h2>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-stone-900">{t("printableReport.title")}</h2>
         <div className="mt-3 grid gap-1 text-sm text-stone-600 sm:grid-cols-2">
           <p>
             <span className="font-semibold">{t("printableReport.name")}</span> {petName}
@@ -86,22 +86,22 @@ const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSp
           <section className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
               <p className="text-stone-500">{t("printableReport.entriesCount")}</p>
-              <p className="text-lg font-black text-stone-900">{entries.length}</p>
+              <p className="text-lg font-extrabold text-stone-900">{entries.length}</p>
             </div>
             {isReptile && (
               <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
                 <p className="text-stone-500">{t("printableReport.averageWater")}</p>
-                <p className="text-lg font-black text-stone-900">{averageWater} ml</p>
+                <p className="text-lg font-extrabold text-stone-900">{averageWater} ml</p>
               </div>
             )}
             <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
               <p className="text-stone-500">{t("printableReport.latestWeight")}</p>
-              <p className="text-lg font-black text-stone-900">{latestWeightEntry ? `${gramsToDisplayWeight(latestWeightEntry.weight, weightUnit)} ${weightUnit}` : "-"}</p>
+              <p className="text-lg font-extrabold text-stone-900">{latestWeightEntry ? `${gramsToDisplayWeight(latestWeightEntry.weight, weightUnit)} ${weightUnit}` : "-"}</p>
             </div>
             {showLength && (
               <div className="rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2">
                 <p className="text-stone-500">{t("printableReport.latestLength")}</p>
-                <p className="text-lg font-black text-stone-900">{latestLengthEntry ? `${latestLengthEntry.length} cm` : "-"}</p>
+                <p className="text-lg font-extrabold text-stone-900">{latestLengthEntry ? `${latestLengthEntry.length} cm` : "-"}</p>
               </div>
             )}
           </section>

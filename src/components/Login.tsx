@@ -213,10 +213,10 @@ export default function Login({
         <div className="rounded-[3rem] border border-surface bg-surface/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
 
           <header className="flex flex-col items-center mb-10">
-            <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] shadow-xl shadow-orange-200 flex items-center justify-center mb-4 transform -rotate-6">
+            <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] flex items-center justify-center mb-4 transform -rotate-6">
               <PawIcon className="w-9 h-9 text-white" />
             </div>
-            <h1 className="text-3xl font-black text-stone-900 tracking-tight dark:text-white">Pet Ponderings</h1>
+            <h1 className="text-3xl font-semibold text-stone-900 dark:text-white">Pet Ponderings</h1>
             <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-stone-600 dark:text-stone-300">{t("login.tagline")}</p>
           </header>
 
@@ -253,7 +253,7 @@ export default function Login({
           {view === "login" && (
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
+                <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
@@ -266,7 +266,7 @@ export default function Login({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between pr-4">
-                  <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
+                  <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
                   <button
                     type="button"
                     onClick={switchToForgot}
@@ -288,7 +288,7 @@ export default function Login({
 
               <button
                 disabled={loading || !isApiConfigured}
-                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-extrabold text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? t("login.loadingButton") : t("login.loginButton")}
               </button>
@@ -307,7 +307,7 @@ export default function Login({
           {view === "register" && (
             <form onSubmit={handleRegister} className="space-y-6">
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
+                <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
@@ -319,7 +319,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
+                <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.passwordLabel")}</label>
                 <input
                   type="password"
                   value={password}
@@ -332,7 +332,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
+                <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
                 <input
                   type="password"
                   value={registerConfirmPassword}
@@ -346,7 +346,7 @@ export default function Login({
 
               <button
                 disabled={loading || !isApiConfigured}
-                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-extrabold text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? t("login.loadingButton") : t("login.registerButton")}
               </button>
@@ -368,7 +368,7 @@ export default function Login({
               </p>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
+                <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
@@ -381,7 +381,7 @@ export default function Login({
 
               <button
                 disabled={loading || !isApiConfigured}
-                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-extrabold text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? t("login.loadingButton") : t("login.sendResetLink")}
               </button>
@@ -403,7 +403,7 @@ export default function Login({
               </p>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.newPasswordLabel")}</label>
+                <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.newPasswordLabel")}</label>
                 <input
                   type="password"
                   value={newPassword}
@@ -416,7 +416,7 @@ export default function Login({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
+                <label className="block text-[10px] font-extrabold text-stone-600 dark:text-stone-400 uppercase ml-4">{t("login.confirmPasswordLabel")}</label>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -430,7 +430,7 @@ export default function Login({
 
               <button
                 disabled={loading || !isApiConfigured}
-                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-black text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
+                className="mt-4 w-full rounded-3xl bg-stone-900 py-4 font-extrabold text-white shadow-xl shadow-stone-200 transition-all hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 dark:shadow-stone-950/60"
               >
                 {loading ? t("login.loadingButton") : t("login.changePasswordButton")}
               </button>

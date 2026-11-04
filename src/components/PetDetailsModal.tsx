@@ -88,15 +88,15 @@ const PetDetailsModal = ({
           type="button"
           onClick={onClose}
           aria-label={t("common.close")}
-          className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+          className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-extrabold text-stone-600 shadow-md transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
         >
           ×
         </button>
 
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
           {t("petDetails.heading")}
         </p>
-        <h2 className="mt-1 text-xl font-black tracking-tight text-stone-900 dark:text-white">
+        <h2 className="mt-1 text-xl font-semibold tracking-tight text-stone-900 dark:text-white">
           {t("petDetails.subheading", { name: pet.name })}
         </h2>
 
@@ -119,7 +119,7 @@ const PetDetailsModal = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isPhotoBusy}
-                className="rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+                className="rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
               >
                 {isPhotoBusy
                   ? t("petDetails.photoUploading")
@@ -132,7 +132,7 @@ const PetDetailsModal = ({
                   type="button"
                   onClick={() => void onRemovePhoto()}
                   disabled={isPhotoBusy}
-                  className="rounded-xl bg-stone-200 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-stone-700 dark:text-stone-100 dark:hover:bg-stone-600"
+                  className="rounded-xl bg-stone-200 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-stone-700 dark:text-stone-100 dark:hover:bg-stone-600"
                 >
                   {t("petDetails.photoRemove")}
                 </button>
@@ -212,7 +212,7 @@ const PetDetailsModal = ({
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+              className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
             >
               {isSaving ? t("petDetails.saving") : t("petDetails.saveButton")}
             </button>

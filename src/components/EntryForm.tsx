@@ -324,7 +324,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       }`}
     >
       <Glyph icon={icon} className="h-4 w-4 mb-0.5 sm:mb-1" />
-      <span className="text-[8px] font-black uppercase tracking-tighter text-center leading-none">
+      <span className="text-[8px] font-extrabold uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
     </button>
@@ -348,7 +348,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       }`}
     >
       <Glyph icon={icon} className="h-4 w-4 mb-0.5 sm:mb-1" />
-      <span className="text-[8px] font-black uppercase tracking-tighter text-center leading-none">
+      <span className="text-[8px] font-extrabold uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
     </button>
@@ -387,7 +387,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       {formData.medicationGiven && (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.medicationLabel")}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.medicationLabel")}</label>
             <input
               placeholder={t("entryForm.medicationPlaceholder")}
               value={formData.medicationName ?? ""}
@@ -396,7 +396,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dosageLabel")}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dosageLabel")}</label>
             <input
               placeholder={t("entryForm.dosagePlaceholder")}
               value={formData.medicationDosage ?? ""}
@@ -409,7 +409,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
       <div className="space-y-3 sm:space-y-4">
         <div>
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dateLabel")}</label>
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dateLabel")}</label>
           <input 
             type="date" 
             value={formData.date}
@@ -419,7 +419,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
           {recentFoods && recentFoods.length > 0 && (
             <div className="flex flex-wrap gap-2 px-1 pb-1" aria-label={t("entryForm.recentFoodsLabel")}>
               {recentFoods.map((foodOption) => {
@@ -465,7 +465,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
         {isReptile && (
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.waterLabel")}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.waterLabel")}</label>
             <input
               type="number"
               min={0}
@@ -493,7 +493,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
         <div className={showLength ? "grid grid-cols-2 gap-4" : "grid grid-cols-1 gap-4"}>
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel", { unit: weightUnit })}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel", { unit: weightUnit })}</label>
             <input
               type="number"
               step="any"
@@ -504,7 +504,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
           </div>
           {showLength && (
             <div className="space-y-1">
-              <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.lengthLabel")}</label>
+              <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.lengthLabel")}</label>
               <input
                 type="number"
                 value={formData.length || ''}
@@ -516,7 +516,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.notesLabel")}</label>
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.notesLabel")}</label>
           <textarea
             placeholder={t("entryForm.notesPlaceholder")}
             value={formData.notes}
@@ -526,7 +526,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">
             {t("entryForm.imagesLabel", { count: imagePaths.length, max: MAX_ENTRY_IMAGES })}
           </label>
           <input
@@ -572,12 +572,12 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         <button
           type="submit"
           disabled={isUploadingImage}
-          className="flex-1 min-w-0 bg-orange-600 text-white font-black py-4 sm:py-5 px-3 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-wider text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-0 bg-orange-600 text-white font-extrabold py-4 sm:py-5 px-3 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-wider text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isUploadingImage ? t("entryForm.uploadingImages") : editingEntry ? t("entryForm.saveChanges") : t("entryForm.saveEntry")}
         </button>
         {onCancelEdit && (
-          <button type="button" onClick={handleCancelEdit} className="flex-1 min-w-0 bg-stone-100 text-stone-600 border border-stone-200 font-black py-4 sm:py-5 px-3 rounded-[2rem] hover:bg-stone-200 active:scale-[0.98] transition-all uppercase tracking-wider text-sm dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700 dark:hover:bg-stone-700">
+          <button type="button" onClick={handleCancelEdit} className="flex-1 min-w-0 bg-stone-100 text-stone-600 border border-stone-200 font-extrabold py-4 sm:py-5 px-3 rounded-[2rem] hover:bg-stone-200 active:scale-[0.98] transition-all uppercase tracking-wider text-sm dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700 dark:hover:bg-stone-700">
             {t("common.cancel")}
           </button>
         )}

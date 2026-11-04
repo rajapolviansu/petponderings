@@ -73,15 +73,15 @@ const PetManager = ({
     <section className="no-print min-h-dvh rounded-none border-0 bg-surface p-5 pt-16 shadow-none sm:min-h-0 sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
             {t("petManager.heading")}
           </p>
-          <h2 className="mt-1 text-xl font-black tracking-tight text-stone-900 dark:text-white">
+          <h2 className="mt-1 text-xl font-semibold tracking-tight text-stone-900 dark:text-white">
             {t("petManager.subheading")}
           </h2>
         </div>
         {isLoading && (
-          <span className="rounded-full bg-stone-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-stone-500 dark:bg-stone-800 dark:text-stone-300">
+          <span className="rounded-full bg-stone-100 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-stone-500 dark:bg-stone-800 dark:text-stone-300">
             {t("common.loading")}
           </span>
         )}
@@ -104,7 +104,7 @@ const PetManager = ({
                 <button
                   type="button"
                   onClick={() => onSelectPet(pet.id)}
-                  className={`flex items-center gap-2 rounded-l-xl py-1.5 pl-3 pr-2 text-xs font-black uppercase tracking-wider ${
+                  className={`flex items-center gap-2 rounded-l-xl py-1.5 pl-3 pr-2 text-xs font-extrabold uppercase tracking-wider ${
                     activePetId === pet.id ? "text-white" : "text-stone-600 dark:text-stone-300"
                   }`}
                 >
@@ -117,7 +117,7 @@ const PetManager = ({
                   disabled={isDeleting}
                   aria-label={t("petManager.deletePetAria", { name: pet.name })}
                   title={t("petManager.deletePetAria", { name: pet.name })}
-                  className={`flex h-6 w-6 items-center justify-center rounded-lg text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                     activePetId === pet.id
                       ? "text-white/70 hover:bg-white/20 hover:text-white"
                       : "text-stone-400 hover:bg-stone-300 hover:text-stone-700 dark:text-stone-400 dark:hover:bg-stone-600 dark:hover:text-stone-100"
@@ -189,7 +189,7 @@ const PetManager = ({
           <button
             type="submit"
             disabled={isCreating || !name.trim()}
-            className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+            className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
           >
             {isCreating ? t("petManager.creating") : t("common.createPet")}
           </button>

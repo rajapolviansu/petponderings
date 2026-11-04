@@ -59,6 +59,13 @@
 }
 
 @layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading font-semibold;
+  }
+
   body {
     @apply m-0 min-h-dvh bg-agama-bg font-sans text-agama-brown antialiased transition-colors dark:bg-stone-950 dark:text-stone-100;
   }

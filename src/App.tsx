@@ -997,7 +997,7 @@ function App() {
             </button>
           </nav>
 
-          <div className="w-16 h-16 overflow-hidden bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
+          <div className="w-16 h-16 overflow-hidden bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] flex items-center justify-center text-3xl mb-4">
             {activePet?.photo_url ? (
               <img
                 src={activePet.photo_url}
@@ -1010,7 +1010,7 @@ function App() {
               )
             )}
           </div>
-          <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
+          <h1 className="text-3xl font-semibold text-stone-900 leading-none dark:text-white">
             {activePet ? (
               <button
                 type="button"
@@ -1059,7 +1059,7 @@ function App() {
                 aria-expanded={filterOpen}
                 className="flex w-full items-center justify-between gap-2 px-2 text-left"
               >
-                <h3 className="flex items-center gap-1.5 text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
+                <h3 className="flex items-center gap-1.5 text-[10px] font-semibold text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
                   {t("app.filterHeading")}
                 </h3>
                 <span
@@ -1087,7 +1087,7 @@ function App() {
                       }}
                       title={f.label}
                       aria-pressed={filter === f.id}
-                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-extrabold tracking-wide transition-all ${
                         filter === f.id
                           ? 'bg-stone-800 text-white shadow-md shadow-stone-200 dark:bg-orange-600 dark:shadow-orange-900/30'
                           : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
@@ -1104,7 +1104,7 @@ function App() {
                   <span>{t("app.filterActive", { label: activeFilterLabel })}</span>
                   <button
                     onClick={() => setFilter('all')}
-                    className="rounded-full bg-surface/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-700 transition-all hover:bg-surface dark:bg-stone-900/40 dark:text-orange-300 dark:hover:bg-stone-900/70"
+                    className="rounded-full bg-surface/70 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-orange-700 transition-all hover:bg-surface dark:bg-stone-900/40 dark:text-orange-300 dark:hover:bg-stone-900/70"
                   >
                     {t("app.filterClear")}
                   </button>
@@ -1115,7 +1115,7 @@ function App() {
             {/* MERKINNÄT LISTA */}
             <section className="no-print space-y-4">
               <div className="flex justify-between items-end px-2">
-                <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
+                <h3 className="text-[10px] font-semibold text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
                   {showAll ? t("app.allEntries") : t("app.latestEntry")}
                 </h3>
                 {filteredEntries.length > 1 && (
@@ -1149,7 +1149,7 @@ function App() {
             <section className="no-print rounded-[2rem] border border-stone-200 bg-surface p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
               <div className="flex flex-col gap-4">
                 <div>
-                  <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
                   <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
                     {t("app.reportIntro")}
                   </p>
@@ -1179,13 +1179,13 @@ function App() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => openReportPreview(false)}
-                    className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+                    className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
                   >
                     {t("app.openPreview")}
                   </button>
                   <button
                     onClick={printReport}
-                    className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+                    className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
                     disabled={reportEntries.length === 0}
                   >
                     {t("app.printReport")}
@@ -1222,7 +1222,7 @@ function App() {
           <button
             type="button"
             onClick={() => setActiveView("diary")}
-            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+            className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "diary"
                 ? "bg-stone-800 text-white shadow-md shadow-stone-300 dark:bg-orange-600 dark:shadow-orange-900/30"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
@@ -1234,14 +1234,14 @@ function App() {
             type="button"
             onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
             disabled={Boolean(editingId)}
-            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
+            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
           >
             {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
           </button>
           <button
             type="button"
             onClick={() => setActiveView("food-guide")}
-            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+            className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "food-guide"
                 ? "bg-orange-600 text-white shadow-md shadow-orange-200"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
@@ -1256,7 +1256,7 @@ function App() {
           type="button"
           onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
           disabled={Boolean(editingId)}
-          className="no-print fixed bottom-6 left-1/2 z-30 hidden -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-black uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:block"
+          className="no-print fixed bottom-6 left-1/2 z-30 hidden -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-extrabold uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:block"
         >
           {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
         </button>
@@ -1278,7 +1278,7 @@ function App() {
               type="button"
               onClick={() => setIsPetManagerOpen(false)}
               aria-label={t("common.close")}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-extrabold text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
@@ -1327,7 +1327,7 @@ function App() {
               type="button"
               onClick={() => setIsSettingsOpen(false)}
               aria-label={t("common.close")}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-extrabold text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
@@ -1352,14 +1352,14 @@ function App() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">
-              <h2 className="text-xl font-black italic tracking-tight text-stone-800 dark:text-stone-100">
+              <h2 className="text-xl font-semibold tracking-tight text-stone-800 dark:text-stone-100">
                 {t("app.entryDialogTitle")}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsEntryFormOpen(false)}
                 aria-label={t("common.close")}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-black text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-extrabold text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
                 ×
               </button>

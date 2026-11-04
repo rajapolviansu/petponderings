@@ -12,7 +12,7 @@ export const PrivacyPolicyContent = () => {
       <p className="font-semibold text-stone-400 dark:text-stone-400">{t("privacy.updated")}</p>
       {sections.map((section) => (
         <section key={section.title}>
-          <h3 className="text-sm font-black text-stone-900 dark:text-white">{section.title}</h3>
+          <h3 className="text-sm font-semibold text-stone-900 dark:text-white">{section.title}</h3>
           {section.paragraphs.map((paragraph) => (
             <p key={paragraph} className="mt-1">
               {paragraph}
@@ -46,12 +46,12 @@ export const PrivacyPolicyDialog = ({ onClose }: PrivacyPolicyDialogProps) => {
         aria-modal="true"
         aria-label={t("privacy.heading")}
       >
-        <h2 className="mb-3 text-lg font-black tracking-tight text-stone-900 dark:text-white">{t("privacy.heading")}</h2>
+        <h2 className="mb-3 text-lg font-semibold tracking-tight text-stone-900 dark:text-white">{t("privacy.heading")}</h2>
         <PrivacyPolicyContent />
         <button
           type="button"
           onClick={onClose}
-          className="mt-5 rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+          className="mt-5 rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
         >
           {t("privacy.closePolicy")}
         </button>

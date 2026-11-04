@@ -21,20 +21,20 @@ const ConfirmDialog = ({ title, message, confirmLabel, cancelLabel, onConfirm, o
         aria-modal="true"
         aria-label={title}
       >
-        <h2 className="text-lg font-black tracking-tight text-stone-900 dark:text-white">{title}</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-stone-900 dark:text-white">{title}</h2>
         <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">{message}</p>
         <div className="mt-6 flex justify-center gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+            className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-xl bg-red-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-red-700"
+            className="rounded-xl bg-red-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-red-700"
           >
             {confirmLabel}
           </button>

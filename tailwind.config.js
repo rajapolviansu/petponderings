@@ -60,7 +60,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Segoe UI"', 'sans-serif'],
+        sans: ['Nunito', '"Segoe UI"', 'sans-serif'],
+        heading: ['Fredoka', 'Nunito', '"Segoe UI"', 'sans-serif'],
       },
     },
   },

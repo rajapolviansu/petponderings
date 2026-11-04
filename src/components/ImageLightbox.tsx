@@ -40,14 +40,14 @@ const ImageLightbox = ({ images, initialIndex = 0, onClose }: Props) => {
       <button
         type="button"
         onClick={onClose}
-        className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg font-black text-white transition hover:bg-white/20"
+        className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg font-extrabold text-white transition hover:bg-white/20"
         aria-label={t("imageLightbox.close")}
       >
         ×
       </button>
 
       {hasMultiple && (
-        <p className="absolute left-4 top-4 text-[10px] font-black uppercase tracking-widest text-white/70">
+        <p className="absolute left-4 top-4 text-[10px] font-extrabold uppercase tracking-widest text-white/70">
           {index + 1} / {images.length}
         </p>
       )}

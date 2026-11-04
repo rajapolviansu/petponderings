@@ -70,10 +70,10 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
   return (
     <section className="no-print min-h-dvh rounded-none border-0 bg-surface p-5 pt-16 shadow-none sm:min-h-0 sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700">
       <div className="mb-4">
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
           {t("settings.subheading")}
         </p>
-        <h2 className="mt-1 text-xl font-black tracking-tight text-stone-900 dark:text-white">
+        <h2 className="mt-1 text-xl font-semibold tracking-tight text-stone-900 dark:text-white">
           {t("settings.heading")}
         </h2>
         <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{t("settings.intro")}</p>
@@ -178,7 +178,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
         <button
           type="submit"
           disabled={isSaving}
-          className="w-fit rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+          className="w-fit rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
         >
           {isSaving ? t("common.saving") : t("settings.save")}
         </button>
@@ -200,7 +200,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
                 type="button"
                 onClick={() => void disable()}
                 disabled={isBusy}
-                className="rounded-full bg-surface/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-stone-500 transition-all hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60 dark:bg-stone-900/40 dark:text-stone-300 dark:hover:bg-stone-900/70"
+                className="rounded-full bg-surface/70 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-stone-500 transition-all hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60 dark:bg-stone-900/40 dark:text-stone-300 dark:hover:bg-stone-900/70"
               >
                 {t("settings.disableNotifications")}
               </button>
@@ -212,7 +212,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
               type="button"
               onClick={() => void enable()}
               disabled={isBusy}
-              className="mt-2 w-fit rounded-full bg-orange-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+              className="mt-2 w-fit rounded-full bg-orange-600 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
             >
               {t("settings.enableNotifications")}
             </button>
@@ -239,7 +239,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
         <button
           type="button"
           onClick={() => void onLogout()}
-          className="flex w-fit items-center gap-1.5 rounded-xl border border-stone-300 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-600 transition hover:bg-surface dark:border-stone-600 dark:text-stone-300 dark:hover:bg-stone-900/70"
+          className="flex w-fit items-center gap-1.5 rounded-xl border border-stone-300 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-600 transition hover:bg-surface dark:border-stone-600 dark:text-stone-300 dark:hover:bg-stone-900/70"
         >
           <LogoutIcon className="h-5 w-5 shrink-0" />
           {t("app.logout")}
@@ -272,7 +272,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
               <button
                 type="submit"
                 disabled={!deletePassword || isDeleting}
-                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300"
+                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300"
               >
                 {isDeleting ? t("settings.deletingAccount") : t("settings.deleteAccountButton")}
               </button>
@@ -284,7 +284,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
                   setDeleteError(null)
                 }}
                 disabled={isDeleting}
-                className="rounded-xl bg-surface/70 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-600 transition hover:bg-surface dark:bg-stone-900/40 dark:text-stone-300"
+                className="rounded-xl bg-surface/70 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-600 transition hover:bg-surface dark:bg-stone-900/40 dark:text-stone-300"
               >
                 {t("common.cancel")}
               </button>
@@ -294,7 +294,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
           <button
             type="button"
             onClick={() => setIsDeleteFormOpen(true)}
-            className="mt-2 w-fit rounded-xl border border-red-300 px-4 py-2 text-xs font-black uppercase tracking-wider text-red-600 transition hover:bg-red-100 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/40"
+            className="mt-2 w-fit rounded-xl border border-red-300 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-red-600 transition hover:bg-red-100 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/40"
           >
             {t("settings.deleteAccountButton")}
           </button>

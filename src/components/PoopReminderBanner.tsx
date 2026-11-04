@@ -104,7 +104,7 @@ const PoopReminderBanner = ({ entries, petId, petName, petSpecies }: Props) => {
 
   return (
     <div
-      className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-rose-100 px-4 py-2 text-center text-[11px] font-black uppercase tracking-wider text-rose-700 dark:bg-rose-900/40 dark:text-rose-200"
+      className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-rose-100 px-4 py-2 text-center text-[11px] font-extrabold uppercase tracking-wider text-rose-700 dark:bg-rose-900/40 dark:text-rose-200"
       role="status"
     >
       <span>{t("poopReminder.message", { name: petName ?? "", hours })}</span>
