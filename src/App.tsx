@@ -12,7 +12,7 @@ import PetManager from "./components/PetManager"
 import PetDetailsModal from "./components/PetDetailsModal"
 import { PawIcon } from "./components/PawIcon"
 import { Glyph } from "./components/icons"
-import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, LogoutIcon, PencilIcon } from "./components/NavIcons"
+import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, PencilIcon } from "./components/NavIcons"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
 import PoopReminderBanner from "./components/PoopReminderBanner"
@@ -995,16 +995,6 @@ function App() {
                 {isDarkBased(theme) ? t("common.themeToLight") : t("common.themeToDark")}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-400 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-300 lg:px-3"
-            >
-              <LogoutIcon className="h-5 w-5 shrink-0" />
-              <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
-                {t("app.logout")}
-              </span>
-            </button>
           </nav>
 
           <div className="w-16 h-16 overflow-hidden bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
@@ -1346,6 +1336,7 @@ function App() {
               theme={theme}
               onThemeChange={setTheme}
               onSave={handleSaveSettings}
+              onLogout={handleLogout}
               onDeleteAccount={handleDeleteAccount}
             />
           </section>
