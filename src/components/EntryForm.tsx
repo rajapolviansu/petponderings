@@ -46,6 +46,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
    * time — a value captured by the effect's own closure at mount would go
    * stale the moment a quick-add reset regenerates it.
    */
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const entryIdRef = useRef(editingEntry?.id ?? crypto.randomUUID())
   const entryExistsRef = useRef(Boolean(editingEntry))
   const ensureEntryPromiseRef = useRef<Promise<void> | null>(null)
@@ -530,13 +531,22 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
             {t("entryForm.imagesLabel", { count: imagePaths.length, max: MAX_ENTRY_IMAGES })}
           </label>
           <input
+            ref={imageInputRef}
             type="file"
             accept="image/*"
             multiple
             onChange={handleImageFileChange}
             disabled={isUploadingImage || !canAddMoreImages || !isOnline}
-            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200 disabled:opacity-50 dark:text-stone-400 dark:file:bg-orange-900/40 dark:file:text-orange-200 dark:hover:file:bg-orange-900/60"
+            className="hidden"
           />
+          <button
+            type="button"
+            onClick={() => imageInputRef.current?.click()}
+            disabled={isUploadingImage || !canAddMoreImages || !isOnline}
+            className="rounded-full bg-orange-100 px-4 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-orange-900/40 dark:text-orange-200 dark:hover:bg-orange-900/60"
+          >
+            {t("entryForm.addImages")}
+          </button>
           {!isOnline && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
               {t("entryForm.imagesOfflineNotice")}
