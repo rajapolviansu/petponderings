@@ -18,6 +18,21 @@ const parseSender = (value: string): { name?: string; email: string } => {
   return { name: name || undefined, email: match[2].trim() }
 }
 
+export const SUPPORT_EMAIL = "pets@busydays.fi"
+
+export const sendWelcomeEmail = async (to: string): Promise<void> => {
+  await getBrevoClient().transactionalEmails.sendTransacEmail({
+    sender: parseSender(env.EMAIL_FROM),
+    to: [{ email: to }],
+    subject: "Tervetuloa Pet Ponderingsiin!",
+    htmlContent: `
+      <p>Tervetuloa Pet Ponderingsiin! Mukava, että liityit mukaan.</p>
+      <p>Tilisi on nyt luotu tälle sähköpostiosoitteelle, ja voit alkaa lisätä lemmikkejäsi ja merkintöjä.</p>
+      <p>Jos kohtaat ongelmia, voit ottaa yhteyttä osoitteeseen <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
+    `,
+  })
+}
+
 export const sendPasswordResetEmail = async (to: string, resetUrl: string): Promise<void> => {
   await getBrevoClient().transactionalEmails.sendTransacEmail({
     sender: parseSender(env.EMAIL_FROM),
