@@ -136,7 +136,8 @@ const putJson = sendJson("PUT")
 const patchJson = sendJson("PATCH")
 
 export const authApi = {
-  register: (email: string, password: string) => postJson<{ user: ApiUser }>("/auth/register", { email, password }),
+  register: (email: string, password: string, language: "fi" | "en") =>
+    postJson<{ user: ApiUser }>("/auth/register", { email, password, language }),
 
   login: (email: string, password: string) => postJson<{ user: ApiUser }>("/auth/login", { email, password }),
 

@@ -18,6 +18,37 @@ const parseSender = (value: string): { name?: string; email: string } => {
   return { name: name || undefined, email: match[2].trim() }
 }
 
+export const SUPPORT_EMAIL = "pets@busydays.fi"
+
+const WELCOME_EMAIL = {
+  fi: {
+    subject: "Tervetuloa Pet Ponderingsiin!",
+    html: `
+      <p>Tervetuloa Pet Ponderingsiin! Mukava, että liityit mukaan.</p>
+      <p>Tilisi on nyt luotu tälle sähköpostiosoitteelle, ja voit alkaa lisätä lemmikkejäsi ja merkintöjä.</p>
+      <p>Jos kohtaat ongelmia, voit ottaa yhteyttä osoitteeseen <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
+    `,
+  },
+  en: {
+    subject: "Welcome to Pet Ponderings!",
+    html: `
+      <p>Welcome to Pet Ponderings! We're happy to have you on board.</p>
+      <p>Your account has been created for this email address, and you can start adding your pets and entries.</p>
+      <p>If you run into any problems, you can contact us at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
+    `,
+  },
+} as const
+
+export const sendWelcomeEmail = async (to: string, language: "fi" | "en" = "fi"): Promise<void> => {
+  const content = WELCOME_EMAIL[language]
+  await getBrevoClient().transactionalEmails.sendTransacEmail({
+    sender: parseSender(env.EMAIL_FROM),
+    to: [{ email: to }],
+    subject: content.subject,
+    htmlContent: content.html,
+  })
+}
+
 export const sendPasswordResetEmail = async (to: string, resetUrl: string): Promise<void> => {
   await getBrevoClient().transactionalEmails.sendTransacEmail({
     sender: parseSender(env.EMAIL_FROM),
