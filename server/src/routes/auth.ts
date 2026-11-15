@@ -17,6 +17,8 @@ const credentialsSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 })
 
+const registerSchema = credentialsSchema.extend({ language: z.enum(["fi", "en"]).default("fi") })
+
 const settingsSchema = z
   .object({
     nickname: z
@@ -50,12 +52,12 @@ const toPublicUser = (user: { id: string; email: string; nickname: string | null
 
 export const registerAuthRoutes = async (app: FastifyInstance) => {
   app.post("/auth/register", async (request, reply) => {
-    const body = credentialsSchema.safeParse(request.body)
+    const body = registerSchema.safeParse(request.body)
     if (!body.success) {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
     }
 
-    const { email, password } = body.data
+    const { email, password, language } = body.data
 
     const existing = await db.query.users.findFirst({ where: eq(users.email, email) })
     if (existing) {
@@ -66,7 +68,7 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
 
     let user: typeof users.$inferSelect
     try {
-      ;[user] = await db.insert(users).values({ email, passwordHash }).returning()
+      ;[user] = await db.insert(users).values({ email, passwordHash, language }).returning()
     } catch (error) {
       // A concurrent request may have inserted the same email between the
       // check above and this insert - the unique constraint is the real
@@ -81,7 +83,7 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
     // password reset). A delivery failure must never fail the registration.
     if (!env.EXPOSE_PASSWORD_RESET_TOKEN) {
       try {
-        await sendWelcomeEmail(user.email)
+        await sendWelcomeEmail(user.email, language)
       } catch (error) {
         request.log.error({ err: error, userId: user.id }, "Failed to send welcome email")
       }

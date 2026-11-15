@@ -80,7 +80,7 @@ export default function Login({
     setLoading(true)
     resetFeedback()
     try {
-      const { user } = await authApi.register(email, password)
+      const { user } = await authApi.register(email, password, language)
       onAuthenticated(user)
     } catch (err) {
       setError(describeError(err, t("login.registrationFailed")))

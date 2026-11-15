@@ -71,7 +71,21 @@ describe("POST /auth/register welcome email", () => {
     const response = await register("welcome@example.com")
 
     expect(response.statusCode).toBe(201)
-    expect(sendWelcomeEmail).toHaveBeenCalledWith("welcome@example.com")
+    expect(sendWelcomeEmail).toHaveBeenCalledWith("welcome@example.com", "fi")
+  })
+
+  it("sends the welcome email in the language chosen at registration and stores it", async () => {
+    sendWelcomeEmail.mockReset().mockResolvedValue(undefined)
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { email: "welcome-en@example.com", password: "supersecret123", language: "en" },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().user.language).toBe("en")
+    expect(sendWelcomeEmail).toHaveBeenCalledWith("welcome-en@example.com", "en")
   })
 
   it("still registers the user when the email provider fails", async () => {

@@ -59,4 +59,14 @@ describe("sendWelcomeEmail", () => {
     expect(payload.subject).toContain("Tervetuloa")
     expect(payload.htmlContent).toContain("pets@busydays.fi")
   })
+
+  it("sends the English version when the language is en", async () => {
+    sendTransacEmail.mockResolvedValue({ messageId: "email_123" })
+
+    await sendWelcomeEmail("user@example.com", "en")
+
+    const [payload] = sendTransacEmail.mock.calls[0]
+    expect(payload.subject).toBe("Welcome to Pet Ponderings!")
+    expect(payload.htmlContent).toContain("pets@busydays.fi")
+  })
 })
