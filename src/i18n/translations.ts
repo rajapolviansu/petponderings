@@ -372,14 +372,13 @@ const fi = {
       {
         title: "Rekisterinpitäjä",
         paragraphs: [
-          "Pet Ponderings on harrasteprojekti, jota ylläpitää Ansu Rajapolvi. Hän on henkilötietojesi rekisterinpitäjä.",
           "Tietosuoja-asioissa voit ottaa yhteyttä osoitteeseen pets@busydays.fi.",
         ],
       },
       {
         title: "Mitä tietoja käsittelemme",
         paragraphs: [
-          "Tilitiedot: sähköpostiosoite, salasana (tallennetaan vain tiivisteenä, ei selkokielisenä), nimimerkki sekä kieli- ja kellonaika-asetukset.",
+          "Tilitiedot: sähköpostiosoite, salasana (ei tallenneta selkokielisenä), nimimerkki sekä kieli- ja kellonaika-asetukset.",
           "Lemmikkien tiedot: lemmikin nimi, laji, rotu, ikä ja muistiinpanot sekä päiväkirjamerkinnät, kuten paino, ruoka, vesi, hoitotoimet, lääkitys (nimi ja annostus), muistiinpanot ja liitetyt kuvat. Lisäksi lemmikkikohtaiset ruokaoppaat.",
           "Ilmoitukset: jos sallit ilmoitukset, tallennamme selaimesi ilmoitustilauksen tiedot (osoite ja salausavaimet), jotta voimme lähettää muistutuksia.",
           "Tekniset tiedot: palvelin kirjaa tavanomaisia lokitietoja, kuten pyynnön ajankohdan, polun ja virheet, vianselvitystä varten. Käyttäjän IP-osoitetta ei kirjata.",
@@ -809,7 +808,6 @@ const en: TranslationTree = {
       {
         title: "Data controller",
         paragraphs: [
-          "Pet Ponderings is a hobby project run by Ansu Rajapolvi, who is the controller of your personal data.",
           "For privacy matters, contact pets@busydays.fi.",
         ],
       },
