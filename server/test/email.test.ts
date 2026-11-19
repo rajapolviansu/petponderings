@@ -8,7 +8,7 @@ vi.mock("@getbrevo/brevo", () => ({
   },
 }))
 
-const { sendPasswordResetEmail } = await import("../src/lib/email.js")
+const { sendPasswordResetEmail, sendWelcomeEmail } = await import("../src/lib/email.js")
 
 describe("sendPasswordResetEmail", () => {
   beforeEach(() => {
@@ -41,5 +41,32 @@ describe("sendPasswordResetEmail", () => {
 
     const [payload] = sendTransacEmail.mock.calls[0]
     expect(payload.sender).toEqual({ name: "Pet Ponderings", email: "pets@busydays.fi" })
+  })
+})
+
+describe("sendWelcomeEmail", () => {
+  beforeEach(() => {
+    sendTransacEmail.mockReset()
+  })
+
+  it("welcomes the user and mentions the support address", async () => {
+    sendTransacEmail.mockResolvedValue({ messageId: "email_123" })
+
+    await sendWelcomeEmail("user@example.com")
+
+    const [payload] = sendTransacEmail.mock.calls[0]
+    expect(payload.to).toEqual([{ email: "user@example.com" }])
+    expect(payload.subject).toContain("Tervetuloa")
+    expect(payload.htmlContent).toContain("pets@busydays.fi")
+  })
+
+  it("sends the English version when the language is en", async () => {
+    sendTransacEmail.mockResolvedValue({ messageId: "email_123" })
+
+    await sendWelcomeEmail("user@example.com", "en")
+
+    const [payload] = sendTransacEmail.mock.calls[0]
+    expect(payload.subject).toBe("Welcome to Pet Ponderings!")
+    expect(payload.htmlContent).toContain("pets@busydays.fi")
   })
 })
