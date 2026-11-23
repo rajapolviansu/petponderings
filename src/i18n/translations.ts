@@ -246,8 +246,18 @@ const fi = {
       "Ruokaopas: {{name}}\n\n- Laadukasta koiranruokaa 2 kertaa päivässä\n- Raikasta vettä aina saatavilla\n- Herkkuja kohtuudella koulutuksen yhteydessä\n- Vältä suklaata, sipulia ja viinirypäleitä\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
     defaultGuideCat:
       "Ruokaopas: {{name}}\n\n- Märkäruokaa tai raakaruokaa 2-3 kertaa päivässä\n- Pieni määrä kuivaruokaa tarvittaessa\n- Raikasta vettä aina saatavilla\n- Vältä maitotuotteita ja maustettua ruokaa\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
-    defaultGuideOther:
+    defaultGuideLizard:
       "Ruokaopas: {{name}}\n\n- Hyönteisiä 3-5 kertaa viikossa\n- Tuoretta salaattia päivittäin\n- Kalsiumlisä 2-3 kertaa viikossa\n- Vitamiinit 1 kerran viikossa\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
+    defaultGuideParrot:
+      "Ruokaopas: {{name}}\n\n- Siemenseosta ja pellettejä päivittäin\n- Tuoreita vihanneksia ja hedelmiä päivittäin\n- Raikasta vettä aina saatavilla\n- Vältä avokadoa, suklaata ja kofeiinia\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
+    defaultGuideSnake:
+      "Ruokaopas: {{name}}\n\n- Sopivan kokoinen ravintoeläin (esim. pakastehiiri) 1-2 viikon välein\n- Sulata ravinto kokonaan ennen ruokintaa\n- Raikasta vettä aina saatavilla\n- Älä käsittele käärmettä ruokinnan jälkeen\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
+    defaultGuideRat:
+      "Ruokaopas: {{name}}\n\n- Laadukasta jyrsijänruokaa päivittäin\n- Tuoreita vihanneksia muutaman kerran viikossa\n- Raikasta vettä aina saatavilla\n- Vältä sitrushedelmiä (urokset), sinihomejuustoa ja makeisia\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
+    defaultGuideHamster:
+      "Ruokaopas: {{name}}\n\n- Siemenseosta tai jyrsijänpellettejä päivittäin\n- Pieni määrä tuoreita vihanneksia muutaman kerran viikossa\n- Raikasta vettä aina saatavilla\n- Vältä sitrushedelmiä, sipulia ja makeisia\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
+    defaultGuideOther:
+      "Ruokaopas: {{name}}\n\n- Lajille sopivaa pääravintoa säännöllisesti\n- Raikasta vettä aina saatavilla\n- Herkkuja kohtuudella\n- Tarkista lajille vaaralliset ruoka-aineet\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
     categorySafe: "Turvalliset",
     categoryTreats: "Herkut",
     categoryDanger: "Vältä",
@@ -690,8 +700,18 @@ const en: TranslationTree = {
       "Food guide: {{name}}\n\n- Quality dog food twice a day\n- Fresh water always available\n- Treats in moderation during training\n- Avoid chocolate, onion, and grapes\n\nAdd your own detailed instructions and portion sizes below.",
     defaultGuideCat:
       "Food guide: {{name}}\n\n- Wet food or raw food 2-3 times a day\n- A small amount of dry food if needed\n- Fresh water always available\n- Avoid dairy and seasoned food\n\nAdd your own detailed instructions and portion sizes below.",
-    defaultGuideOther:
+    defaultGuideLizard:
       "Food guide: {{name}}\n\n- Insects 3-5 times a week\n- Fresh greens daily\n- Calcium supplement 2-3 times a week\n- Vitamins once a week\n\nAdd your own detailed instructions and portion sizes below.",
+    defaultGuideParrot:
+      "Food guide: {{name}}\n\n- Seed mix and pellets daily\n- Fresh vegetables and fruit daily\n- Fresh water always available\n- Avoid avocado, chocolate, and caffeine\n\nAdd your own detailed instructions and portion sizes below.",
+    defaultGuideSnake:
+      "Food guide: {{name}}\n\n- Appropriately sized prey (e.g. frozen mouse) every 1-2 weeks\n- Thaw prey fully before feeding\n- Fresh water always available\n- Do not handle the snake after feeding\n\nAdd your own detailed instructions and portion sizes below.",
+    defaultGuideRat:
+      "Food guide: {{name}}\n\n- Quality rodent food daily\n- Fresh vegetables a few times a week\n- Fresh water always available\n- Avoid citrus (males), blue cheese, and sweets\n\nAdd your own detailed instructions and portion sizes below.",
+    defaultGuideHamster:
+      "Food guide: {{name}}\n\n- Seed mix or rodent pellets daily\n- A small amount of fresh vegetables a few times a week\n- Fresh water always available\n- Avoid citrus, onion, and sweets\n\nAdd your own detailed instructions and portion sizes below.",
+    defaultGuideOther:
+      "Food guide: {{name}}\n\n- Species-appropriate main diet regularly\n- Fresh water always available\n- Treats in moderation\n- Check which foods are dangerous for your species\n\nAdd your own detailed instructions and portion sizes below.",
     categorySafe: "Safe",
     categoryTreats: "Treats",
     categoryDanger: "Avoid",

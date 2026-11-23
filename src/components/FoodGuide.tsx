@@ -8,12 +8,21 @@ import { enqueueMutation } from "../offline/outbox"
 import { t } from "../i18n/language"
 import { useTranslation } from "../i18n/useTranslation"
 import { useTimeFormat } from "../i18n/useTimeFormat"
+import type { PetSpecies } from "../types"
 
 interface Props {
   userId: string
   petId: string | null
   petName?: string | null
   petSpecies?: string | null
+}
+
+const DEFAULT_GUIDE_KEY: Partial<Record<PetSpecies, string>> = {
+  lizard: "foodGuide.defaultGuideLizard",
+  parrot: "foodGuide.defaultGuideParrot",
+  snake: "foodGuide.defaultGuideSnake",
+  rat: "foodGuide.defaultGuideRat",
+  hamster: "foodGuide.defaultGuideHamster",
 }
 
 const createDefaultGuide = (petName?: string | null, petSpecies?: string | null) => {
@@ -27,7 +36,7 @@ const createDefaultGuide = (petName?: string | null, petSpecies?: string | null)
     return t("foodGuide.defaultGuideCat", { name })
   }
 
-  return t("foodGuide.defaultGuideOther", { name })
+  return t(DEFAULT_GUIDE_KEY[petSpecies as PetSpecies] ?? "foodGuide.defaultGuideOther", { name })
 }
 
 interface FoodItem {
