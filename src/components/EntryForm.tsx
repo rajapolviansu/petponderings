@@ -1,3 +1,4 @@
+import { getFoodPlaceholderKey } from "../i18n/foodPlaceholders"
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { DiaryEntry, displayWeightToGrams, gramsToDisplayWeight, getWeightUnit, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import { describeApiError, entriesApi, imagesApi } from "../apiClient"
@@ -359,10 +360,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
   const showLength = petSpecies !== "cat" && petSpecies !== "dog"
   const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
   const weightUnit = getWeightUnit(petSpecies)
-  const foodPlaceholderKey =
-    petSpecies === "cat" ? "entryForm.foodPlaceholderCat"
-    : petSpecies === "dog" ? "entryForm.foodPlaceholderDog"
-    : "entryForm.foodPlaceholder"
+  const foodPlaceholderKey = getFoodPlaceholderKey(petSpecies)
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
