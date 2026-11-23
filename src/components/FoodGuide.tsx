@@ -1,3 +1,4 @@
+import { getFoodPlaceholderKey } from "../i18n/foodPlaceholders"
 import { useEffect, useState } from "react"
 import { describeApiError, foodGuideApi } from "../apiClient"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
@@ -552,7 +553,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                             type="text"
                             value={item.name}
                             onChange={(event) => handleFoodChange(category, index, "name", event.target.value)}
-                            placeholder={tr("foodGuide.foodNamePlaceholder")}
+                            placeholder={tr(getFoodPlaceholderKey(petSpecies))}
                             className="w-full rounded-lg border border-stone-200 bg-surface px-2 py-1 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                           />
                           <div className="flex gap-1">
