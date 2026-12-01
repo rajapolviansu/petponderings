@@ -95,11 +95,76 @@ pet-ponderings/
 
 ### Architecture Overview
 
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "22px", "fontFamily": "Arial, sans-serif", "lineColor": "#475569"}, "flowchart": {"nodeSpacing": 40, "rankSpacing": 80, "padding": 20, "wrappingWidth": 320, "htmlLabels": true}}}%%
+flowchart TB
+    subgraph Client["🖥️ CLIENT — browser / installed PWA"]
+        direction LR
+        UI["<b>React UI</b><br/>src/components"]
+        IDB[("<b>IndexedDB</b><br/>cache + offline outbox")]
+        CLIENTS["<b>apiClient + realtimeClient</b><br/>REST + WebSocket"]
+        SW["<b>Service worker</b><br/>push notifications"]
+    end
+
+    subgraph Edge["🌐 FRONTEND CONTAINER"]
+        NGINX["<b>Nginx</b><br/>static files + /api/* reverse proxy"]
+    end
+
+    subgraph Backend["⚙️ BACKEND CONTAINER — Fastify 5"]
+        direction LR
+        AUTHP["<b>Auth + pet access</b><br/>JWT in httpOnly cookie"]
+        ROUTES["<b>REST routes</b><br/>pets, entries, images,<br/>push, food guide"]
+        WS["<b>WebSocket rooms</b><br/>realtime updates"]
+        JOB["<b>Reminder job</b><br/>poop check every 15 min"]
+    end
+
+    subgraph Data["🗄️ DATA & STORAGE"]
+        direction LR
+        PG[("<b>PostgreSQL</b><br/>Drizzle ORM")]
+        IMG[("<b>Image storage</b><br/>local disk / Backblaze B2")]
+    end
+
+    subgraph Ext["☁️ EXTERNAL SERVICES"]
+        direction LR
+        BREVO["<b>Brevo</b><br/>password-reset email"]
+        PUSH["<b>Web Push</b><br/>notifications to service worker"]
+    end
+
+    UI <--> IDB
+    UI --> CLIENTS
+
+    Client ==>|"HTTPS: REST + WebSocket"| Edge
+    Edge ==>|"/api/* proxy"| Backend
+    Backend ==>|"SQL + image files"| Data
+    Backend -->|"email + push"| Ext
+
+    classDef client fill:#dbeafe,stroke:#2563eb,stroke-width:3px,color:#1e3a8a
+    classDef edge fill:#fef3c7,stroke:#d97706,stroke-width:3px,color:#78350f
+    classDef backend fill:#dcfce7,stroke:#16a34a,stroke-width:3px,color:#14532d
+    classDef data fill:#ede9fe,stroke:#7c3aed,stroke-width:3px,color:#4c1d95
+    classDef ext fill:#fee2e2,stroke:#dc2626,stroke-width:3px,color:#7f1d1d
+
+    class UI,IDB,CLIENTS,SW client
+    class NGINX edge
+    class AUTHP,ROUTES,WS,JOB backend
+    class PG,IMG data
+    class BREVO,PUSH ext
+
+    style Client fill:#eff6ff,stroke:#2563eb,stroke-width:2px
+    style Edge fill:#fffbeb,stroke:#d97706,stroke-width:2px
+    style Backend fill:#f0fdf4,stroke:#16a34a,stroke-width:2px
+    style Data fill:#f5f3ff,stroke:#7c3aed,stroke-width:2px
+    style Ext fill:#fef2f2,stroke:#dc2626,stroke-width:2px
+```
+
+**Color legend:** 🔵 client · 🟠 edge/proxy · 🟢 backend · 🟣 data & storage · 🔴 external services
+
 The application is a frontend plus a single backend service with a Postgres database:
 
 - **Frontend (`src/`)**: React PWA providing the user interface. Caches data in IndexedDB and queues changes in an outbox while offline.
 - **Backend Service (`server/`)**: Fastify application providing REST API endpoints and WebSocket realtime updates. Handles authentication, authorization, image storage and email.
 - **Database**: PostgreSQL, with the schema in [`server/src/db/schema.ts`](server/src/db/schema.ts) (Drizzle).
+- **Background job**: a poop reminder job runs in the backend and sends Web Push notifications to subscribed devices.
 
 Key architecture points:
 - **Backend is the central hub**: the frontend talks only to the backend, via REST and WebSocket
