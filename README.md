@@ -95,11 +95,74 @@ pet-ponderings/
 
 ### Architecture Overview
 
+```mermaid
+flowchart LR
+    subgraph Client["🖥️ Client (browser / installed PWA)"]
+        UI["React UI<br/>src/components"]
+        API["apiClient.ts<br/>REST client"]
+        RT["realtimeClient.ts<br/>WebSocket client"]
+        IDB[("IndexedDB<br/>cache + offline outbox")]
+        SW["Service worker<br/>push-sw.js"]
+    end
+
+    subgraph Edge["🌐 Frontend container"]
+        NGINX["Nginx<br/>static files + /api/* proxy"]
+    end
+
+    subgraph Backend["⚙️ Backend container (Fastify 5)"]
+        ROUTES["REST routes<br/>auth, pets, entries, images, push, food guide"]
+        AUTHP["Auth + pet-access plugins<br/>JWT in httpOnly cookie"]
+        WS["WebSocket rooms<br/>realtime updates"]
+        JOB["Poop reminder job<br/>every 15 min"]
+    end
+
+    subgraph Data["🗄️ Data & storage"]
+        PG[("PostgreSQL<br/>Drizzle ORM")]
+        IMG[("Image storage<br/>local disk / Backblaze B2")]
+    end
+
+    subgraph Ext["☁️ External services"]
+        BREVO["Brevo<br/>password-reset email"]
+        PUSH["Web Push service"]
+    end
+
+    UI --> API
+    UI <--> IDB
+    UI --> RT
+    API -- "REST /api/*" --> NGINX
+    RT -- "WebSocket" --> NGINX
+    NGINX --> ROUTES
+    NGINX --> WS
+    ROUTES --> AUTHP
+    ROUTES --> PG
+    ROUTES --> IMG
+    ROUTES --> WS
+    ROUTES --> BREVO
+    JOB --> PG
+    JOB --> PUSH
+    PUSH -.-> SW
+
+    classDef client fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef edge fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef backend fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef data fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    classDef ext fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+    class UI,API,RT,IDB,SW client
+    class NGINX edge
+    class ROUTES,AUTHP,WS,JOB backend
+    class PG,IMG data
+    class BREVO,PUSH ext
+```
+
+**Color legend:** 🔵 client · 🟠 edge/proxy · 🟢 backend · 🟣 data & storage · 🔴 external services
+
 The application is a frontend plus a single backend service with a Postgres database:
 
 - **Frontend (`src/`)**: React PWA providing the user interface. Caches data in IndexedDB and queues changes in an outbox while offline.
 - **Backend Service (`server/`)**: Fastify application providing REST API endpoints and WebSocket realtime updates. Handles authentication, authorization, image storage and email.
 - **Database**: PostgreSQL, with the schema in [`server/src/db/schema.ts`](server/src/db/schema.ts) (Drizzle).
+- **Background job**: a poop reminder job runs in the backend and sends Web Push notifications to subscribed devices.
 
 Key architecture points:
 - **Backend is the central hub**: the frontend talks only to the backend, via REST and WebSocket
