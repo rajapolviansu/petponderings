@@ -17,7 +17,7 @@ const serializePet = (pet: PetRow) => ({
   photoUrl: pet.photoPath ? buildSignedImageUrl(pet.photoPath) : null,
 })
 
-export const PET_SPECIES = ["lizard", "cat", "dog", "parrot", "snake", "rat", "hamster", "other"] as const
+export const PET_SPECIES = ["lizard", "cat", "dog"] as const
 
 /**
  * Normalizes to the parsed numeric value (not the raw input) before

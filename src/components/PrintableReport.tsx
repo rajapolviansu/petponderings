@@ -31,7 +31,7 @@ const formatMetric = (value: number, unit: string) => (Number(value) > 0 ? `${va
 const PrintableReport = ({ entries, dateFrom, dateTo, petName, ownerEmail, petSpecies }: PrintableReportProps) => {
   const { t, locale } = useTranslation()
   const { timeFormat } = useTimeFormat()
-  const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+  const isReptile = petSpecies === "lizard"
   const showLength = petSpecies !== "cat" && petSpecies !== "dog"
   const weightUnit = getWeightUnit(petSpecies)
   const totalWater = entries.reduce((sum, entry) => sum + Number(entry.water || 0), 0)

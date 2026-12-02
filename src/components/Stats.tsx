@@ -8,7 +8,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
 
   if (entries.length === 0) return null
 
-  const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+  const isReptile = petSpecies === "lizard"
   const weightUnit = getWeightUnit(petSpecies)
   const now = new Date()
   const toTimestamp = (dateValue: string) => new Date(dateValue).getTime()

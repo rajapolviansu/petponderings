@@ -21,7 +21,7 @@
 
 Pet Ponderings on lemmikin päiväkirjasovellus: yksi paikka, jossa seurataan lemmikin ruokintaa,
 painoa, terveyttä ja tärkeitä hetkiä. Sovellus tukee lajikohtaisia ominaisuuksia (lisko, kissa,
-koira, papukaija, käärme, rotta, hamsteri ja muu).
+koira).
 
 ### 1.2 Tavoitteet
 
@@ -86,7 +86,7 @@ Kaikki alla olevat vaatimukset on toteutettu nykyisessä sovelluksessa, ellei to
 | ID | Vaatimus | Prio |
 |---|---|:-:|
 | FR-PET-01 | Käyttäjä voi luoda useita lemmikkejä. Pakolliset tiedot: nimi ja laji. | M |
-| FR-PET-02 | Lajivaihtoehdot: lisko, kissa, koira, papukaija, käärme, rotta, hamsteri, muu. | M |
+| FR-PET-02 | Lajivaihtoehdot: lisko, kissa, koira. | M |
 | FR-PET-03 | Valinnaiset tiedot: rotu, ikä, vapaa muistiinpano. Rodulle on automaattitäydennys. | S |
 | FR-PET-04 | Lemmikin luoja on sen ainoa omistaja. | M |
 | FR-PET-05 | Omistaja voi muokata lemmikin tietoja ja poistaa lemmikin. Poisto poistaa myös sen merkinnät ja kuvat. | M |
@@ -100,8 +100,8 @@ Kaikki alla olevat vaatimukset on toteutettu nykyisessä sovelluksessa, ellei to
 | FR-ENT-01 | Käyttäjä voi lisätä, muokata ja poistaa päiväkirjamerkinnän lemmikille . | M |
 | FR-ENT-02 | Merkinnän tiedot: päivämäärä (pakollinen), ruoka, vesi, paino, pituus, mieliala, vapaa muistiinpano. | M |
 | FR-ENT-03 | Yhteiset hoitomerkinnät: kakkaaminen, lääkitys (lääkkeen nimi ja annos). | M |
-| FR-ENT-04 | Liskoille ja käärmeille: nahanluonti, kalsium, kalsium + D3, vitamiini sekä lepotila (brumaatio). | M |
-| FR-ENT-05 | Lajikohtaiset hoitomerkinnät tallennetaan avain–arvo-muodossa (`care_flags`), jotta uusia voi lisätä ilman tietokantamuutosta: koira (rokotus, puutiaiskäsittely, madotus, hampaiden pesu, kynsien leikkuu, tassuvaha, turkinhoito, ulkoilu), kissa (hiekkalaatikon siivous, kynsien leikkuu, karvapallojen esto, rokotus, madotus, hampaiden tarkistus), papukaija (sulkasato, nokan/kynsien tarkistus, tuore ruoka, seeprakalmari, UV-valo, lentoaika, kylpy), rotta (häkin siivous, virikkeet, hampaiden tarkistus, kasvainten ja hengityksen tarkistus), hamsteri (häkin siivous, virikkeet, hampaiden tarkistus). | S |
+| FR-ENT-04 | Liskoille: nahanluonti, kalsium, kalsium + D3, vitamiini sekä lepotila (brumaatio). | M |
+| FR-ENT-05 | Lajikohtaiset hoitomerkinnät tallennetaan avain–arvo-muodossa (`care_flags`), jotta uusia voi lisätä ilman tietokantamuutosta: koira (rokotus, puutiaiskäsittely, madotus, hampaiden pesu, kynsien leikkuu, tassuvaha, turkinhoito, ulkoilu), kissa (hiekkalaatikon siivous, kynsien leikkuu, karvapallojen esto, rokotus, madotus, hampaiden tarkistus). | S |
 | FR-ENT-06 | Paino tallennetaan aina grammoina. Kissoilla ja koirilla se syötetään ja esitetään kiloina (muunnos vain käyttöliittymässä). | M |
 | FR-ENT-07 | Merkintään voi liittää enintään 3 kuvaa. Kuvia voi lisätä ja poistaa, ja ne avautuvat suurennettuina (lightbox). | M |
 | FR-ENT-08 | Merkintälista on selattavissa ja suodatettavissa; merkintää voi muokata listasta. | M |

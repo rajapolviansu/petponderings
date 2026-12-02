@@ -1,15 +1,10 @@
-export type PetSpecies = "lizard" | "cat" | "dog" | "parrot" | "snake" | "rat" | "hamster" | "other";
+export type PetSpecies = "lizard" | "cat" | "dog";
 
 /** labelKey is a dot path into the translations tree, e.g. "species.lizard" — resolve it with t(). */
 export const SPECIES_OPTIONS: { value: PetSpecies; labelKey: string; icon: string }[] = [
   { value: "lizard", labelKey: "species.lizard", icon: "🦎" },
   { value: "cat", labelKey: "species.cat", icon: "🐱" },
   { value: "dog", labelKey: "species.dog", icon: "🐶" },
-  { value: "parrot", labelKey: "species.parrot", icon: "🦜" },
-  { value: "snake", labelKey: "species.snake", icon: "🐍" },
-  { value: "rat", labelKey: "species.rat", icon: "🐀" },
-  { value: "hamster", labelKey: "species.hamster", icon: "🐹" },
-  { value: "other", labelKey: "species.other", icon: "🐾" }
 ];
 
 /** Species whose owners commonly weigh them in kilograms rather than grams. */
@@ -42,7 +37,7 @@ export interface SpeciesCareCategory {
  * Species-specific care markers that are not common to every pet (unlike e.g.
  * stool and medication, which have columns of their own). Stored by key in
  * DiaryEntry.care_flags, so new species-specific markers can be added without
- * a database migration per field. Lizards and snakes have their own existing
+ * a database migration per field. Lizards have their own existing
  * columns (isShedding, calciumGiven etc.), so those are not repeated here.
  */
 export const SPECIES_CARE_CATEGORIES: Partial<Record<PetSpecies, SpeciesCareCategory[]>> = {
@@ -62,27 +57,6 @@ export const SPECIES_CARE_CATEGORIES: Partial<Record<PetSpecies, SpeciesCareCate
     { key: "hairballPrevention", labelKey: "careCategories.hairballPrevention", icon: "🤮", color: "bg-lime-500 text-white" },
     { key: "vaccinated", labelKey: "careCategories.vaccinated", icon: "💉", color: "bg-sky-500 text-white" },
     { key: "dewormed", labelKey: "careCategories.dewormed", icon: "🪱", color: "bg-teal-600 text-white" },
-    { key: "teethChecked", labelKey: "careCategories.teethChecked", icon: "🦷", color: "bg-cyan-500 text-white" },
-  ],
-  parrot: [
-    { key: "molting", labelKey: "careCategories.molting", icon: "🪶", color: "bg-indigo-500 text-white" },
-    { key: "beakNailCheck", labelKey: "careCategories.beakNailCheck", icon: "✂️", color: "bg-amber-500 text-white" },
-    { key: "freshFood", labelKey: "careCategories.freshFood", icon: "🥦", color: "bg-green-500 text-white" },
-    { key: "cuttlebone", labelKey: "careCategories.cuttlebone", icon: "🦴", color: "bg-yellow-400 text-stone-800" },
-    { key: "uvLight", labelKey: "careCategories.uvLight", icon: "☀️", color: "bg-orange-400 text-white" },
-    { key: "flightTime", labelKey: "careCategories.flightTime", icon: "🕊️", color: "bg-sky-400 text-white" },
-    { key: "bathing", labelKey: "careCategories.bathing", icon: "🛁", color: "bg-cyan-400 text-white" },
-  ],
-  rat: [
-    { key: "cageCleaned", labelKey: "careCategories.cageCleaned", icon: "🧹", color: "bg-stone-500 text-white" },
-    { key: "enrichmentAdded", labelKey: "careCategories.enrichmentAdded", icon: "🧩", color: "bg-purple-500 text-white" },
-    { key: "teethChecked", labelKey: "careCategories.teethChecked", icon: "🦷", color: "bg-cyan-500 text-white" },
-    { key: "tumorCheck", labelKey: "careCategories.tumorCheck", icon: "🔍", color: "bg-rose-500 text-white" },
-    { key: "breathingCheck", labelKey: "careCategories.breathingCheck", icon: "🫁", color: "bg-sky-500 text-white" },
-  ],
-  hamster: [
-    { key: "cageCleaned", labelKey: "careCategories.cageCleaned", icon: "🧹", color: "bg-stone-500 text-white" },
-    { key: "enrichmentAdded", labelKey: "careCategories.enrichmentAdded", icon: "🧩", color: "bg-purple-500 text-white" },
     { key: "teethChecked", labelKey: "careCategories.teethChecked", icon: "🦷", color: "bg-cyan-500 text-white" },
   ],
 };

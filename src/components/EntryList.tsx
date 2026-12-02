@@ -36,7 +36,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
       {entries.map((entry: DiaryEntry) => {
         const entryTime = formatEntryTime(entry.created_at, timeFormat === "12h")
         const imagePaths = getEntryImagePaths(entry)
-        const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+        const isReptile = petSpecies === "lizard"
         const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
         const weightUnit = getWeightUnit(petSpecies)
 

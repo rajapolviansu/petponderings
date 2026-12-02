@@ -836,7 +836,7 @@ function App() {
     { id: 'medication', label: t("tags.medication"), icon: '💉' },
     ...speciesCareFilterOptions
   ]
-    .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard' || activePet?.species === 'snake')
+    .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard')
     .filter(f => !('hiddenFor' in f) || !f.hiddenFor?.includes(activePet?.species as PetSpecies))
   const activeFilterLabel = filterOptions.find((f) => f.id === filter)?.label ?? ''
 

@@ -356,7 +356,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     </button>
   )
 
-  const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+  const isReptile = petSpecies === "lizard"
   const showLength = petSpecies !== "cat" && petSpecies !== "dog"
   const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
   const weightUnit = getWeightUnit(petSpecies)
