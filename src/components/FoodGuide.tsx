@@ -19,10 +19,6 @@ interface Props {
 
 const DEFAULT_GUIDE_KEY: Partial<Record<PetSpecies, string>> = {
   lizard: "foodGuide.defaultGuideLizard",
-  parrot: "foodGuide.defaultGuideParrot",
-  snake: "foodGuide.defaultGuideSnake",
-  rat: "foodGuide.defaultGuideRat",
-  hamster: "foodGuide.defaultGuideHamster",
 }
 
 const createDefaultGuide = (petName?: string | null, petSpecies?: string | null) => {
@@ -36,7 +32,7 @@ const createDefaultGuide = (petName?: string | null, petSpecies?: string | null)
     return t("foodGuide.defaultGuideCat", { name })
   }
 
-  return t(DEFAULT_GUIDE_KEY[petSpecies as PetSpecies] ?? "foodGuide.defaultGuideOther", { name })
+  return t(DEFAULT_GUIDE_KEY[petSpecies as PetSpecies] ?? "foodGuide.defaultGuideLizard", { name })
 }
 
 interface FoodItem {

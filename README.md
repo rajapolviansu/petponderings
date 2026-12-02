@@ -1,6 +1,6 @@
 # 🐾 Pet Ponderings – A Diary for Every Pet
 
-Pet Ponderings is a warm, all-in-one web app for following your pets' daily life: feeding, weight, health and important moments in a single view. It supports species-specific features (lizard, cat, dog, parrot, snake, rat, hamster or other).
+Pet Ponderings is a warm, all-in-one web app for following your pets' daily life: feeding, weight, health and important moments in a single view. It supports species-specific features (lizard, cat or dog).
 
 ## 🌟 Core Features
 

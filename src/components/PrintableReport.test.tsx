@@ -61,7 +61,7 @@ describe("PrintableReport species care category counts", () => {
     ]
 
     render(
-      <PrintableReport entries={entries} dateFrom="2026-01-01" dateTo="2026-01-01" petName="Muu" petSpecies="other" />
+      <PrintableReport entries={entries} dateFrom="2026-01-01" dateTo="2026-01-01" petName="Lisko" petSpecies="lizard" />
     )
 
     expect(screen.queryByText(/kynnet/i)).not.toBeInTheDocument()

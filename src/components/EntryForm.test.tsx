@@ -38,13 +38,6 @@ describe("EntryForm species-specific care flags", () => {
     )
   })
 
-  it("does not render species care toggles for a species without extra categories", () => {
-    render(<EntryForm onAdd={vi.fn()} petSpecies="other" />)
-
-    expect(screen.queryByRole("button", { name: /rokote/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /takin vaihto/i })).not.toBeInTheDocument()
-  })
-
   it("does not render dog/cat toggles for a reptile, and keeps the legacy reptile fields working", () => {
     render(<EntryForm onAdd={vi.fn()} petSpecies="lizard" />)
 

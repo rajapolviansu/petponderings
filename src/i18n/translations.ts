@@ -34,21 +34,12 @@ const fi = {
     lizard: "Lisko",
     cat: "Kissa",
     dog: "Koira",
-    parrot: "Papukaija",
-    snake: "Käärme",
-    rat: "Rotta",
-    hamster: "Hamsteri",
-    other: "Muu",
   },
   foodExamples: {
     generic: "Esim. ruoka-aine...",
     lizard: "Esim. sirkkoja, salaattia...",
     cat: "Esim. kuivaruokaa, märkäruokaa...",
     dog: "Esim. koiranruokaa...",
-    parrot: "Esim. siemenseosta, hedelmiä...",
-    snake: "Esim. pakastehiiri...",
-    rat: "Esim. jyrsijänruokaa, vihanneksia...",
-    hamster: "Esim. siemenseosta, vihanneksia...",
   },
   careCategories: {
     vaccinated: "Rokote",
@@ -62,17 +53,6 @@ const fi = {
     walked: "Ulkoilu",
     litterBoxCleaned: "Hiekkalaatikko",
     hairballPrevention: "Puklu",
-    molting: "Sulkasato",
-    beakNailCheck: "Nokka & kynnet",
-    freshFood: "Tuoreruoka",
-    cuttlebone: "Kalkkikivi",
-    uvLight: "UV-valo",
-    flightTime: "Lentoaika",
-    bathing: "Kylpy",
-    cageCleaned: "Häkin siivous",
-    enrichmentAdded: "Virikkeet",
-    tumorCheck: "Kasvaintarkistus",
-    breathingCheck: "Hengitys",
   },
   apiErrors: {
     unknown: "Tuntematon virhe.",
@@ -248,16 +228,6 @@ const fi = {
       "Ruokaopas: {{name}}\n\n- Märkäruokaa tai raakaruokaa 2-3 kertaa päivässä\n- Pieni määrä kuivaruokaa tarvittaessa\n- Raikasta vettä aina saatavilla\n- Vältä maitotuotteita ja maustettua ruokaa\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
     defaultGuideLizard:
       "Ruokaopas: {{name}}\n\n- Hyönteisiä 3-5 kertaa viikossa\n- Tuoretta salaattia päivittäin\n- Kalsiumlisä 2-3 kertaa viikossa\n- Vitamiinit 1 kerran viikossa\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
-    defaultGuideParrot:
-      "Ruokaopas: {{name}}\n\n- Siemenseosta ja pellettejä päivittäin\n- Tuoreita vihanneksia ja hedelmiä päivittäin\n- Raikasta vettä aina saatavilla\n- Vältä avokadoa, suklaata ja kofeiinia\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
-    defaultGuideSnake:
-      "Ruokaopas: {{name}}\n\n- Sopivan kokoinen ravintoeläin (esim. pakastehiiri) 1-2 viikon välein\n- Sulata ravinto kokonaan ennen ruokintaa\n- Raikasta vettä aina saatavilla\n- Älä käsittele käärmettä ruokinnan jälkeen\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
-    defaultGuideRat:
-      "Ruokaopas: {{name}}\n\n- Laadukasta jyrsijänruokaa päivittäin\n- Tuoreita vihanneksia muutaman kerran viikossa\n- Raikasta vettä aina saatavilla\n- Vältä sitrushedelmiä (urokset), sinihomejuustoa ja makeisia\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
-    defaultGuideHamster:
-      "Ruokaopas: {{name}}\n\n- Siemenseosta tai jyrsijänpellettejä päivittäin\n- Pieni määrä tuoreita vihanneksia muutaman kerran viikossa\n- Raikasta vettä aina saatavilla\n- Vältä sitrushedelmiä, sipulia ja makeisia\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
-    defaultGuideOther:
-      "Ruokaopas: {{name}}\n\n- Lajille sopivaa pääravintoa säännöllisesti\n- Raikasta vettä aina saatavilla\n- Herkkuja kohtuudella\n- Tarkista lajille vaaralliset ruoka-aineet\n\nKirjaa alle omat tarkemmat ohjeet ja annosmäärät.",
     categorySafe: "Turvalliset",
     categoryTreats: "Herkut",
     categoryDanger: "Vältä",
@@ -486,21 +456,12 @@ const en: TranslationTree = {
     lizard: "Lizard",
     cat: "Cat",
     dog: "Dog",
-    parrot: "Parrot",
-    snake: "Snake",
-    rat: "Rat",
-    hamster: "Hamster",
-    other: "Other",
   },
   foodExamples: {
     generic: "E.g. food item...",
     lizard: "E.g. crickets, greens...",
     cat: "E.g. dry food, wet food...",
     dog: "E.g. dog food...",
-    parrot: "E.g. seed mix, fruit...",
-    snake: "E.g. frozen mouse...",
-    rat: "E.g. rodent pellets, vegetables...",
-    hamster: "E.g. seed mix, vegetables...",
   },
   careCategories: {
     vaccinated: "Vaccine",
@@ -514,17 +475,6 @@ const en: TranslationTree = {
     walked: "Walk",
     litterBoxCleaned: "Litter box",
     hairballPrevention: "Vomited",
-    molting: "Molting",
-    beakNailCheck: "Beak & nails",
-    freshFood: "Fresh food",
-    cuttlebone: "Cuttlebone",
-    uvLight: "UV light",
-    flightTime: "Flight time",
-    bathing: "Bath",
-    cageCleaned: "Cage cleaning",
-    enrichmentAdded: "Enrichment",
-    tumorCheck: "Tumor check",
-    breathingCheck: "Breathing check",
   },
   apiErrors: {
     unknown: "Unknown error.",
@@ -702,16 +652,6 @@ const en: TranslationTree = {
       "Food guide: {{name}}\n\n- Wet food or raw food 2-3 times a day\n- A small amount of dry food if needed\n- Fresh water always available\n- Avoid dairy and seasoned food\n\nAdd your own detailed instructions and portion sizes below.",
     defaultGuideLizard:
       "Food guide: {{name}}\n\n- Insects 3-5 times a week\n- Fresh greens daily\n- Calcium supplement 2-3 times a week\n- Vitamins once a week\n\nAdd your own detailed instructions and portion sizes below.",
-    defaultGuideParrot:
-      "Food guide: {{name}}\n\n- Seed mix and pellets daily\n- Fresh vegetables and fruit daily\n- Fresh water always available\n- Avoid avocado, chocolate, and caffeine\n\nAdd your own detailed instructions and portion sizes below.",
-    defaultGuideSnake:
-      "Food guide: {{name}}\n\n- Appropriately sized prey (e.g. frozen mouse) every 1-2 weeks\n- Thaw prey fully before feeding\n- Fresh water always available\n- Do not handle the snake after feeding\n\nAdd your own detailed instructions and portion sizes below.",
-    defaultGuideRat:
-      "Food guide: {{name}}\n\n- Quality rodent food daily\n- Fresh vegetables a few times a week\n- Fresh water always available\n- Avoid citrus (males), blue cheese, and sweets\n\nAdd your own detailed instructions and portion sizes below.",
-    defaultGuideHamster:
-      "Food guide: {{name}}\n\n- Seed mix or rodent pellets daily\n- A small amount of fresh vegetables a few times a week\n- Fresh water always available\n- Avoid citrus, onion, and sweets\n\nAdd your own detailed instructions and portion sizes below.",
-    defaultGuideOther:
-      "Food guide: {{name}}\n\n- Species-appropriate main diet regularly\n- Fresh water always available\n- Treats in moderation\n- Check which foods are dangerous for your species\n\nAdd your own detailed instructions and portion sizes below.",
     categorySafe: "Safe",
     categoryTreats: "Treats",
     categoryDanger: "Avoid",
