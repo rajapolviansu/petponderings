@@ -23,7 +23,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
 
   if (!entries.length) {
     return (
-      <div className="rounded-[2.5rem] border border-dashed border-stone-200 bg-surface/70 p-6 text-center dark:border-stone-700 dark:bg-stone-900/60">
+      <div className="p-6 text-center">
         <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">
           {t("entryList.noEntries")}
         </p>
@@ -43,11 +43,11 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
         return (
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
-            <div className="rounded-[2.5rem] border-2 border-orange-200 bg-surface p-6 shadow-2xl dark:border-orange-400/50 dark:bg-stone-900 dark:shadow-stone-950/60">
+            <div className="py-2">
               <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} petId={petId} petSpecies={petSpecies} recentFoods={recentFoods} onRemoveRecentFood={onRemoveRecentFood} />
             </div>
           ) : (
-            <div className="rounded-[2.5rem] border border-stone-100 bg-surface p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
+            <div className="border-b border-stone-200/70 pb-6 pt-2 dark:border-stone-700/70">
               <div className="flex justify-between items-center mb-4">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <h4 className="text-lg font-semibold text-stone-900 dark:text-stone-100">

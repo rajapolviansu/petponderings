@@ -1146,7 +1146,7 @@ function App() {
             <hr className="no-print border-stone-200/50 my-10 dark:border-stone-700/70" />
 
             {/* TULOSTUS / RAPORTTI */}
-            <section className="no-print rounded-[2rem] border border-stone-200 bg-surface p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
+            <section className="no-print p-1">
               <div className="flex flex-col gap-4">
                 <div>
                   <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>

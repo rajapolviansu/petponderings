@@ -92,7 +92,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
       <button
         type="button"
         onClick={() => setIsWeightChartOpen(true)}
-        className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-surface p-6 text-left shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 dark:border-stone-700 dark:bg-stone-900 dark:hover:shadow-stone-950/40"
+        className="relative overflow-hidden p-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 "
       >
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">📈</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.weightChart")}</span>
@@ -141,7 +141,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
       </button>
 
       {/* ULOKORTTI (Uloste / brumaatio) */}
-      <div className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-surface p-6 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+      <div className="relative overflow-hidden p-2">
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">💩</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.digestion")}</span>
         <div className="mt-2 flex items-baseline gap-1">
