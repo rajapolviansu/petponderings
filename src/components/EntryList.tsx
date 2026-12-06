@@ -43,11 +43,11 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
         return (
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
-            <div className="py-2">
+            <div className="rounded-xl border border-stone-200 bg-surface p-5 dark:border-stone-700 dark:bg-stone-900">
               <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} petId={petId} petSpecies={petSpecies} recentFoods={recentFoods} onRemoveRecentFood={onRemoveRecentFood} />
             </div>
           ) : (
-            <div className="pb-6 pt-2">
+            <div className="rounded-xl border border-stone-200 bg-surface p-5 dark:border-stone-700 dark:bg-stone-900">
               <div className="flex justify-between items-center mb-4">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <h4 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
