@@ -87,7 +87,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
 
   return (
     <>
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 gap-4 border-b border-stone-300 pb-6 dark:border-stone-700">
       {/* PAINOKORTTI -> painokäyrä 6kk */}
       <button
         type="button"
@@ -141,7 +141,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
       </button>
 
       {/* ULOKORTTI (Uloste / brumaatio) */}
-      <div className="relative overflow-hidden p-2">
+      <div className="relative overflow-hidden border-l border-stone-300 p-2 pl-4 dark:border-stone-700">
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">💩</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.digestion")}</span>
         <div className="mt-2 flex items-baseline gap-1">
