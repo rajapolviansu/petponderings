@@ -210,7 +210,7 @@ export default function Login({
       </div>
 
       <div className="flex flex-1 w-full max-w-sm mx-auto flex-col justify-center relative">
-        <div className="rounded-[3rem] border border-surface bg-surface/80 p-10 shadow-2xl shadow-stone-200 backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/85 dark:shadow-stone-950/60">
+        <div className="px-4 py-10">
 
           <header className="flex flex-col items-center mb-10">
             <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2.5rem] flex items-center justify-center mb-4 transform -rotate-6">
