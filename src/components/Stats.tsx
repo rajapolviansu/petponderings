@@ -97,7 +97,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">📈</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.weightChart")}</span>
 
-        <div className="mt-3 rounded-2xl border border-stone-100 bg-stone-50/70 px-2 py-3 dark:border-stone-700 dark:bg-stone-800/80">
+        <div className="mt-3 py-3">
           {weightEntries.length > 0 ? (
             <svg
               viewBox="0 0 240 80"
@@ -185,7 +185,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
             </button>
           </div>
 
-          <div className="rounded-2xl border border-stone-100 bg-stone-50 p-3 sm:p-4 dark:border-stone-700 dark:bg-stone-800">
+          <div className="p-1">
             {weightEntries.length > 0 ? (
               <svg viewBox="0 0 800 280" className="h-56 w-full" role="img" aria-label={t("stats.weightChartLargeAria")}>
                 {largeChart.points.length > 1 && (

@@ -47,7 +47,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
               <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} petId={petId} petSpecies={petSpecies} recentFoods={recentFoods} onRemoveRecentFood={onRemoveRecentFood} />
             </div>
           ) : (
-            <div className="border-b border-stone-200/70 pb-6 pt-2 dark:border-stone-700/70">
+            <div className="pb-6 pt-2">
               <div className="flex justify-between items-center mb-4">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <h4 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
@@ -128,7 +128,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
               )}
               
               {(entry.weight > 0 || entry.length > 0) && (
-                <div className="mt-4 flex gap-4 border-t border-stone-50 pt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:border-stone-700 dark:text-stone-400">
+                <div className="mt-4 flex gap-4 pt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-400">
                   {entry.weight > 0 && <span>{t("entryList.weight", { value: gramsToDisplayWeight(entry.weight, weightUnit), unit: weightUnit })}</span>}
                   {entry.length > 0 && <span>{t("entryList.length", { value: entry.length })}</span>}
                 </div>
