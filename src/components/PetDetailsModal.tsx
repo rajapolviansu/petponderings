@@ -100,7 +100,7 @@ const PetDetailsModal = ({
           {t("petDetails.subheading", { name: pet.name })}
         </h2>
 
-        <div className="mt-5 flex items-center gap-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+        <div className="mt-6 flex items-center gap-4 border-t border-stone-300 dark:border-stone-700 pt-6">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-orange-400 to-orange-600 text-4xl">
             {pet.photo_url ? (
               <img

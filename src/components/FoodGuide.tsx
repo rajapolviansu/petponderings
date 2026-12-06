@@ -494,7 +494,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         <p className="mt-3 text-[11px] font-medium text-stone-400 dark:text-stone-500">{tr("foodGuide.lastUpdated", { date: updatedLabel })}</p>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 border-t border-stone-300 dark:border-stone-700 pt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-stone-500 dark:text-stone-400">
             {tr("foodGuide.checklistIntro")}

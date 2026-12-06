@@ -69,7 +69,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
 
   return (
     <section className="no-print min-h-dvh bg-surface p-5 pt-16 sm:min-h-0 sm:p-6 dark:bg-stone-900">
-      <div className="mb-4">
+      <div className="mb-6 border-b border-stone-300 dark:border-stone-700 pb-6">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
           {t("settings.subheading")}
         </p>
@@ -79,7 +79,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
         <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{t("settings.intro")}</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid gap-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+      <form onSubmit={handleSubmit} className="grid gap-4">
         <label className="text-xs font-semibold text-stone-500 dark:text-stone-300">
           {t("settings.nicknameLabel")}
           <input
@@ -185,7 +185,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
       </form>
 
       {(availability === "default" || availability === "denied" || availability === "granted") && (
-        <div className="mt-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+        <div className="mt-6 border-t border-stone-300 dark:border-stone-700 pt-6">
           <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">
             {t("settings.notificationsLabel")}
           </p>
@@ -222,7 +222,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
         </div>
       )}
 
-      <div className="mt-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+      <div className="mt-6 border-t border-stone-300 dark:border-stone-700 pt-6">
         <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">{t("privacy.heading")}</p>
 
         <details className="mt-2">
@@ -235,7 +235,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
         </details>
       </div>
 
-      <div className="mt-4 rounded-[1.5rem] bg-stone-50 p-4 dark:bg-stone-800/80">
+      <div className="mt-6 border-t border-stone-300 dark:border-stone-700 pt-6">
         <button
           type="button"
           onClick={() => void onLogout()}
@@ -246,7 +246,7 @@ const Settings = ({ nickname, theme, onThemeChange, onSave, onLogout, onDeleteAc
         </button>
       </div>
 
-      <div className="mt-4 rounded-[1.5rem] border border-red-200 bg-red-50/60 p-4 dark:border-red-900/60 dark:bg-red-950/20">
+      <div className="mt-6 border-t border-red-300 pt-6 dark:border-red-900/60">
         <p className="text-xs font-semibold text-red-700 dark:text-red-300">{t("settings.deleteAccountLabel")}</p>
         <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{t("settings.deleteAccountIntro")}</p>
 

@@ -72,7 +72,7 @@ const PetManager = ({
   return (
     <section className="no-print min-h-dvh bg-surface p-5 pt-16 sm:min-h-0 sm:p-6 dark:bg-stone-900">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        <div className="border-b border-stone-300 dark:border-stone-700 pb-6">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-stone-400 dark:text-stone-400">
             {t("petManager.heading")}
           </p>
@@ -131,7 +131,7 @@ const PetManager = ({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
+      <form onSubmit={handleSubmit} className="mt-6 grid gap-3 border-t border-stone-300 dark:border-stone-700 pt-6">
         <div className="grid gap-3 sm:grid-cols-[1fr_0.8fr_1.4fr_0.7fr]">
           <label className="flex flex-col text-xs font-semibold text-stone-500 dark:text-stone-300">
             <span className="flex min-h-[2rem] items-end">{t("petManager.petNameLabel")}</span>
