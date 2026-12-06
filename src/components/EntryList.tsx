@@ -23,7 +23,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
 
   if (!entries.length) {
     return (
-      <div className="rounded-[2.5rem] border border-dashed border-stone-200 bg-surface/70 p-6 text-center dark:border-stone-700 dark:bg-stone-900/60">
+      <div className="p-6 text-center">
         <p className="text-xs font-semibold text-stone-500 dark:text-stone-300">
           {t("entryList.noEntries")}
         </p>
@@ -43,11 +43,11 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
         return (
         <div key={entry.id} className="group transition-all">
           {editingId === entry.id ? (
-            <div className="rounded-[2.5rem] border-2 border-orange-200 bg-surface p-6 shadow-2xl dark:border-orange-400/50 dark:bg-stone-900 dark:shadow-stone-950/60">
+            <div className="rounded-xl border border-stone-200 bg-surface p-5 dark:border-stone-700 dark:bg-stone-900">
               <EntryForm editingEntry={entry} onUpdate={onUpdate} onCancelEdit={() => onEdit(null)} petId={petId} petSpecies={petSpecies} recentFoods={recentFoods} onRemoveRecentFood={onRemoveRecentFood} />
             </div>
           ) : (
-            <div className="rounded-[2.5rem] border border-stone-100 bg-surface p-6 shadow-sm transition-all hover:shadow-md dark:border-stone-700 dark:bg-stone-900">
+            <div className="rounded-xl border border-stone-200 bg-surface p-5 dark:border-stone-700 dark:bg-stone-900">
               <div className="flex justify-between items-center mb-4">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <h4 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
@@ -128,7 +128,7 @@ const EntryList = ({ entries, editingId, onEdit, onDelete, onUpdate, petId, petS
               )}
               
               {(entry.weight > 0 || entry.length > 0) && (
-                <div className="mt-4 flex gap-4 border-t border-stone-50 pt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:border-stone-700 dark:text-stone-400">
+                <div className="mt-4 flex gap-4 pt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-400">
                   {entry.weight > 0 && <span>{t("entryList.weight", { value: gramsToDisplayWeight(entry.weight, weightUnit), unit: weightUnit })}</span>}
                   {entry.length > 0 && <span>{t("entryList.length", { value: entry.length })}</span>}
                 </div>

@@ -414,7 +414,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
   if (!petId) {
     return (
-      <div className="rounded-[2rem] border border-stone-200 bg-surface p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
+      <div className="p-1">
         <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.noPetHeading")}</h3>
         <p className="mt-2 rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-300">
           {tr("foodGuide.noPetBody")}
@@ -424,7 +424,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
   }
 
   return (
-    <div className="rounded-[2rem] border border-stone-200 bg-surface p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
+    <div className="p-1">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.heading")}</h3>
@@ -494,7 +494,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         <p className="mt-3 text-[11px] font-medium text-stone-400 dark:text-stone-500">{tr("foodGuide.lastUpdated", { date: updatedLabel })}</p>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 border-t border-stone-300 dark:border-stone-700 pt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-stone-500 dark:text-stone-400">
             {tr("foodGuide.checklistIntro")}

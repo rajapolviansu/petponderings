@@ -87,17 +87,17 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
 
   return (
     <>
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 gap-4 border-b border-stone-300 pb-6 dark:border-stone-700">
       {/* PAINOKORTTI -> painokäyrä 6kk */}
       <button
         type="button"
         onClick={() => setIsWeightChartOpen(true)}
-        className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-surface p-6 text-left shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 dark:border-stone-700 dark:bg-stone-900 dark:hover:shadow-stone-950/40"
+        className="relative overflow-hidden p-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 "
       >
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">📈</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.weightChart")}</span>
 
-        <div className="mt-3 rounded-2xl border border-stone-100 bg-stone-50/70 px-2 py-3 dark:border-stone-700 dark:bg-stone-800/80">
+        <div className="mt-3 py-3">
           {weightEntries.length > 0 ? (
             <svg
               viewBox="0 0 240 80"
@@ -141,7 +141,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
       </button>
 
       {/* ULOKORTTI (Uloste / brumaatio) */}
-      <div className="relative overflow-hidden rounded-[2rem] border border-stone-100 bg-surface p-6 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+      <div className="relative overflow-hidden border-l border-stone-300 p-2 pl-4 dark:border-stone-700">
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">💩</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.digestion")}</span>
         <div className="mt-2 flex items-baseline gap-1">
@@ -167,7 +167,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
         onClick={() => setIsWeightChartOpen(false)}
       >
         <div
-          className="min-h-dvh w-full overflow-y-auto rounded-none border-0 bg-surface p-6 shadow-none sm:min-h-0 sm:max-w-3xl sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-8 sm:shadow-2xl dark:bg-stone-900 dark:sm:border-stone-700"
+          className="min-h-dvh w-full overflow-y-auto bg-surface p-6 sm:min-h-0 sm:max-w-3xl sm:p-8 dark:bg-stone-900"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="mb-4 flex items-center justify-between">
@@ -185,7 +185,7 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
             </button>
           </div>
 
-          <div className="rounded-2xl border border-stone-100 bg-stone-50 p-3 sm:p-4 dark:border-stone-700 dark:bg-stone-800">
+          <div className="p-1">
             {weightEntries.length > 0 ? (
               <svg viewBox="0 0 800 280" className="h-56 w-full" role="img" aria-label={t("stats.weightChartLargeAria")}>
                 {largeChart.points.length > 1 && (

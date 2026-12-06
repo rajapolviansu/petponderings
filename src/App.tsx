@@ -12,7 +12,7 @@ import PetManager from "./components/PetManager"
 import PetDetailsModal from "./components/PetDetailsModal"
 import { PawIcon } from "./components/PawIcon"
 import { Glyph } from "./components/icons"
-import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, PencilIcon } from "./components/NavIcons"
+import { ReportIcon, PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, PencilIcon } from "./components/NavIcons"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
 import PoopReminderBanner from "./components/PoopReminderBanner"
@@ -156,6 +156,7 @@ function App() {
   const [isPetPhotoBusy, setIsPetPhotoBusy] = useState(false)
   const [petPhotoError, setPetPhotoError] = useState<string | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isReportOpen, setIsReportOpen] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -962,6 +963,14 @@ function App() {
           <nav aria-label={t("app.menuAria")} className="mb-6 flex w-full items-center justify-end gap-2">
             <button
               type="button"
+              onClick={() => setIsReportOpen(true)}
+              aria-label={t("app.reportHeading")}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+            >
+              <ReportIcon className="h-5 w-5 shrink-0" />
+            </button>
+            <button
+              type="button"
               onClick={() => setIsPetManagerOpen(true)}
               className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
             >
@@ -1143,57 +1152,6 @@ function App() {
               </div>
             </section>
 
-            <hr className="no-print border-stone-200/50 my-10 dark:border-stone-700/70" />
-
-            {/* TULOSTUS / RAPORTTI */}
-            <section className="no-print rounded-[2rem] border border-stone-200 bg-surface p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
-              <div className="flex flex-col gap-4">
-                <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
-                  <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                    {t("app.reportIntro")}
-                  </p>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                    {t("app.reportFrom")}
-                    <input
-                      type="date"
-                      value={reportFrom}
-                      onChange={(event) => setReportFrom(event.target.value)}
-                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-                    />
-                  </label>
-                  <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                    {t("app.reportTo")}
-                    <input
-                      type="date"
-                      value={reportTo}
-                      onChange={(event) => setReportTo(event.target.value)}
-                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-                    />
-                  </label>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => openReportPreview(false)}
-                    className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
-                  >
-                    {t("app.openPreview")}
-                  </button>
-                  <button
-                    onClick={printReport}
-                    className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
-                    disabled={reportEntries.length === 0}
-                  >
-                    {t("app.printReport")}
-                  </button>
-                </div>
-              </div>
-            </section>
-
             <section className="no-print hidden lg:block">
               <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
             </section>
@@ -1216,7 +1174,7 @@ function App() {
       </section>
       <nav
         aria-label={t("app.bottomNavAria")}
-        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
+        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden dark:border-stone-700 dark:bg-stone-900"
       >
         <div className="mx-auto grid max-w-[760px] grid-cols-3 gap-2">
           <button
@@ -1224,7 +1182,7 @@ function App() {
             onClick={() => setActiveView("diary")}
             className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "diary"
-                ? "bg-stone-800 text-white shadow-md shadow-stone-300 dark:bg-orange-600 dark:shadow-orange-900/30"
+                ? "bg-stone-800 text-white dark:bg-orange-600"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
@@ -1234,7 +1192,7 @@ function App() {
             type="button"
             onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
             disabled={Boolean(editingId)}
-            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
+            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400"
           >
             {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
           </button>
@@ -1243,7 +1201,7 @@ function App() {
             onClick={() => setActiveView("food-guide")}
             className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "food-guide"
-                ? "bg-orange-600 text-white shadow-md shadow-orange-200"
+                ? "bg-orange-600 text-white"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
@@ -1310,6 +1268,77 @@ function App() {
           onClose={() => setIsPetDetailsOpen(false)}
         />
       )}
+      {isReportOpen && (
+        <div
+          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 sm:p-6 sm:pt-20"
+          onClick={() => setIsReportOpen(false)}
+          role="presentation"
+        >
+          <div
+            className="relative min-h-dvh w-full sm:min-h-0 sm:max-w-2xl"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("app.reportHeading")}
+          >
+            <button
+              type="button"
+              onClick={() => setIsReportOpen(false)}
+              aria-label={t("common.close")}
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-extrabold text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+            >
+              ×
+            </button>
+      <section className="no-print min-h-dvh bg-surface p-5 pt-16 sm:min-h-0 sm:p-6 dark:bg-stone-900">
+        <div className="flex flex-col gap-4">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
+            <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+              {t("app.reportIntro")}
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              {t("app.reportFrom")}
+              <input
+                type="date"
+                value={reportFrom}
+                onChange={(event) => setReportFrom(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+              />
+            </label>
+            <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              {t("app.reportTo")}
+              <input
+                type="date"
+                value={reportTo}
+                onChange={(event) => setReportTo(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => { openReportPreview(false) }}
+              className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+            >
+              {t("app.openPreview")}
+            </button>
+            <button
+              onClick={() => { setIsReportOpen(false); printReport() }}
+              className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+              disabled={reportEntries.length === 0}
+            >
+              {t("app.printReport")}
+            </button>
+          </div>
+        </div>
+      </section>
+          </div>
+        </div>
+      )}
       {isSettingsOpen && (
         <div
           className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 sm:p-6 sm:pt-20"
@@ -1348,7 +1377,7 @@ function App() {
           onClick={() => setIsEntryFormOpen(false)}
         >
           <section
-            className="min-h-dvh w-full max-h-dvh overflow-y-auto rounded-none border-0 bg-surface p-5 shadow-none sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-[2.5rem] sm:border sm:border-surface sm:p-8 sm:shadow-2xl sm:shadow-stone-900/35 dark:bg-stone-900 dark:sm:border-stone-700"
+            className="min-h-dvh w-full max-h-dvh overflow-y-auto bg-surface p-5 sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:p-8 dark:bg-stone-900"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">

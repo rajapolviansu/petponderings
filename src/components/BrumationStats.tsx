@@ -30,7 +30,7 @@ export const BrumationStats = ({ entries }: Props) => {
   const isWarning = Number(weightLossPercent) >= 10;
 
   return (
-    <div className="bg-surface rounded-2xl p-6 shadow-md mb-6 border-2 border-indigo-100">
+    <div className="mb-6 p-2">
       <div className="flex items-center gap-2 mb-4">
         <span className="text-2xl">❄️</span>
         <h3 className="text-lg font-semibold text-indigo-900">Talvilevon seuranta</h3>

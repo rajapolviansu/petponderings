@@ -15,7 +15,7 @@ const ConfirmDialog = ({ title, message, confirmLabel, cancelLabel, onConfirm, o
       role="presentation"
     >
       <section
-        className="w-full max-w-sm rounded-[2rem] border border-surface bg-surface p-6 text-center shadow-2xl shadow-stone-900/35 dark:border-stone-700 dark:bg-stone-900"
+        className="w-full max-w-sm bg-surface p-6 text-center dark:bg-stone-900"
         onClick={(event) => event.stopPropagation()}
         role="alertdialog"
         aria-modal="true"
