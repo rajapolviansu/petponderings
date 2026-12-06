@@ -1348,7 +1348,7 @@ function App() {
           onClick={() => setIsEntryFormOpen(false)}
         >
           <section
-            className="min-h-dvh w-full max-h-dvh overflow-y-auto rounded-none border-0 bg-surface p-5 shadow-none sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-[2.5rem] sm:border sm:border-surface sm:p-8 sm:shadow-2xl sm:shadow-stone-900/35 dark:bg-stone-900 dark:sm:border-stone-700"
+            className="min-h-dvh w-full max-h-dvh overflow-y-auto bg-surface p-5 sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:p-8 dark:bg-stone-900"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">

@@ -78,7 +78,7 @@ const PetDetailsModal = ({
       role="presentation"
     >
       <section
-        className="relative min-h-dvh w-full rounded-none border-0 bg-surface p-5 pt-16 shadow-none sm:min-h-0 sm:max-w-2xl sm:rounded-[2rem] sm:border sm:border-stone-200 sm:p-6 sm:shadow-sm dark:bg-stone-900 dark:sm:border-stone-700"
+        className="relative min-h-dvh w-full bg-surface p-5 pt-16 sm:min-h-0 sm:max-w-2xl sm:p-6 dark:bg-stone-900"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
