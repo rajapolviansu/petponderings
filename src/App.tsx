@@ -1216,7 +1216,7 @@ function App() {
       </section>
       <nav
         aria-label={t("app.bottomNavAria")}
-        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
+        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden dark:border-stone-700 dark:bg-stone-900"
       >
         <div className="mx-auto grid max-w-[760px] grid-cols-3 gap-2">
           <button
@@ -1224,7 +1224,7 @@ function App() {
             onClick={() => setActiveView("diary")}
             className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "diary"
-                ? "bg-stone-800 text-white shadow-md shadow-stone-300 dark:bg-orange-600 dark:shadow-orange-900/30"
+                ? "bg-stone-800 text-white dark:bg-orange-600"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
@@ -1234,7 +1234,7 @@ function App() {
             type="button"
             onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
             disabled={Boolean(editingId)}
-            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
+            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400"
           >
             {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
           </button>
@@ -1243,7 +1243,7 @@ function App() {
             onClick={() => setActiveView("food-guide")}
             className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "food-guide"
-                ? "bg-orange-600 text-white shadow-md shadow-orange-200"
+                ? "bg-orange-600 text-white"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
