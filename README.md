@@ -8,12 +8,14 @@ Pet Ponderings is a warm, all-in-one web app for following your pets' daily life
 - Log care events: poop, shedding, calcium, vitamins, medication and more species-specific flags
 - Track weight, water, food, notes and images per entry
 - Entry list with editing, filtering and image lightbox
-- Poop reminder banner that nudges you when it has been too long
+- Poop reminder banner for cats (after 24 hours) and dogs (after 48 hours)
+- Optional Web Push notifications for the poop reminder, delivered even when the app is closed (needs VAPID keys on the server, see [`server/README.md`](server/README.md))
 - Brumation statistics for species that need them
 
 ### 🐶 Pet Management
 - Multiple pets per account, each with its own species-aware form
 - Pet details with breed autocomplete
+- Custom pet profile photo, shown in the header in place of the species emoji
 - Species-specific food guide
 
 ### 📊 Statistics & Vet Reports
@@ -30,7 +32,8 @@ Pet Ponderings is a warm, all-in-one web app for following your pets' daily life
 - Known gap: offline image mutations are still disabled (see [`docs/OFFLINE_SUPPORT.md`](docs/OFFLINE_SUPPORT.md))
 
 ### 🎯 User Features & Preferences
-- Settings for language and time format
+- Settings for language, time format and theme (light, dark or Halloween)
+- Push notification opt-in
 - Multi-language UI (i18n)
 - Account deletion in settings (password re-check; permanently removes the account and its data)
 - Privacy policy (FI/EN) on the registration form and in settings, with data copies available on request by email
@@ -45,7 +48,7 @@ Pet Ponderings is a warm, all-in-one web app for following your pets' daily life
 
 ### Frontend
 - React 18 with TypeScript 5
-- Vite 5 for build tooling, with vite-plugin-pwa
+- Vite 6 for build tooling, with vite-plugin-pwa
 - Tailwind CSS for styling
 - idb (IndexedDB) for local cache and offline outbox
 - Vitest + Testing Library for tests
@@ -56,7 +59,8 @@ Pet Ponderings is a warm, all-in-one web app for following your pets' daily life
 - PostgreSQL for database
 - JWT in an httpOnly cookie for authentication
 - WebSocket for realtime updates
-- Local disk or Backblaze B2 for image storage
+- Local disk or Backblaze B2 for entry images and pet photos
+- Web Push (`web-push`) for reminder notifications
 - Brevo for email
 
 ### DevOps & Infrastructure
@@ -75,12 +79,14 @@ pet-ponderings/
 │   ├── offline/             # IndexedDB cache and offline outbox
 │   ├── utils/               # Utility functions
 │   ├── test/                # Test setup and API client mocks
+│   ├── theme.ts             # Theme definitions (light, dark, Halloween)
 │   ├── apiClient.ts         # REST API client
 │   └── realtimeClient.ts    # WebSocket client
-├── public/                   # Static assets and PWA icons
+├── public/                   # Static assets, PWA icons and push service worker
 ├── server/                   # Fastify backend API service
 │   ├── src/
 │   │   ├── routes/          # API endpoints
+│   │   ├── jobs/            # Background jobs (poop reminder)
 │   │   ├── plugins/         # Auth and pet-access plugins
 │   │   ├── realtime/        # WebSocket rooms
 │   │   ├── lib/             # Email, image storage, passwords, access helpers
@@ -171,6 +177,92 @@ Key architecture points:
 - **Nginx proxies the API**: in production, the frontend container reverse-proxies `/api/*` to the backend
 - **Offline-first client**: reads come from the local cache and writes are synced from the outbox when back online
 
+### Database Schema
+
+The tables are defined in [`server/src/db/schema.ts`](server/src/db/schema.ts) and created by the migrations in [`server/drizzle/`](server/drizzle/).
+
+```mermaid
+erDiagram
+    users ||--o{ pets : "creates (created_by)"
+    users ||--o{ entries : "writes (user_id)"
+    users ||--o{ push_subscriptions : "has"
+    users |o--o{ food_guide : "edits (user_id)"
+    pets ||--o{ entries : "has (pet_id)"
+    pets ||--o| food_guide : "has one (pet_id)"
+    entries |o--o{ pets : "last reminder (last_poop_reminder_sent_for)"
+
+    users {
+        uuid id PK
+        text email UK
+        text password_hash
+        text password_reset_token_hash
+        timestamptz password_reset_expires_at
+        text nickname
+        text language "default fi"
+        text time_format "default 24h"
+        timestamptz created_at
+    }
+
+    pets {
+        uuid id PK
+        text name
+        text species "default lizard"
+        text breed
+        numeric age
+        text notes
+        text photo_path
+        uuid created_by FK
+        uuid last_poop_reminder_sent_for FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    entries {
+        uuid id PK
+        uuid pet_id FK
+        uuid user_id FK
+        date date
+        text food
+        numeric weight
+        numeric length
+        numeric water
+        text mood
+        text notes
+        boolean hasPooped
+        boolean isShedding
+        boolean is_brumating
+        boolean calciumGiven
+        boolean calciumD3Given
+        boolean vitaminGiven
+        boolean medicationGiven
+        text medicationName
+        text medicationDosage
+        jsonb care_flags
+        text_array image_paths
+        timestamptz created_at
+    }
+
+    push_subscriptions {
+        uuid id PK
+        uuid user_id FK
+        text endpoint UK
+        text p256dh
+        text auth
+        timestamptz created_at
+    }
+
+    food_guide {
+        uuid pet_id PK, FK
+        uuid user_id FK
+        text content
+        jsonb food_lists
+        timestamptz updated_at
+    }
+```
+
+- All foreign keys use `ON DELETE CASCADE`, so deleting a user removes their pets, entries, push subscriptions and food guides. The exception is `pets.last_poop_reminder_sent_for`, which is set to `NULL` when the referenced entry is deleted.
+- `entries` has an index on `(pet_id, date)` and `push_subscriptions` has an index on `user_id`.
+
 ## 💻 Local Development
 
 Requires Node.js 20+, npm and Postgres 16 (Docker is the easiest way). Setup, environment variables, tests and troubleshooting are in [`docs/LOCAL_DEVELOPMENT.md`](docs/LOCAL_DEVELOPMENT.md); backend details are in [`server/README.md`](server/README.md).
@@ -188,7 +280,3 @@ See [`server/README.md`](server/README.md) for migrations, health checks and the
 ## 📝 Changelog
 
 Notable changes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
-
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE).
