@@ -100,6 +100,78 @@ The application is a frontend plus a single backend service with a Postgres data
 - **Backend Service (`server/`)**: Fastify application providing REST API endpoints and WebSocket realtime updates. Handles authentication, authorization, image storage and email.
 - **Database**: PostgreSQL, with the schema in [`server/src/db/schema.ts`](server/src/db/schema.ts) (Drizzle).
 
+```mermaid
+flowchart LR
+    subgraph Client["Browser / installed PWA"]
+        UI["React UI<br/>(src/components)"]
+        API["apiClient.ts<br/>REST"]
+        RT["realtimeClient.ts<br/>WebSocket"]
+        Cache[("IndexedDB<br/>cache + outbox")]
+        SW["Service worker<br/>(push-sw.js)"]
+        UI --> API
+        UI <--> Cache
+        RT --> UI
+    end
+
+    subgraph Frontend["Frontend container"]
+        Nginx["Nginx<br/>static files + /api/* proxy"]
+    end
+
+    subgraph Backend["Backend container (Fastify)"]
+        Routes["REST routes<br/>auth, pets, entries, members, ..."]
+        WS["WebSocket rooms<br/>(per pet)"]
+        Job["Poop reminder job<br/>(every 15 min)"]
+    end
+
+    DB[("PostgreSQL")]
+    Storage[("Image storage<br/>local disk or Backblaze B2")]
+    Brevo["Brevo<br/>email"]
+    Push["Web Push service"]
+
+    API -->|"HTTPS + httpOnly JWT cookie"| Nginx
+    RT -->|"WebSocket"| Nginx
+    Nginx --> Routes
+    Nginx --> WS
+    Routes --> DB
+    Routes --> Storage
+    Routes --> Brevo
+    Routes -->|"notify changes"| WS
+    Job --> DB
+    Job --> Push
+    Push -.-> SW
+```
+
+#### How a change flows through the app
+
+```mermaid
+sequenceDiagram
+    actor A as Caretaker A
+    participant UI as React UI
+    participant IDB as IndexedDB (cache + outbox)
+    participant BE as Backend (Fastify)
+    participant DB as PostgreSQL
+    actor B as Co-caretaker B
+
+    Note over A,B: Online
+    A->>UI: Save a diary entry
+    UI->>BE: POST /api/pets/:id/entries
+    BE->>BE: Check login and pet access
+    BE->>DB: Insert entry
+    BE-->>UI: 201 Created
+    UI->>IDB: Update cache
+    BE-->>B: WebSocket: entries changed
+    B->>BE: Refetch entries
+    BE-->>B: Fresh data
+
+    Note over A,B: Offline
+    A->>UI: Save a diary entry
+    UI->>IDB: Queue mutation in outbox, show from cache
+    Note over UI: Connection returns
+    UI->>BE: Flush outbox (entries and food guide)
+    BE->>DB: Apply mutations
+    BE-->>B: WebSocket: entries changed
+```
+
 Key architecture points:
 - **Backend is the central hub**: the frontend talks only to the backend, via REST and WebSocket
 - **Nginx proxies the API**: in production, the frontend container reverse-proxies `/api/*` to the backend
