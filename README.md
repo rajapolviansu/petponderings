@@ -171,6 +171,92 @@ Key architecture points:
 - **Nginx proxies the API**: in production, the frontend container reverse-proxies `/api/*` to the backend
 - **Offline-first client**: reads come from the local cache and writes are synced from the outbox when back online
 
+### Database Schema
+
+The tables are defined in [`server/src/db/schema.ts`](server/src/db/schema.ts) and created by the migrations in [`server/drizzle/`](server/drizzle/).
+
+```mermaid
+erDiagram
+    users ||--o{ pets : "creates (created_by)"
+    users ||--o{ entries : "writes (user_id)"
+    users ||--o{ push_subscriptions : "has"
+    users |o--o{ food_guide : "edits (user_id)"
+    pets ||--o{ entries : "has (pet_id)"
+    pets ||--o| food_guide : "has one (pet_id)"
+    entries |o--o{ pets : "last reminder (last_poop_reminder_sent_for)"
+
+    users {
+        uuid id PK
+        text email UK
+        text password_hash
+        text password_reset_token_hash
+        timestamptz password_reset_expires_at
+        text nickname
+        text language "default fi"
+        text time_format "default 24h"
+        timestamptz created_at
+    }
+
+    pets {
+        uuid id PK
+        text name
+        text species "default lizard"
+        text breed
+        numeric age
+        text notes
+        text photo_path
+        uuid created_by FK
+        uuid last_poop_reminder_sent_for FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    entries {
+        uuid id PK
+        uuid pet_id FK
+        uuid user_id FK
+        date date
+        text food
+        numeric weight
+        numeric length
+        numeric water
+        text mood
+        text notes
+        boolean hasPooped
+        boolean isShedding
+        boolean is_brumating
+        boolean calciumGiven
+        boolean calciumD3Given
+        boolean vitaminGiven
+        boolean medicationGiven
+        text medicationName
+        text medicationDosage
+        jsonb care_flags
+        text_array image_paths
+        timestamptz created_at
+    }
+
+    push_subscriptions {
+        uuid id PK
+        uuid user_id FK
+        text endpoint UK
+        text p256dh
+        text auth
+        timestamptz created_at
+    }
+
+    food_guide {
+        uuid pet_id PK, FK
+        uuid user_id FK
+        text content
+        jsonb food_lists
+        timestamptz updated_at
+    }
+```
+
+- All foreign keys use `ON DELETE CASCADE`, so deleting a user removes their pets, entries, push subscriptions and food guides. The exception is `pets.last_poop_reminder_sent_for`, which is set to `NULL` when the referenced entry is deleted.
+- `entries` has an index on `(pet_id, date)` and `push_subscriptions` has an index on `user_id`.
+
 ## 💻 Local Development
 
 Requires Node.js 20+, npm and Postgres 16 (Docker is the easiest way). Setup, environment variables, tests and troubleshooting are in [`docs/LOCAL_DEVELOPMENT.md`](docs/LOCAL_DEVELOPMENT.md); backend details are in [`server/README.md`](server/README.md).
