@@ -26,31 +26,18 @@ describe("POST /pets", () => {
     expect(response.statusCode).toBe(400)
   })
 
-  it("creates a pet, makes the creator an accepted owner, and invites other members", async () => {
+  it("creates a pet owned by the caller", async () => {
     const { cookie, response: registered } = await registerUser(app, "pets-create-owner@example.com")
-    const ownerEmail = registered.json().user.email as string
 
     const response = await authedInject(app, cookie, {
       method: "POST",
       url: "/pets",
-      payload: { name: "Aamos", species: "lizard", memberEmails: ["friend@example.com", ownerEmail] },
+      payload: { name: "Aamos", species: "lizard" },
     })
 
     expect(response.statusCode).toBe(201)
     const { pet } = response.json()
-    expect(pet).toMatchObject({ name: "Aamos", species: "lizard" })
-
-    const membersResponse = await authedInject(app, cookie, { method: "GET", url: `/pets/${pet.id}/members` })
-    const { members } = membersResponse.json()
-    expect(members).toHaveLength(2)
-
-    const ownerMember = members.find((m: any) => m.email === ownerEmail)
-    expect(ownerMember).toMatchObject({ role: "owner" })
-    expect(ownerMember.acceptedAt).not.toBeNull()
-
-    const invitedMember = members.find((m: any) => m.email === "friend@example.com")
-    expect(invitedMember).toMatchObject({ role: "owner", userId: null })
-    expect(invitedMember.acceptedAt).toBeNull()
+    expect(pet).toMatchObject({ name: "Aamos", species: "lizard", createdBy: registered.json().user.id })
   })
 
   it("stores an optional breed and age", async () => {
@@ -132,7 +119,7 @@ describe("POST /pets", () => {
 })
 
 describe("GET /pets", () => {
-  it("only lists pets the caller is an accepted member of", async () => {
+  it("only lists pets the caller owns", async () => {
     const { cookie: cookieA } = await registerUser(app, "pets-list-a@example.com")
     const { cookie: cookieB } = await registerUser(app, "pets-list-b@example.com")
 
@@ -148,7 +135,7 @@ describe("GET /pets", () => {
 })
 
 describe("GET /pets/:petId", () => {
-  it("returns 404 for a non-member", async () => {
+  it("returns 404 for a non-owner", async () => {
     const { cookie: owner } = await registerUser(app, "pets-get-owner@example.com")
     const { cookie: stranger } = await registerUser(app, "pets-get-stranger@example.com")
 
@@ -227,25 +214,6 @@ describe("PATCH /pets/:petId", () => {
       age: "3",
       notes: "Pitää lämpimästä",
     })
-  })
-
-  it("rejects a non-owner editor with 403", async () => {
-    const { cookie: owner } = await registerUser(app, "pets-patch-owner2@example.com")
-    const { cookie: editor, response: editorRegistered } = await registerUser(app, "pets-patch-editor@example.com")
-    const editorEmail = editorRegistered.json().user.email as string
-
-    const created = await authedInject(app, owner, { method: "POST", url: "/pets", payload: { name: "Aamos", species: "lizard" } })
-    const petId = created.json().pet.id
-
-    await authedInject(app, owner, {
-      method: "POST",
-      url: `/pets/${petId}/members`,
-      payload: { email: editorEmail, role: "editor" },
-    })
-    await authedInject(app, editor, { method: "POST", url: "/pet-memberships/claim" })
-
-    const response = await authedInject(app, editor, { method: "PATCH", url: `/pets/${petId}`, payload: { name: "Hijack" } })
-    expect(response.statusCode).toBe(403)
   })
 })
 

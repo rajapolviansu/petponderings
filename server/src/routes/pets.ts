@@ -1,13 +1,23 @@
-import { and, eq, isNotNull } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
-import { petMembers, pets, users } from "../db/schema.js"
+import { pets } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
-import { requirePetMember, requirePetOwner } from "../plugins/petAuth.js"
+import { requirePetOwner } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
+import { buildSignedImageUrl } from "../lib/imageSigning.js"
+import { buildPetPhotoStoragePath, deleteImageFile, saveImageFile, sniffImageMimeType } from "../lib/imageStorage.js"
 
-export const PET_SPECIES = ["lizard", "cat", "dog", "parrot", "snake", "rat", "hamster", "other"] as const
+type PetRow = typeof pets.$inferSelect
+
+/** Adds a short-lived signed URL for the pet's profile photo (null when it has none). */
+const serializePet = (pet: PetRow) => ({
+  ...pet,
+  photoUrl: pet.photoPath ? buildSignedImageUrl(pet.photoPath) : null,
+})
+
+export const PET_SPECIES = ["lizard", "cat", "dog"] as const
 
 /**
  * Normalizes to the parsed numeric value (not the raw input) before
@@ -63,7 +73,6 @@ const createPetSchema = z.object({
   breed: breedInput,
   age: ageInput.optional(),
   notes: notesInput,
-  memberEmails: z.array(z.string().trim().toLowerCase().email()).default([]),
 })
 
 const updatePetSchema = z
@@ -78,20 +87,18 @@ const updatePetSchema = z
 
 export const registerPetRoutes = async (app: FastifyInstance) => {
   app.get("/pets", { preHandler: requireAuth }, async (request) => {
-    const rows = await db
-      .select({ pet: pets })
-      .from(petMembers)
-      .innerJoin(pets, eq(pets.id, petMembers.petId))
-      .where(and(eq(petMembers.userId, request.userId!), isNotNull(petMembers.acceptedAt)))
-      .orderBy(pets.createdAt)
+    const rows = await db.query.pets.findMany({
+      where: eq(pets.createdBy, request.userId!),
+      orderBy: pets.createdAt,
+    })
 
-    return { pets: rows.map((row) => row.pet) }
+    return { pets: rows.map(serializePet) }
   })
 
-  app.get("/pets/:petId", { preHandler: [requireAuth, requirePetMember] }, async (request) => {
+  app.get("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
     const pet = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
-    return { pet }
+    return { pet: pet ? serializePet(pet) : pet }
   })
 
   app.post("/pets", { preHandler: requireAuth }, async (request, reply) => {
@@ -100,35 +107,13 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
     }
 
-    const userId = request.userId!
-    const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
-    if (!user) return reply.code(401).send({ error: "Not authenticated" })
+    const { name, species, breed, age, notes } = body.data
+    const [pet] = await db
+      .insert(pets)
+      .values({ name, species, breed, age, notes, createdBy: request.userId! })
+      .returning()
 
-    const { name, species, breed, age, notes, memberEmails } = body.data
-    const ownerEmail = user.email.trim().toLowerCase()
-    const invitedEmails = [...new Set(memberEmails.filter((email) => email !== ownerEmail))]
-
-    const pet = await db.transaction(async (tx) => {
-      const [createdPet] = await tx.insert(pets).values({ name, species, breed, age, notes, createdBy: userId }).returning()
-
-      await tx.insert(petMembers).values({
-        petId: createdPet.id,
-        userId,
-        email: ownerEmail,
-        role: "owner",
-        acceptedAt: new Date(),
-      })
-
-      if (invitedEmails.length > 0) {
-        await tx
-          .insert(petMembers)
-          .values(invitedEmails.map((email) => ({ petId: createdPet.id, email, role: "owner" as const })))
-      }
-
-      return createdPet
-    })
-
-    return reply.code(201).send({ pet })
+    return reply.code(201).send({ pet: serializePet(pet) })
   })
 
   app.patch("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
@@ -145,12 +130,84 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
       .returning()
 
     broadcastToPetRoom(petId, "pets")
-    return { pet }
+    return { pet: serializePet(pet) }
+  })
+
+  app.put("/pets/:petId/photo", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
+    const { petId } = request.params as { petId: string }
+
+    const file = await request.file()
+    if (!file) return reply.code(400).send({ error: "No image file provided" })
+
+    let buffer: Buffer
+    try {
+      buffer = await file.toBuffer()
+    } catch (error) {
+      if ((error as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE") {
+        return reply.code(413).send({ error: "Image exceeds the 50MB size limit" })
+      }
+      throw error
+    }
+
+    // Trust the file bytes, not the client-declared Content-Type.
+    const mimeType = sniffImageMimeType(buffer)
+    const relativePath = mimeType ? buildPetPhotoStoragePath(petId, mimeType) : null
+    if (!relativePath) return reply.code(415).send({ error: "Unsupported image type" })
+
+    const existing = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
+    await saveImageFile(relativePath, buffer)
+
+    let pet
+    try {
+      ;[pet] = await db
+        .update(pets)
+        .set({ photoPath: relativePath, updatedAt: new Date() })
+        .where(eq(pets.id, petId))
+        .returning()
+    } catch (error) {
+      await deleteImageFile(relativePath)
+      throw error
+    }
+
+    if (existing?.photoPath) {
+      await deleteImageFile(existing.photoPath).catch((error) => {
+        request.log.error({ err: error, path: existing.photoPath }, "Failed to delete replaced pet photo")
+      })
+    }
+
+    broadcastToPetRoom(petId, "pets")
+    return { pet: serializePet(pet) }
+  })
+
+  app.delete("/pets/:petId/photo", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
+    const { petId } = request.params as { petId: string }
+    const existing = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
+
+    const [pet] = await db
+      .update(pets)
+      .set({ photoPath: null, updatedAt: new Date() })
+      .where(eq(pets.id, petId))
+      .returning()
+
+    if (existing?.photoPath) {
+      await deleteImageFile(existing.photoPath).catch((error) => {
+        request.log.error({ err: error, path: existing.photoPath }, "Failed to delete pet photo")
+      })
+    }
+
+    broadcastToPetRoom(petId, "pets")
+    return { pet: serializePet(pet) }
   })
 
   app.delete("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
+    const existing = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
     await db.delete(pets).where(eq(pets.id, petId))
+    if (existing?.photoPath) {
+      await deleteImageFile(existing.photoPath).catch((error) => {
+        request.log.error({ err: error, path: existing.photoPath }, "Failed to delete pet photo")
+      })
+    }
     broadcastToPetRoom(petId, "pets")
     return { ok: true }
   })

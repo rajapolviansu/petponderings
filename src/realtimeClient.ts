@@ -8,7 +8,7 @@ import { apiWsUrl } from "./apiClient"
  * it arrived for — listeners filter by petId/table themselves.
  */
 
-export type RealtimeTable = "entries" | "pets" | "pet_members" | "food_guide"
+export type RealtimeTable = "entries" | "pets" | "food_guide"
 export type RealtimeChangeMessage = { type: "change"; table: RealtimeTable; petId: string }
 export type RealtimeConnectionState = "connecting" | "open" | "closed"
 

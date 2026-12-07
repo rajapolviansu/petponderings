@@ -34,9 +34,9 @@ register()` call. It:
 ### 2. Local persistence layer (`src/offline/`, using `idb`)
 
 Every cache/outbox record is namespaced by `userId` — this matters because
-the app is used from shared/family devices and pets can be shared between
-multiple accounts, so nothing here can be keyed by pet or browser alone
-without leaking data across accounts.
+the app can be used from shared/family devices with several accounts, so
+nothing here can be keyed by pet or browser alone without leaking data
+across accounts.
 
 - **`db.ts`** — opens the `pet-ponderings-offline` IndexedDB database (v2)
   with four object stores: `pets` (keyed by `userId`), `entries` and
@@ -52,8 +52,7 @@ without leaking data across accounts.
   plus `enqueueMutation`, `listQueuedMutations(userId)`,
   `countQueuedMutations(userId)`, `removeMutation`. `food-guide-upsert`
   enqueue replaces any existing queued mutation for the same `userId` +
-  `petId` (only the latest edit from *that* user needs to sync — a shared
-  pet's other editor's queued edit is left alone). Also exports
+  `petId` (only the latest edit needs to sync). Also exports
   `outboxEvents` (a plain `EventTarget`) that fires a `"change"` event on
   every enqueue/remove, so any component can refresh a pending-sync count
   without prop drilling — `App.tsx` listens to it to keep the offline
@@ -117,9 +116,8 @@ online.
 - `src/offline/db.test.ts` — cache round-trips, outbox FIFO ordering,
   `food-guide-upsert` "latest wins" replace behavior, and dedicated
   per-user isolation cases: caching two different `userId`s never leaks
-  into each other's `readCached*` results, a shared pet's queued
-  `food-guide-upsert` from one user doesn't get replaced by another user's
-  edit, and `listQueuedMutations`/`countQueuedMutations` only ever return
+  into each other's `readCached*` results, a queued `food-guide-upsert`
+  from one user doesn't get replaced by another user's edit, and `listQueuedMutations`/`countQueuedMutations` only ever return
   the requested user's own mutations. Uses `fake-indexeddb` (via
   `src/test/setup.ts`'s `import "fake-indexeddb/auto"`) so IndexedDB works
   under Vitest/jsdom.

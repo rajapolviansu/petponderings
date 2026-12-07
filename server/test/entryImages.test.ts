@@ -33,11 +33,6 @@ const createEntry = async (cookie: string, petId: string) => {
   return created.json().entry.id as string
 }
 
-const inviteAndClaim = async (ownerCookie: string, petId: string, memberCookie: string, email: string, role: string) => {
-  await authedInject(app, ownerCookie, { method: "POST", url: `/pets/${petId}/members`, payload: { email, role } })
-  await authedInject(app, memberCookie, { method: "POST", url: "/pet-memberships/claim" })
-}
-
 const uploadImage = (
   cookie: string,
   petId: string,
@@ -53,7 +48,7 @@ const uploadImage = (
 }
 
 describe("POST /pets/:petId/entries/:entryId/images", () => {
-  it("rejects a non-member with 404", async () => {
+  it("rejects a non-owner with 404", async () => {
     const { cookie: owner } = await registerUser(app, "images-upload-owner@example.com")
     const { cookie: stranger } = await registerUser(app, "images-upload-stranger@example.com")
     const petId = await createPet(owner)
@@ -61,17 +56,6 @@ describe("POST /pets/:petId/entries/:entryId/images", () => {
 
     const response = await uploadImage(stranger, petId, entryId)
     expect(response.statusCode).toBe(404)
-  })
-
-  it("rejects a viewer with 403", async () => {
-    const { cookie: owner } = await registerUser(app, "images-upload-owner2@example.com")
-    const { cookie: viewer, response: viewerRegistered } = await registerUser(app, "images-upload-viewer@example.com")
-    const petId = await createPet(owner)
-    const entryId = await createEntry(owner, petId)
-    await inviteAndClaim(owner, petId, viewer, viewerRegistered.json().user.email, "viewer")
-
-    const response = await uploadImage(viewer, petId, entryId)
-    expect(response.statusCode).toBe(403)
   })
 
   it("rejects a file whose real bytes aren't a supported image, even with an image Content-Type", async () => {
@@ -96,7 +80,7 @@ describe("POST /pets/:petId/entries/:entryId/images", () => {
     expect(response.json().path).toMatch(/\.png$/)
   })
 
-  it("lets an editor upload an image and appends it to imagePaths", async () => {
+  it("lets the owner upload an image and appends it to imagePaths", async () => {
     const { cookie: owner } = await registerUser(app, "images-upload-owner3@example.com")
     const petId = await createPet(owner)
     const entryId = await createEntry(owner, petId)

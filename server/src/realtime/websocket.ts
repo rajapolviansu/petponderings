@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify"
-import { isPetMember } from "../lib/petAccess.js"
+import { isPetOwner } from "../lib/petAccess.js"
 import { requireAuth } from "../plugins/auth.js"
 import { joinRoom, leaveRoom, roomKeyForPet } from "./rooms.js"
 
@@ -20,8 +20,8 @@ const parseMessage = (raw: unknown): ClientMessage | null => {
 /**
  * Client protocol: send { type: "join" | "leave", petId } to subscribe/
  * unsubscribe from a pet's room. Once joined, the socket receives
- * { type: "change", table, petId } whenever that pet's entries, pets,
- * pet_members or food_guide rows change (see broadcastToPetRoom callers) -
+ * { type: "change", table, petId } whenever that pet's entries, pets
+ * or food_guide rows change (see broadcastToPetRoom callers) -
  * carries no row data and just prompts the frontend to refetch.
  */
 export const registerRealtimeRoutes = async (app: FastifyInstance) => {
@@ -45,8 +45,8 @@ export const registerRealtimeRoutes = async (app: FastifyInstance) => {
           return
         }
 
-        const member = await isPetMember(userId, message.petId)
-        if (!member) {
+        const owner = await isPetOwner(userId, message.petId)
+        if (!owner) {
           socket.send(JSON.stringify({ type: "error", message: "Pet not found", petId: message.petId }))
           return
         }

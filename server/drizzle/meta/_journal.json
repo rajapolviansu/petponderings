@@ -43,6 +43,20 @@
       "when": 1790328649072,
       "tag": "0005_add_push_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790329649072,
+      "tag": "0006_drop_pet_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790330649072,
+      "tag": "0007_add_pet_photo",
+      "breakpoints": true
     }
   ]
 }

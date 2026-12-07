@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { getRecentFoods, loadHiddenFoods, saveHiddenFoods } from "./utils/recentFoods"
 import { createPortal } from "react-dom"
 import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies, SPECIES_CARE_CATEGORIES } from "./types"
 import EntryForm from "./components/EntryForm"
@@ -11,17 +12,17 @@ import PetManager from "./components/PetManager"
 import PetDetailsModal from "./components/PetDetailsModal"
 import { PawIcon } from "./components/PawIcon"
 import { Glyph } from "./components/icons"
-import { PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, LogoutIcon, PencilIcon } from "./components/NavIcons"
+import { ReportIcon, PawOutlineIcon, GearIcon, SunOutlineIcon, MoonOutlineIcon, PencilIcon } from "./components/NavIcons"
 import Settings from "./components/Settings"
 import OfflineBanner from "./components/OfflineBanner"
 import PoopReminderBanner from "./components/PoopReminderBanner"
 import ConfirmDialog from "./components/ConfirmDialog"
 import {
+  ApiError,
   ApiUser,
   authApi,
   describeApiError,
   entriesApi,
-  petMembershipsApi,
   petsApi,
   setUnauthorizedHandler,
   UserSettingsPayload
@@ -29,22 +30,21 @@ import {
 import { connectRealtime, disconnectRealtime, joinPetRoom, onRealtimeChange } from "./realtimeClient"
 import { useOnlineStatus } from "./hooks/useOnlineStatus"
 import { useRealtimeChange } from "./hooks/useRealtimeChange"
+import { clearOfflineDataForUser } from "./offline/db"
 import { cacheEntries, cachePets, readCachedEntries, readCachedPets } from "./offline/cache"
 import { countQueuedMutations, enqueueMutation, outboxEvents } from "./offline/outbox"
 import { flushOutbox } from "./offline/syncOutbox"
 import { useTranslation } from "./i18n/useTranslation"
 import { setLanguage } from "./i18n/language"
 import { setTimeFormat } from "./i18n/timeFormat"
+import { Theme, THEME_STORAGE_KEY, applyThemeToDocument, isDarkBased, isTheme } from "./theme"
 import "./styles.css"
 
-type Theme = "light" | "dark"
-
-const THEME_STORAGE_KEY = "pp-theme"
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") return "light"
 
   const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
-  if (savedTheme === "light" || savedTheme === "dark") {
+  if (isTheme(savedTheme)) {
     return savedTheme
   }
 
@@ -56,13 +56,6 @@ const toDateInputValue = (date: Date) => {
   const month = String(date.getMonth() + 1).padStart(2, "0")
   const day = String(date.getDate()).padStart(2, "0")
   return `${year}-${month}-${day}`
-}
-
-const uniqueEmails = (emails: string[], currentUserEmail?: string | null) => {
-  const ownEmail = currentUserEmail?.trim().toLowerCase()
-  return Array.from(new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))).filter(
-    (email) => email !== ownEmail
-  )
 }
 
 type AuthUser = ApiUser
@@ -119,7 +112,13 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [pets, setPets] = useState<Pet[]>([])
   const [activePetId, setActivePetId] = useState<string | null>(null)
-  // The pets/pet_members realtime listener below doesn't re-subscribe on every
+  // Tagged with its pet so a pet switch never applies (or saves) another pet's list.
+  const [hiddenFoodsState, setHiddenFoodsState] = useState<{ petId: string; foods: string[] } | null>(null)
+  const hiddenFoods = useMemo(
+    () => (hiddenFoodsState && hiddenFoodsState.petId === activePetId ? hiddenFoodsState.foods : loadHiddenFoods(activePetId)),
+    [hiddenFoodsState, activePetId]
+  )
+  // The pets realtime listener below doesn't re-subscribe on every
   // pet switch (its effect only depends on the set of pet ids, not which one is
   // active), so it needs this ref to read the *current* active pet instead of
   // whatever was active when the listener was registered.
@@ -137,6 +136,7 @@ function App() {
   const [filter, setFilter] = useState<
     'all' | 'poop' | 'shed' | 'calcium' | 'vitamin' | 'calciumD3' | 'brumating' | 'water' | 'medication' | `care:${string}`
   >('all')
+  const [filterOpen, setFilterOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [isPetsLoading, setIsPetsLoading] = useState(false)
   const [isCreatingPet, setIsCreatingPet] = useState(false)
@@ -153,7 +153,10 @@ function App() {
   const [isPetDetailsOpen, setIsPetDetailsOpen] = useState(false)
   const [isSavingPetDetails, setIsSavingPetDetails] = useState(false)
   const [petDetailsError, setPetDetailsError] = useState<string | null>(null)
+  const [isPetPhotoBusy, setIsPetPhotoBusy] = useState(false)
+  const [petPhotoError, setPetPhotoError] = useState<string | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isReportOpen, setIsReportOpen] = useState(false)
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const now = new Date()
     const originalDay = now.getDate()
@@ -232,6 +235,21 @@ function App() {
     } catch (err) {
       return describeApiError(err, t("settings.saveFailed"))
     }
+  }
+
+  /** Returns null on success (the session is ended), or a message to show in the Settings modal. */
+  const handleDeleteAccount = async (password: string): Promise<string | null> => {
+    const userId = session?.user?.id
+    try {
+      await authApi.deleteAccount(password)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) return t("settings.deleteAccountWrongPassword")
+      return describeApiError(err, t("settings.deleteAccountFailed"))
+    }
+    if (userId) await clearOfflineDataForUser(userId).catch(() => undefined)
+    setIsSettingsOpen(false)
+    setSession(null)
+    return null
   }
 
   const refreshPendingSyncCount = async (userId: string) => {
@@ -340,9 +358,9 @@ function App() {
   // after the user has since switched pets).
   useRealtimeChange(activePetId, ["entries"], () => setEntriesRefreshToken((token) => token + 1))
 
-  // pets/pet_members changes broadcast to the pet's own room, so every pet
-  // the user currently has needs to be joined — not just the active one —
-  // to notice e.g. a co-owner renaming a pet or changing membership roles.
+  // pets changes broadcast to the pet's own room, so every pet the user
+  // currently has needs to be joined — not just the active one — to notice
+  // e.g. a pet being renamed or deleted from another of their devices.
   useEffect(() => {
     const userId = session?.user?.id
     if (!userId || pets.length === 0) return
@@ -351,7 +369,7 @@ function App() {
     const leaveRooms = pets.map((pet) => joinPetRoom(pet.id))
     const unsubscribe = onRealtimeChange((message) => {
       if (cancelled) return
-      if (message.table === "pets" || message.table === "pet_members") {
+      if (message.table === "pets") {
         void loadPets(activePetIdRef.current ?? undefined)
       }
     })
@@ -364,8 +382,7 @@ function App() {
   }, [session?.user?.id, pets.map((pet) => pet.id).join(",")])
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark")
-    document.documentElement.style.colorScheme = theme
+    applyThemeToDocument(document, theme)
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
@@ -413,12 +430,6 @@ function App() {
     }
 
     try {
-      try {
-        await petMembershipsApi.claim()
-      } catch (claimErr: any) {
-        console.warn("Lemmikkijäsenyyksien hyväksyntä epäonnistui:", claimErr.message)
-      }
-
       const nextPets = await petsApi.list()
       if (!isLatest()) return
       setPets(nextPets)
@@ -493,7 +504,6 @@ function App() {
   const createPet = async (
     name: string,
     species: PetSpecies,
-    memberEmails: string[],
     breed: string,
     age: number | null
   ) => {
@@ -508,17 +518,7 @@ function App() {
     setPetNotice(null)
 
     try {
-      const currentUserEmail = session.user.email?.trim().toLowerCase() || null
-      const invitedEmails = uniqueEmails(memberEmails, currentUserEmail)
-
-      const pet = await petsApi.create(name, species, invitedEmails, breed, age)
-
-      // Invite emails await their own issue — the server has no mail sending yet.
-      // The invite activates when the invited person logs in with the same address:
-      // /pet-memberships/claim attaches the pending membership to their account.
-      if (invitedEmails.length > 0) {
-        setPetNotice(t("app.petInvitedNotice", { emails: invitedEmails.join(", ") }))
-      }
+      const pet = await petsApi.create(name, species, breed, age)
 
       await loadPets(pet.id)
       return true
@@ -547,6 +547,40 @@ function App() {
       return false
     } finally {
       setIsSavingPetDetails(false)
+    }
+  }
+
+  const handleUploadPetPhoto = async (file: File) => {
+    if (!activePetId) return
+
+    setIsPetPhotoBusy(true)
+    setPetPhotoError(null)
+
+    try {
+      await petsApi.uploadPhoto(activePetId, file)
+      await loadPets(activePetId)
+    } catch (err: any) {
+      console.error("Lemmikin kuvan tallennus epäonnistui:", err.message)
+      setPetPhotoError(describeApiError(err, t("petDetails.photoFailed")))
+    } finally {
+      setIsPetPhotoBusy(false)
+    }
+  }
+
+  const handleRemovePetPhoto = async () => {
+    if (!activePetId) return
+
+    setIsPetPhotoBusy(true)
+    setPetPhotoError(null)
+
+    try {
+      await petsApi.removePhoto(activePetId)
+      await loadPets(activePetId)
+    } catch (err: any) {
+      console.error("Lemmikin kuvan poisto epäonnistui:", err.message)
+      setPetPhotoError(describeApiError(err, t("petDetails.photoFailed")))
+    } finally {
+      setIsPetPhotoBusy(false)
     }
   }
 
@@ -595,11 +629,10 @@ function App() {
   const createPetAndClose = async (
     name: string,
     species: PetSpecies,
-    memberEmails: string[],
     breed: string,
     age: number | null
   ) => {
-    const wasCreated = await createPet(name, species, memberEmails, breed, age)
+    const wasCreated = await createPet(name, species, breed, age)
     if (wasCreated) setIsPetManagerOpen(false)
     return wasCreated
   }
@@ -639,6 +672,8 @@ function App() {
       return false
     }
 
+    unhideFood(entry.food)
+
     if (!isOnline) {
       await queueEntryInsert(entry, userId, activePetId)
       return true
@@ -676,6 +711,8 @@ function App() {
       alert(t("app.selectPetBeforeUpdate"))
       return false
     }
+
+    unhideFood(updated.food)
 
     if (!isOnline) {
       await queueEntryUpdate(updated, userId, activePetId)
@@ -769,18 +806,22 @@ function App() {
     })
     .sort((a, b) => a.date.localeCompare(b.date))
   const activePet = activePetId ? pets.find((pet) => pet.id === activePetId) ?? null : null
-  const recentFoods = useMemo(() => {
-    const seen = new Set<string>()
-    const unique: string[] = []
-    for (const entry of entries) {
-      const food = entry.food?.trim()
-      if (!food || seen.has(food)) continue
-      seen.add(food)
-      unique.push(food)
-      if (unique.length >= 5) break
-    }
-    return unique
-  }, [entries])
+  const recentFoods = useMemo(() => getRecentFoods(entries, hiddenFoods), [entries, hiddenFoods])
+
+  const hideRecentFood = (food: string) => {
+    if (!activePetId || hiddenFoods.includes(food)) return
+    const next = [...hiddenFoods, food]
+    setHiddenFoodsState({ petId: activePetId, foods: next })
+    saveHiddenFoods(activePetId, next)
+  }
+
+  const unhideFood = (food: string | undefined) => {
+    const trimmed = food?.trim()
+    if (!activePetId || !trimmed || !hiddenFoods.includes(trimmed)) return
+    const next = hiddenFoods.filter((hidden) => hidden !== trimmed)
+    setHiddenFoodsState({ petId: activePetId, foods: next })
+    saveHiddenFoods(activePetId, next)
+  }
   const speciesCareFilterOptions = (SPECIES_CARE_CATEGORIES[activePet?.species as PetSpecies] ?? []).map(
     (category) => ({ id: `care:${category.key}` as const, label: t(category.labelKey), icon: category.icon })
   )
@@ -796,7 +837,7 @@ function App() {
     { id: 'medication', label: t("tags.medication"), icon: '💉' },
     ...speciesCareFilterOptions
   ]
-    .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard' || activePet?.species === 'snake')
+    .filter(f => !('reptileOnly' in f) || activePet?.species === 'lizard')
     .filter(f => !('hiddenFor' in f) || !f.hiddenFor?.includes(activePet?.species as PetSpecies))
   const activeFilterLabel = filterOptions.find((f) => f.id === filter)?.label ?? ''
 
@@ -826,9 +867,8 @@ function App() {
     popupWindow.document.title = t("app.reportPopupTitle")
     popupWindow.document.head.innerHTML = ""
     popupWindow.document.body.innerHTML = ""
-    popupWindow.document.body.className = "bg-[#FDF8F3] text-stone-800 dark:bg-stone-950 dark:text-stone-100"
-    popupWindow.document.documentElement.classList.toggle("dark", theme === "dark")
-    popupWindow.document.documentElement.style.colorScheme = theme
+    popupWindow.document.body.className = "bg-agama-bg text-stone-800 dark:bg-stone-950 dark:text-stone-100"
+    applyThemeToDocument(popupWindow.document, theme)
 
     document.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
       popupWindow.document.head.appendChild(node.cloneNode(true))
@@ -866,14 +906,13 @@ function App() {
   }
 
   const toggleTheme = () => {
-    setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+    setTheme((previous) => (isDarkBased(previous) ? "light" : "dark"))
   }
 
   useEffect(() => {
     if (!reportPreviewWindow || reportPreviewWindow.closed) return
 
-    reportPreviewWindow.document.documentElement.classList.toggle("dark", theme === "dark")
-    reportPreviewWindow.document.documentElement.style.colorScheme = theme
+    applyThemeToDocument(reportPreviewWindow.document, theme)
   }, [reportPreviewWindow, theme])
 
   useEffect(() => {
@@ -914,8 +953,8 @@ function App() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#FDF8F3] text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
-      <div className="mx-auto max-w-[1120px] px-3 pb-24 pt-0 sm:p-6 sm:pb-24">
+    <div className="halloween-backdrop min-h-dvh bg-agama-bg text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
+      <div className="mx-auto max-w-[1120px] px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-0 sm:p-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <OfflineBanner isOnline={isOnline} pendingSyncCount={pendingSyncCount} />
         <PoopReminderBanner entries={entries} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
 
@@ -924,8 +963,16 @@ function App() {
           <nav aria-label={t("app.menuAria")} className="mb-6 flex w-full items-center justify-end gap-2">
             <button
               type="button"
+              onClick={() => setIsReportOpen(true)}
+              aria-label={t("app.reportHeading")}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+            >
+              <ReportIcon className="h-5 w-5 shrink-0" />
+            </button>
+            <button
+              type="button"
               onClick={() => setIsPetManagerOpen(true)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
             >
               <PawOutlineIcon className="h-5 w-5 shrink-0" />
               <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
@@ -935,7 +982,7 @@ function App() {
             <button
               type="button"
               onClick={() => setIsSettingsOpen(true)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
             >
               <GearIcon className="h-5 w-5 shrink-0" />
               <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
@@ -945,41 +992,40 @@ function App() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
-              aria-label={theme === "dark" ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-surface/60 px-2 text-stone-500 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 lg:px-3"
+              aria-label={isDarkBased(theme) ? t("common.themeAriaToLight") : t("common.themeAriaToDark")}
             >
-              {theme === "dark" ? (
+              {isDarkBased(theme) ? (
                 <SunOutlineIcon className="h-5 w-5 shrink-0" />
               ) : (
                 <MoonOutlineIcon className="h-5 w-5 shrink-0" />
               )}
               <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
-                {theme === "dark" ? t("common.themeToLight") : t("common.themeToDark")}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-2xl border border-stone-100 bg-white/60 px-2 text-stone-400 shadow-sm backdrop-blur-md transition-all active:scale-95 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-300 lg:px-3"
-            >
-              <LogoutIcon className="h-5 w-5 shrink-0" />
-              <span className="sr-only text-[10px] font-bold uppercase tracking-wider whitespace-nowrap lg:not-sr-only">
-                {t("app.logout")}
+                {isDarkBased(theme) ? t("common.themeToLight") : t("common.themeToDark")}
               </span>
             </button>
           </nav>
 
-          <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] shadow-xl shadow-orange-200 flex items-center justify-center text-3xl mb-4">
-            {SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon ?? (
-              <PawIcon className="h-8 w-8 text-white" />
+          <div className="w-16 h-16 overflow-hidden bg-gradient-to-br from-orange-400 to-orange-600 rounded-[2rem] flex items-center justify-center text-3xl mb-4">
+            {activePet?.photo_url ? (
+              <img
+                src={activePet.photo_url}
+                alt={t("petDetails.photoAlt", { name: activePet.name })}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              SPECIES_OPTIONS.find((s) => s.value === activePet?.species)?.icon ?? (
+                <PawIcon className="h-8 w-8 text-white" />
+              )
             )}
           </div>
-          <h1 className="text-3xl font-black text-stone-900 tracking-tight leading-none dark:text-white">
+          <h1 className="text-3xl font-semibold text-stone-900 leading-none dark:text-white">
             {activePet ? (
               <button
                 type="button"
                 onClick={() => {
                   setPetDetailsError(null)
+                  setPetPhotoError(null)
                   setIsPetDetailsOpen(true)
                 }}
                 title={t("petDetails.heading")}
@@ -1016,21 +1062,41 @@ function App() {
 
             {/* FILTTERIT */}
             <section className="no-print space-y-2">
-              <div className="px-2 space-y-0.5">
-                <h3 className="flex items-center gap-1.5 text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
+              <button
+                type="button"
+                onClick={() => setFilterOpen((open) => !open)}
+                aria-expanded={filterOpen}
+                className="flex w-full items-center justify-between gap-2 px-2 text-left"
+              >
+                <h3 className="flex items-center gap-1.5 text-[10px] font-semibold text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
                   {t("app.filterHeading")}
                 </h3>
-                <p className="text-xs text-stone-400 dark:text-stone-500">{t("app.filterDescription")}</p>
-              </div>
-              <div className="rounded-[1.75rem] border border-stone-200/80 bg-white p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+                <span
+                  aria-hidden="true"
+                  className={`text-stone-400 transition-transform dark:text-stone-400 ${filterOpen ? 'rotate-180' : ''}`}
+                >
+                  ▾
+                </span>
+              </button>
+              {filterOpen && (
+                <p className="px-2 text-xs text-stone-400 dark:text-stone-500">{t("app.filterDescription")}</p>
+              )}
+              <div
+                className={`rounded-[1.75rem] border border-stone-200/80 bg-surface p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900 ${
+                  filterOpen ? '' : 'hidden'
+                }`}
+              >
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {filterOptions.map((f) => (
                     <button
                       key={f.id}
-                      onClick={() => setFilter(f.id as any)}
+                      onClick={() => {
+                        setFilter(f.id as any)
+                        setFilterOpen(false)
+                      }}
                       title={f.label}
                       aria-pressed={filter === f.id}
-                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[10px] sm:text-[11px] font-extrabold tracking-wide transition-all ${
                         filter === f.id
                           ? 'bg-stone-800 text-white shadow-md shadow-stone-200 dark:bg-orange-600 dark:shadow-orange-900/30'
                           : 'bg-stone-50 text-stone-500 hover:bg-stone-100 hover:text-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:hover:text-white'
@@ -1047,7 +1113,7 @@ function App() {
                   <span>{t("app.filterActive", { label: activeFilterLabel })}</span>
                   <button
                     onClick={() => setFilter('all')}
-                    className="rounded-full bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-orange-700 transition-all hover:bg-white dark:bg-stone-900/40 dark:text-orange-300 dark:hover:bg-stone-900/70"
+                    className="rounded-full bg-surface/70 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-orange-700 transition-all hover:bg-surface dark:bg-stone-900/40 dark:text-orange-300 dark:hover:bg-stone-900/70"
                   >
                     {t("app.filterClear")}
                   </button>
@@ -1058,7 +1124,7 @@ function App() {
             {/* MERKINNÄT LISTA */}
             <section className="no-print space-y-4">
               <div className="flex justify-between items-end px-2">
-                <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
+                <h3 className="text-[10px] font-semibold text-stone-400 uppercase tracking-[0.15em] dark:text-stone-400">
                   {showAll ? t("app.allEntries") : t("app.latestEntry")}
                 </h3>
                 {filteredEntries.length > 1 && (
@@ -1081,58 +1147,8 @@ function App() {
                   petId={activePetId || undefined}
                   petSpecies={activePet?.species}
                   recentFoods={recentFoods}
+                  onRemoveRecentFood={hideRecentFood}
                 />
-              </div>
-            </section>
-
-            <hr className="no-print border-stone-200/50 my-10 dark:border-stone-700/70" />
-
-            {/* TULOSTUS / RAPORTTI */}
-            <section className="no-print rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
-              <div className="flex flex-col gap-4">
-                <div>
-                  <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
-                  <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                    {t("app.reportIntro")}
-                  </p>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                    {t("app.reportFrom")}
-                    <input
-                      type="date"
-                      value={reportFrom}
-                      onChange={(event) => setReportFrom(event.target.value)}
-                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-                    />
-                  </label>
-                  <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                    {t("app.reportTo")}
-                    <input
-                      type="date"
-                      value={reportTo}
-                      onChange={(event) => setReportTo(event.target.value)}
-                      className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
-                    />
-                  </label>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => openReportPreview(false)}
-                    className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
-                  >
-                    {t("app.openPreview")}
-                  </button>
-                  <button
-                    onClick={printReport}
-                    className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
-                    disabled={reportEntries.length === 0}
-                  >
-                    {t("app.printReport")}
-                  </button>
-                </div>
               </div>
             </section>
 
@@ -1158,15 +1174,15 @@ function App() {
       </section>
       <nav
         aria-label={t("app.bottomNavAria")}
-        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
+        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden dark:border-stone-700 dark:bg-stone-900"
       >
         <div className="mx-auto grid max-w-[760px] grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setActiveView("diary")}
-            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+            className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "diary"
-                ? "bg-stone-800 text-white shadow-md shadow-stone-300 dark:bg-orange-600 dark:shadow-orange-900/30"
+                ? "bg-stone-800 text-white dark:bg-orange-600"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
@@ -1176,16 +1192,16 @@ function App() {
             type="button"
             onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
             disabled={Boolean(editingId)}
-            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none"
+            className="rounded-2xl bg-orange-600 px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400"
           >
             {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
           </button>
           <button
             type="button"
             onClick={() => setActiveView("food-guide")}
-            className={`rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider transition ${
+            className={`rounded-2xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider transition ${
               activeView === "food-guide"
-                ? "bg-orange-600 text-white shadow-md shadow-orange-200"
+                ? "bg-orange-600 text-white"
                 : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
@@ -1198,7 +1214,7 @@ function App() {
           type="button"
           onClick={() => (activePetId ? setIsEntryFormOpen(true) : setIsPetManagerOpen(true))}
           disabled={Boolean(editingId)}
-          className="no-print fixed bottom-6 left-1/2 z-30 hidden -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-black uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:block"
+          className="no-print fixed bottom-6 left-1/2 z-30 hidden -translate-x-1/2 rounded-full bg-orange-600 px-7 py-3 text-sm font-extrabold uppercase tracking-wider text-white shadow-2xl shadow-orange-300/40 transition hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-400 disabled:shadow-none lg:block"
         >
           {editingId ? t("app.editingInProgress") : activePetId ? t("app.addEntry") : t("common.createPet")}
         </button>
@@ -1220,7 +1236,7 @@ function App() {
               type="button"
               onClick={() => setIsPetManagerOpen(false)}
               aria-label={t("common.close")}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-extrabold text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
@@ -1245,8 +1261,83 @@ function App() {
           isSaving={isSavingPetDetails}
           error={petDetailsError}
           onSave={handleUpdatePet}
+          isPhotoBusy={isPetPhotoBusy}
+          photoError={petPhotoError}
+          onUploadPhoto={handleUploadPetPhoto}
+          onRemovePhoto={handleRemovePetPhoto}
           onClose={() => setIsPetDetailsOpen(false)}
         />
+      )}
+      {isReportOpen && (
+        <div
+          className="no-print fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-stone-950/55 sm:p-6 sm:pt-20"
+          onClick={() => setIsReportOpen(false)}
+          role="presentation"
+        >
+          <div
+            className="relative min-h-dvh w-full sm:min-h-0 sm:max-w-2xl"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("app.reportHeading")}
+          >
+            <button
+              type="button"
+              onClick={() => setIsReportOpen(false)}
+              aria-label={t("common.close")}
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-extrabold text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+            >
+              ×
+            </button>
+      <section className="no-print min-h-dvh bg-surface p-5 pt-16 sm:min-h-0 sm:p-6 dark:bg-stone-900">
+        <div className="flex flex-col gap-4">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-300">{t("app.reportHeading")}</h3>
+            <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+              {t("app.reportIntro")}
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              {t("app.reportFrom")}
+              <input
+                type="date"
+                value={reportFrom}
+                onChange={(event) => setReportFrom(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+              />
+            </label>
+            <label className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              {t("app.reportTo")}
+              <input
+                type="date"
+                value={reportTo}
+                onChange={(event) => setReportTo(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => { openReportPreview(false) }}
+              className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+            >
+              {t("app.openPreview")}
+            </button>
+            <button
+              onClick={() => { setIsReportOpen(false); printReport() }}
+              className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+              disabled={reportEntries.length === 0}
+            >
+              {t("app.printReport")}
+            </button>
+          </div>
+        </div>
+      </section>
+          </div>
+        </div>
       )}
       {isSettingsOpen && (
         <div
@@ -1265,11 +1356,18 @@ function App() {
               type="button"
               onClick={() => setIsSettingsOpen(false)}
               aria-label={t("common.close")}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-black text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg font-extrabold text-stone-600 shadow-md transition hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               ×
             </button>
-            <Settings nickname={session.user.nickname} onSave={handleSaveSettings} />
+            <Settings
+              nickname={session.user.nickname}
+              theme={theme}
+              onThemeChange={setTheme}
+              onSave={handleSaveSettings}
+              onLogout={handleLogout}
+              onDeleteAccount={handleDeleteAccount}
+            />
           </section>
         </div>
       )}
@@ -1279,23 +1377,23 @@ function App() {
           onClick={() => setIsEntryFormOpen(false)}
         >
           <section
-            className="min-h-dvh w-full max-h-dvh overflow-y-auto rounded-none border-0 bg-white p-5 shadow-none sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-[2.5rem] sm:border sm:border-white sm:p-8 sm:shadow-2xl sm:shadow-stone-900/35 dark:bg-stone-900 dark:sm:border-stone-700"
+            className="min-h-dvh w-full max-h-dvh overflow-y-auto bg-surface p-5 sm:min-h-0 sm:max-h-[92dvh] sm:max-w-3xl sm:p-8 dark:bg-stone-900"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-6 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-black italic tracking-tight text-stone-800 dark:text-stone-100">
+            <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">
+              <h2 className="text-xl font-semibold tracking-tight text-stone-800 dark:text-stone-100">
                 {t("app.entryDialogTitle")}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsEntryFormOpen(false)}
                 aria-label={t("common.close")}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-black text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-lg font-extrabold text-stone-600 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
                 ×
               </button>
             </div>
-            <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} recentFoods={recentFoods} />
+            <EntryForm onAdd={addEntry} onUpdate={updateEntry} petId={activePetId} petSpecies={activePet?.species} recentFoods={recentFoods} onRemoveRecentFood={hideRecentFood} />
           </section>
         </div>
       )}

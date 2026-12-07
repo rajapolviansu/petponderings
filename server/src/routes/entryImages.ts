@@ -12,7 +12,7 @@ import {
 } from "../lib/imageStorage.js"
 import { buildSignedImageUrl } from "../lib/imageSigning.js"
 import { requireAuth } from "../plugins/auth.js"
-import { requirePetEditor, requirePetMember } from "../plugins/petAuth.js"
+import { requirePetOwner } from "../plugins/petAuth.js"
 
 const findEntryInPet = async (petId: string, entryId: string) =>
   db.query.entries.findFirst({ where: and(eq(entries.id, entryId), eq(entries.petId, petId)) })
@@ -22,7 +22,7 @@ const deleteImageSchema = z.object({ path: z.string().min(1) })
 export const registerEntryImageRoutes = async (app: FastifyInstance) => {
   app.post(
     "/pets/:petId/entries/:entryId/images",
-    { preHandler: [requireAuth, requirePetEditor] },
+    { preHandler: [requireAuth, requirePetOwner] },
     async (request, reply) => {
       const { petId, entryId } = request.params as { petId: string; entryId: string }
       const entry = await findEntryInPet(petId, entryId)
@@ -75,7 +75,7 @@ export const registerEntryImageRoutes = async (app: FastifyInstance) => {
 
   app.get(
     "/pets/:petId/entries/:entryId/images/signed-url",
-    { preHandler: [requireAuth, requirePetMember] },
+    { preHandler: [requireAuth, requirePetOwner] },
     async (request, reply) => {
       const { petId, entryId } = request.params as { petId: string; entryId: string }
       const { path: imagePath } = request.query as { path?: string }
@@ -93,7 +93,7 @@ export const registerEntryImageRoutes = async (app: FastifyInstance) => {
 
   app.delete(
     "/pets/:petId/entries/:entryId/images",
-    { preHandler: [requireAuth, requirePetEditor] },
+    { preHandler: [requireAuth, requirePetOwner] },
     async (request, reply) => {
       const { petId, entryId } = request.params as { petId: string; entryId: string }
       const body = deleteImageSchema.safeParse(request.body)

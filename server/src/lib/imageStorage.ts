@@ -56,6 +56,12 @@ export const buildImageStoragePath = (petId: string, entryId: string, mimeType: 
   return `${petId}/${entryId}/${randomUUID()}.${extension}`
 }
 
+export const buildPetPhotoStoragePath = (petId: string, mimeType: string): string | null => {
+  const extension = extensionForMimeType(mimeType)
+  if (!extension) return null
+  return `${petId}/profile/${randomUUID()}.${extension}`
+}
+
 /** Resolves a stored relative path to an absolute path, rejecting traversal outside storageRoot. */
 export const resolveImageAbsolutePath = (relativePath: string): string | null => {
   const absolute = path.resolve(storageRoot, relativePath)

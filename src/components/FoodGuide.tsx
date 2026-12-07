@@ -1,3 +1,4 @@
+import { getFoodPlaceholderKey } from "../i18n/foodPlaceholders"
 import { useEffect, useState } from "react"
 import { describeApiError, foodGuideApi } from "../apiClient"
 import { useOnlineStatus } from "../hooks/useOnlineStatus"
@@ -7,12 +8,17 @@ import { enqueueMutation } from "../offline/outbox"
 import { t } from "../i18n/language"
 import { useTranslation } from "../i18n/useTranslation"
 import { useTimeFormat } from "../i18n/useTimeFormat"
+import type { PetSpecies } from "../types"
 
 interface Props {
   userId: string
   petId: string | null
   petName?: string | null
   petSpecies?: string | null
+}
+
+const DEFAULT_GUIDE_KEY: Partial<Record<PetSpecies, string>> = {
+  lizard: "foodGuide.defaultGuideLizard",
 }
 
 const createDefaultGuide = (petName?: string | null, petSpecies?: string | null) => {
@@ -26,7 +32,7 @@ const createDefaultGuide = (petName?: string | null, petSpecies?: string | null)
     return t("foodGuide.defaultGuideCat", { name })
   }
 
-  return t("foodGuide.defaultGuideOther", { name })
+  return t(DEFAULT_GUIDE_KEY[petSpecies as PetSpecies] ?? "foodGuide.defaultGuideLizard", { name })
 }
 
 interface FoodItem {
@@ -408,8 +414,8 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
 
   if (!petId) {
     return (
-      <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
-        <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.noPetHeading")}</h3>
+      <div className="p-1">
+        <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.noPetHeading")}</h3>
         <p className="mt-2 rounded-2xl bg-stone-50 px-4 py-6 text-sm text-stone-500 dark:bg-stone-800 dark:text-stone-300">
           {tr("foodGuide.noPetBody")}
         </p>
@@ -418,10 +424,10 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
   }
 
   return (
-    <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm sm:p-6 dark:border-stone-700 dark:bg-stone-900">
+    <div className="p-1">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.heading")}</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-700 dark:text-stone-100">{tr("foodGuide.heading")}</h3>
           <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             {tr("foodGuide.description")}
           </p>
@@ -433,7 +439,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
               setDraftText(guideText)
               setIsEditing(true)
             }}
-            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
           >
             {tr("foodGuide.edit")}
           </button>
@@ -445,7 +451,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
               setIsEditing(false)
               setError(null)
             }}
-            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+            className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
           >
             {tr("common.cancel")}
           </button>
@@ -460,14 +466,14 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
             value={draftText}
             onChange={(event) => setDraftText(event.target.value)}
             placeholder={defaultGuide}
-            className="h-56 w-full resize-y rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+            className="h-56 w-full resize-y rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
           />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+              className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
             >
               {isSaving ? tr("common.saving") : tr("foodGuide.saveGuide")}
             </button>
@@ -488,7 +494,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
         <p className="mt-3 text-[11px] font-medium text-stone-400 dark:text-stone-500">{tr("foodGuide.lastUpdated", { date: updatedLabel })}</p>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 border-t border-stone-300 dark:border-stone-700 pt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-stone-500 dark:text-stone-400">
             {tr("foodGuide.checklistIntro")}
@@ -501,7 +507,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                 setIsFoodEditing(true)
                 setError(null)
               }}
-              className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+              className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
             >
               {tr("foodGuide.editLists")}
             </button>
@@ -511,7 +517,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                 type="button"
                 onClick={handleFoodSave}
                 disabled={isFoodSaving}
-                className="rounded-xl bg-orange-600 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+                className="rounded-xl bg-orange-600 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
               >
                 {isFoodSaving ? tr("common.saving") : tr("foodGuide.saveLists")}
               </button>
@@ -522,7 +528,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                   setIsFoodEditing(false)
                   setError(null)
                 }}
-                className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+                className="rounded-xl bg-stone-100 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
               >
                 {tr("common.cancel")}
               </button>
@@ -537,7 +543,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
             return (
               <article key={category} className={`rounded-2xl border p-4 ${meta.cardClass} ${meta.darkCardClass}`}>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${meta.badgeClass} ${meta.darkBadgeClass}`}
+                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] ${meta.badgeClass} ${meta.darkBadgeClass}`}
                 >
                   <span className="mr-1">{meta.emoji}</span>
                   {tr(meta.titleKey)}
@@ -547,13 +553,13 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                   {isFoodEditing ? (
                     <>
                       {foods.map((item, index) => (
-                        <li key={item.id} className="space-y-1 rounded-xl bg-white/70 p-2 dark:bg-stone-900/60">
+                        <li key={item.id} className="space-y-1 rounded-xl bg-surface/70 p-2 dark:bg-stone-900/60">
                           <input
                             type="text"
                             value={item.name}
                             onChange={(event) => handleFoodChange(category, index, "name", event.target.value)}
-                            placeholder={tr("foodGuide.foodNamePlaceholder")}
-                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-sm text-stone-800 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                            placeholder={tr(getFoodPlaceholderKey(petSpecies))}
+                            className="w-full rounded-lg border border-stone-200 bg-surface px-2 py-1 text-sm text-stone-800 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                           />
                           <div className="flex gap-1">
                             <input
@@ -561,12 +567,12 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                               value={item.info}
                               onChange={(event) => handleFoodChange(category, index, "info", event.target.value)}
                               placeholder={tr("foodGuide.foodInfoPlaceholder")}
-                              className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700 outline-none ring-orange-200 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                              className="w-full rounded-lg border border-stone-200 bg-surface px-2 py-1 text-xs text-stone-700 outline-none ring-orange-500 transition focus:ring-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
                             />
                             <button
                               type="button"
                               onClick={() => handleFoodRemove(category, index)}
-                              className="rounded-lg bg-stone-200 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-stone-700 transition hover:bg-stone-300 dark:bg-stone-700 dark:text-stone-200 dark:hover:bg-stone-600"
+                              className="rounded-lg bg-stone-200 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-stone-700 transition hover:bg-stone-300 dark:bg-stone-700 dark:text-stone-200 dark:hover:bg-stone-600"
                             >
                               {tr("foodGuide.removeFood")}
                             </button>
@@ -577,7 +583,7 @@ const FoodGuide = ({ userId, petId, petName, petSpecies }: Props) => {
                         <button
                           type="button"
                           onClick={() => handleFoodAdd(category)}
-                          className="w-full rounded-lg border border-dashed border-stone-300 bg-white/80 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-stone-600 transition hover:bg-white dark:border-stone-600 dark:bg-stone-900/70 dark:text-stone-300 dark:hover:bg-stone-800"
+                          className="w-full rounded-lg border border-dashed border-stone-300 bg-surface/80 px-2 py-1 text-[11px] font-extrabold uppercase tracking-wide text-stone-600 transition hover:bg-surface dark:border-stone-600 dark:bg-stone-900/70 dark:text-stone-300 dark:hover:bg-stone-800"
                         >
                           {tr("foodGuide.addRow")}
                         </button>

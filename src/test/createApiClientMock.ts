@@ -40,6 +40,7 @@ export function createApiClientMockModule() {
       login: vi.fn().mockResolvedValue({ user: mockSession.user }),
       register: vi.fn().mockResolvedValue({ user: mockSession.user }),
       logout: vi.fn().mockResolvedValue({ ok: true }),
+      deleteAccount: vi.fn().mockResolvedValue({ ok: true }),
       requestPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
       confirmPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
       updateSettings: vi.fn((settings: Partial<typeof mockSession.user>) =>
@@ -52,10 +53,11 @@ export function createApiClientMockModule() {
       update: vi.fn((petId: string, updates: Partial<Pet>) =>
         Promise.resolve({ ...mockPet, id: petId, ...updates })
       ),
+      uploadPhoto: vi.fn((petId: string) =>
+        Promise.resolve({ ...mockPet, id: petId, photo_url: "http://localhost:3001/storage/image?path=x" })
+      ),
+      removePhoto: vi.fn((petId: string) => Promise.resolve({ ...mockPet, id: petId, photo_url: null })),
       remove: vi.fn().mockResolvedValue({ ok: true }),
-    },
-    petMembershipsApi: {
-      claim: vi.fn().mockResolvedValue({ ok: true }),
     },
     entriesApi: {
       list: vi.fn().mockResolvedValue([]),

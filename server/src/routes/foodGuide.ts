@@ -4,22 +4,22 @@ import { z } from "zod"
 import { db } from "../db/client.js"
 import { foodGuide } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
-import { requirePetEditor, requirePetMember } from "../plugins/petAuth.js"
+import { requirePetOwner } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 const upsertFoodGuideSchema = z.object({
   content: z.string().default(""),
-  foodLists: z.record(z.unknown()).default({}),
+  foodLists: z.record(z.string(), z.unknown()).default({}),
 })
 
 export const registerFoodGuideRoutes = async (app: FastifyInstance) => {
-  app.get("/pets/:petId/food-guide", { preHandler: [requireAuth, requirePetMember] }, async (request) => {
+  app.get("/pets/:petId/food-guide", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
     const guide = await db.query.foodGuide.findFirst({ where: eq(foodGuide.petId, petId) })
     return { foodGuide: guide ?? null }
   })
 
-  app.put("/pets/:petId/food-guide", { preHandler: [requireAuth, requirePetEditor] }, async (request, reply) => {
+  app.put("/pets/:petId/food-guide", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
     const { petId } = request.params as { petId: string }
     const body = upsertFoodGuideSchema.safeParse(request.body)
     if (!body.success) {

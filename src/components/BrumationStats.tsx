@@ -30,22 +30,22 @@ export const BrumationStats = ({ entries }: Props) => {
   const isWarning = Number(weightLossPercent) >= 10;
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-md mb-6 border-2 border-indigo-100">
+    <div className="mb-6 p-2">
       <div className="flex items-center gap-2 mb-4">
         <span className="text-2xl">❄️</span>
-        <h3 className="text-lg font-bold text-indigo-900">Talvilevon seuranta</h3>
+        <h3 className="text-lg font-semibold text-indigo-900">Talvilevon seuranta</h3>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-indigo-50 p-3 rounded-xl text-center">
           <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Alkupaino</p>
-          <p className="text-xl font-black text-indigo-900">{startWeight}g</p>
+          <p className="text-xl font-extrabold text-indigo-900">{startWeight}g</p>
         </div>
         <div className={`p-3 rounded-xl text-center ${isWarning ? 'bg-red-50' : 'bg-green-50'}`}>
           <p className={`text-[10px] font-bold uppercase tracking-wider ${isWarning ? 'text-red-400' : 'text-green-400'}`}>
             Muutos
           </p>
-          <p className={`text-xl font-black ${isWarning ? 'text-red-600' : 'text-green-600'}`}>
+          <p className={`text-xl font-extrabold ${isWarning ? 'text-red-600' : 'text-green-600'}`}>
             -{weightLossPercent}%
           </p>
         </div>

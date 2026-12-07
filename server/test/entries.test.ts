@@ -15,11 +15,6 @@ const createPet = async (cookie: string) => {
   return created.json().pet.id as string
 }
 
-const inviteAndClaim = async (ownerCookie: string, petId: string, memberCookie: string, email: string, role: string) => {
-  await authedInject(app, ownerCookie, { method: "POST", url: `/pets/${petId}/members`, payload: { email, role } })
-  await authedInject(app, memberCookie, { method: "POST", url: "/pet-memberships/claim" })
-}
-
 describe("POST /pets/:petId/entries validation", () => {
   it("rejects a malformed date with 400 instead of a DB error", async () => {
     const { cookie: owner } = await registerUser(app, "entries-validate-date@example.com")
@@ -91,7 +86,7 @@ describe("POST /pets/:petId/entries client-supplied id", () => {
 })
 
 describe("POST /pets/:petId/entries", () => {
-  it("rejects a non-member with 404", async () => {
+  it("rejects a non-owner with 404", async () => {
     const { cookie: owner } = await registerUser(app, "entries-create-owner@example.com")
     const { cookie: stranger } = await registerUser(app, "entries-create-stranger@example.com")
     const petId = await createPet(owner)
@@ -104,27 +99,11 @@ describe("POST /pets/:petId/entries", () => {
     expect(response.statusCode).toBe(404)
   })
 
-  it("rejects a viewer with 403", async () => {
-    const { cookie: owner } = await registerUser(app, "entries-create-owner2@example.com")
-    const { cookie: viewer, response: viewerRegistered } = await registerUser(app, "entries-create-viewer@example.com")
+  it("lets the owner create an entry owned by themselves", async () => {
+    const { cookie: owner, response: ownerRegistered } = await registerUser(app, "entries-create-owner3@example.com")
     const petId = await createPet(owner)
-    await inviteAndClaim(owner, petId, viewer, viewerRegistered.json().user.email, "viewer")
 
-    const response = await authedInject(app, viewer, {
-      method: "POST",
-      url: `/pets/${petId}/entries`,
-      payload: { date: "2026-07-30" },
-    })
-    expect(response.statusCode).toBe(403)
-  })
-
-  it("lets an editor create an entry owned by themselves", async () => {
-    const { cookie: owner } = await registerUser(app, "entries-create-owner3@example.com")
-    const { cookie: editor, response: editorRegistered } = await registerUser(app, "entries-create-editor@example.com")
-    const petId = await createPet(owner)
-    await inviteAndClaim(owner, petId, editor, editorRegistered.json().user.email, "editor")
-
-    const response = await authedInject(app, editor, {
+    const response = await authedInject(app, owner, {
       method: "POST",
       url: `/pets/${petId}/entries`,
       payload: {
@@ -140,7 +119,7 @@ describe("POST /pets/:petId/entries", () => {
     const { entry } = response.json()
     expect(entry).toMatchObject({
       petId,
-      userId: editorRegistered.json().user.id,
+      userId: ownerRegistered.json().user.id,
       food: "salaattia",
       weight: "12.5",
       hasPooped: true,
@@ -150,7 +129,7 @@ describe("POST /pets/:petId/entries", () => {
 })
 
 describe("GET /pets/:petId/entries", () => {
-  it("lists entries scoped to the pet for any member, newest first", async () => {
+  it("lists entries scoped to the pet for the owner, newest first", async () => {
     const { cookie: owner } = await registerUser(app, "entries-list-owner@example.com")
     const petId = await createPet(owner)
 

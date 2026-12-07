@@ -1,3 +1,4 @@
+import { getFoodPlaceholderKey } from "../i18n/foodPlaceholders"
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { DiaryEntry, displayWeightToGrams, gramsToDisplayWeight, getWeightUnit, PetSpecies, SPECIES_CARE_CATEGORIES } from "../types"
 import { describeApiError, entriesApi, imagesApi } from "../apiClient"
@@ -23,11 +24,12 @@ interface Props {
   petId?: string
   petSpecies?: string
   recentFoods?: string[]
+  onRemoveRecentFood?: (food: string) => void
 }
 
 type ToggleField = "hasPooped" | "isShedding" | "calciumGiven" | "vitaminGiven" | "calciumD3Given" | "is_brumating" | "medicationGiven"
 
-const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies, recentFoods }: Props) => {
+const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpecies, recentFoods, onRemoveRecentFood }: Props) => {
   const { t } = useTranslation()
   const isOnline = useOnlineStatus()
   const [uploadingCount, setUploadingCount] = useState(0)
@@ -45,6 +47,7 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
    * time — a value captured by the effect's own closure at mount would go
    * stale the moment a quick-add reset regenerates it.
    */
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const entryIdRef = useRef(editingEntry?.id ?? crypto.randomUUID())
   const entryExistsRef = useRef(Boolean(editingEntry))
   const ensureEntryPromiseRef = useRef<Promise<void> | null>(null)
@@ -316,14 +319,14 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     <button
       type="button"
       onClick={() => setFormData({ ...formData, [field]: !formData[field] })}
-      className={`flex flex-col items-center justify-center p-2 rounded-[1.5rem] border-2 transition-all duration-300 min-h-[64px] ${
+      className={`flex flex-col items-center justify-center px-1 py-2.5 rounded-2xl border-2 transition-all duration-300 min-h-[60px] sm:min-h-[64px] sm:p-2 sm:rounded-[1.5rem] ${
         formData[field]
         ? `${color} border-transparent shadow-lg scale-105`
-        : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
+        : "bg-surface border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
-      <Glyph icon={icon} className="h-4 w-4 mb-1" />
-      <span className="text-[8px] font-black uppercase tracking-tighter text-center leading-none">
+      <Glyph icon={icon} className="h-4 w-4 mb-0.5 sm:mb-1" />
+      <span className="text-[8px] font-extrabold uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
     </button>
@@ -340,31 +343,28 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
     <button
       type="button"
       onClick={() => toggleCareFlag(flagKey)}
-      className={`flex flex-col items-center justify-center p-2 rounded-[1.5rem] border-2 transition-all duration-300 min-h-[64px] ${
+      className={`flex flex-col items-center justify-center px-1 py-2.5 rounded-2xl border-2 transition-all duration-300 min-h-[60px] sm:min-h-[64px] sm:p-2 sm:rounded-[1.5rem] ${
         formData.care_flags?.[flagKey]
         ? `${color} border-transparent shadow-lg scale-105`
-        : "bg-white border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
+        : "bg-surface border-stone-100 text-stone-400 opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
       }`}
     >
-      <Glyph icon={icon} className="h-4 w-4 mb-1" />
-      <span className="text-[8px] font-black uppercase tracking-tighter text-center leading-none">
+      <Glyph icon={icon} className="h-4 w-4 mb-0.5 sm:mb-1" />
+      <span className="text-[8px] font-extrabold uppercase tracking-tighter text-center leading-none">
         {label}
       </span>
     </button>
   )
 
-  const isReptile = petSpecies === "lizard" || petSpecies === "snake"
+  const isReptile = petSpecies === "lizard"
   const showLength = petSpecies !== "cat" && petSpecies !== "dog"
   const speciesCareCategories = SPECIES_CARE_CATEGORIES[petSpecies as PetSpecies] ?? []
   const weightUnit = getWeightUnit(petSpecies)
-  const foodPlaceholderKey =
-    petSpecies === "cat" ? "entryForm.foodPlaceholderCat"
-    : petSpecies === "dog" ? "entryForm.foodPlaceholderDog"
-    : "entryForm.foodPlaceholder"
+  const foodPlaceholderKey = getFoodPlaceholderKey(petSpecies)
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+      <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2">
         <ToggleBox label={t("tags.poop")} icon="💩" field="hasPooped" color="bg-orange-500 text-white" />
         {isReptile && <ToggleBox label={t("tags.shed")} icon="🦎" field="isShedding" color="bg-blue-500 text-white" />}
         {isReptile && <ToggleBox label={t("tags.calcium")} icon="🦴" field="calciumGiven" color="bg-yellow-400 text-stone-800" />}
@@ -386,68 +386,85 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
       {formData.medicationGiven && (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.medicationLabel")}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.medicationLabel")}</label>
             <input
               placeholder={t("entryForm.medicationPlaceholder")}
               value={formData.medicationName ?? ""}
               onChange={(e) => setFormData({ ...formData, medicationName: e.target.value })}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dosageLabel")}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dosageLabel")}</label>
             <input
               placeholder={t("entryForm.dosagePlaceholder")}
               value={formData.medicationDosage ?? ""}
               onChange={(e) => setFormData({ ...formData, medicationDosage: e.target.value })}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
             />
           </div>
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         <div>
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dateLabel")}</label>
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.dateLabel")}</label>
           <input 
             type="date" 
             value={formData.date}
             onChange={(e) => setFormData({...formData, date: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 text-stone-800 font-bold focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
+            className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 text-stone-800 font-bold focus:ring-2 focus:ring-orange-500 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.foodLabel")}</label>
           {recentFoods && recentFoods.length > 0 && (
             <div className="flex flex-wrap gap-2 px-1 pb-1" aria-label={t("entryForm.recentFoodsLabel")}>
-              {recentFoods.map((foodOption) => (
-                <button
-                  key={foodOption}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, food: foodOption })}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                    formData.food === foodOption
-                    ? "bg-orange-500 text-white"
-                    : "bg-stone-100 text-stone-500 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
-                  }`}
-                >
-                  {foodOption}
-                </button>
-              ))}
+              {recentFoods.map((foodOption) => {
+                const selected = formData.food === foodOption
+                return (
+                  <div
+                    key={foodOption}
+                    className={`flex items-center rounded-full text-xs font-bold transition-all ${
+                      selected
+                        ? "bg-orange-500 text-white"
+                        : "bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-300"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, food: foodOption })}
+                      className={`py-1.5 rounded-full ${onRemoveRecentFood ? "pl-3 pr-1" : "px-3"}`}
+                    >
+                      {foodOption}
+                    </button>
+                    {onRemoveRecentFood && (
+                      <button
+                        type="button"
+                        aria-label={t("entryForm.removeRecentFood", { food: foodOption })}
+                        onClick={() => onRemoveRecentFood(foodOption)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-base leading-none opacity-70 hover:opacity-100"
+                      >
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
           <input
             placeholder={t(foodPlaceholderKey)}
             value={formData.food}
             onChange={(e) => setFormData({...formData, food: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+            className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
         {isReptile && (
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.waterLabel")}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.waterLabel")}</label>
             <input
               type="number"
               min={0}
@@ -468,57 +485,66 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
 
                 setFormData({ ...formData, water: Math.max(0, parsed) })
               }}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 transition-all outline-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
             />
           </div>
         )}
 
         <div className={showLength ? "grid grid-cols-2 gap-4" : "grid grid-cols-1 gap-4"}>
           <div className="space-y-1">
-            <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel", { unit: weightUnit })}</label>
+            <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.weightLabel", { unit: weightUnit })}</label>
             <input
               type="number"
               step="any"
               value={formData.weight ? gramsToDisplayWeight(formData.weight, weightUnit) : ''}
               onChange={(e) => setFormData({...formData, weight: displayWeightToGrams(Number(e.target.value), weightUnit)})}
-              className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
+              className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 focus:ring-2 focus:ring-orange-500 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
             />
           </div>
           {showLength && (
             <div className="space-y-1">
-              <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.lengthLabel")}</label>
+              <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.lengthLabel")}</label>
               <input
                 type="number"
                 value={formData.length || ''}
                 onChange={(e) => setFormData({...formData, length: Number(e.target.value)})}
-                className="w-full bg-stone-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-orange-200 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
+                className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 focus:ring-2 focus:ring-orange-500 transition-all outline-none dark:bg-stone-800 dark:text-stone-100"
               />
             </div>
           )}
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.notesLabel")}</label>
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">{t("entryForm.notesLabel")}</label>
           <textarea
             placeholder={t("entryForm.notesPlaceholder")}
             value={formData.notes}
             onChange={(e) => setFormData({...formData, notes: e.target.value})}
-            className="w-full bg-stone-50 border-none rounded-2xl p-4 h-28 placeholder:text-stone-300 focus:ring-2 focus:ring-orange-200 transition-all outline-none resize-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
+            className="w-full bg-stone-50 border-none rounded-xl px-4 py-2.5 sm:rounded-2xl sm:p-4 h-20 sm:h-28 placeholder:text-stone-500 focus:ring-2 focus:ring-orange-500 transition-all outline-none resize-none dark:bg-stone-800 dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-stone-400 uppercase ml-2 tracking-widest">
+          <label className="text-[10px] font-extrabold text-stone-400 uppercase ml-2 tracking-widest">
             {t("entryForm.imagesLabel", { count: imagePaths.length, max: MAX_ENTRY_IMAGES })}
           </label>
           <input
+            ref={imageInputRef}
             type="file"
             accept="image/*"
             multiple
             onChange={handleImageFileChange}
             disabled={isUploadingImage || !canAddMoreImages || !isOnline}
-            className="block w-full text-xs text-stone-500 file:mr-4 file:rounded-full file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-bold file:text-orange-700 hover:file:bg-orange-200 disabled:opacity-50 dark:text-stone-400 dark:file:bg-orange-900/40 dark:file:text-orange-200 dark:hover:file:bg-orange-900/60"
+            className="hidden"
           />
+          <button
+            type="button"
+            onClick={() => imageInputRef.current?.click()}
+            disabled={isUploadingImage || !canAddMoreImages || !isOnline}
+            className="rounded-full bg-orange-100 px-4 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-orange-900/40 dark:text-orange-200 dark:hover:bg-orange-900/60"
+          >
+            {t("entryForm.addImages")}
+          </button>
           {!isOnline && (
             <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
               {t("entryForm.imagesOfflineNotice")}
@@ -550,16 +576,16 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
         )}
       </div>
 
-      <div className="flex flex-col gap-2 pt-2">
+      <div className="flex flex-row gap-3 pt-2">
         <button
           type="submit"
           disabled={isUploadingImage}
-          className="w-full bg-orange-600 text-white font-black py-5 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-0 bg-orange-600 text-white font-extrabold py-4 sm:py-5 px-3 rounded-[2rem] shadow-xl shadow-orange-200 hover:bg-orange-700 active:scale-[0.98] transition-all uppercase tracking-wider text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isUploadingImage ? t("entryForm.uploadingImages") : editingEntry ? t("entryForm.saveChanges") : t("entryForm.saveEntry")}
         </button>
         {onCancelEdit && (
-          <button type="button" onClick={handleCancelEdit} className="text-stone-400 text-[10px] font-black uppercase tracking-widest py-2 dark:text-stone-500">
+          <button type="button" onClick={handleCancelEdit} className="flex-1 min-w-0 bg-stone-100 text-stone-600 border border-stone-200 font-extrabold py-4 sm:py-5 px-3 rounded-[2rem] hover:bg-stone-200 active:scale-[0.98] transition-all uppercase tracking-wider text-sm dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700 dark:hover:bg-stone-700">
             {t("common.cancel")}
           </button>
         )}

@@ -5,7 +5,7 @@ import { db } from "../db/client.js"
 import { entries } from "../db/schema.js"
 import { isUniqueViolation } from "../lib/dbErrors.js"
 import { requireAuth } from "../plugins/auth.js"
-import { requirePetEditor, requirePetMember } from "../plugins/petAuth.js"
+import { requirePetOwner } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
 
 const numericInput = z
@@ -37,7 +37,7 @@ const entryFieldsSchema = z.object({
   medicationGiven: z.boolean().optional(),
   medicationName: z.string().trim().optional(),
   medicationDosage: z.string().trim().optional(),
-  careFlags: z.record(z.boolean()).optional(),
+  careFlags: z.record(z.string(), z.boolean()).optional(),
   imagePaths: z.array(z.string()).optional(),
 })
 
@@ -54,20 +54,20 @@ const findEntryInPet = async (petId: string, entryId: string) =>
   db.query.entries.findFirst({ where: and(eq(entries.id, entryId), eq(entries.petId, petId)) })
 
 export const registerEntryRoutes = async (app: FastifyInstance) => {
-  app.get("/pets/:petId/entries", { preHandler: [requireAuth, requirePetMember] }, async (request) => {
+  app.get("/pets/:petId/entries", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
     const rows = await db.query.entries.findMany({ where: eq(entries.petId, petId), orderBy: desc(entries.date) })
     return { entries: rows }
   })
 
-  app.get("/pets/:petId/entries/:entryId", { preHandler: [requireAuth, requirePetMember] }, async (request, reply) => {
+  app.get("/pets/:petId/entries/:entryId", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
     const { petId, entryId } = request.params as { petId: string; entryId: string }
     const entry = await findEntryInPet(petId, entryId)
     if (!entry) return reply.code(404).send({ error: "Entry not found" })
     return { entry }
   })
 
-  app.post("/pets/:petId/entries", { preHandler: [requireAuth, requirePetEditor] }, async (request, reply) => {
+  app.post("/pets/:petId/entries", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
     const { petId } = request.params as { petId: string }
     const body = createEntrySchema.safeParse(request.body)
     if (!body.success) {
@@ -91,7 +91,7 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
     return reply.code(201).send({ entry })
   })
 
-  app.patch("/pets/:petId/entries/:entryId", { preHandler: [requireAuth, requirePetEditor] }, async (request, reply) => {
+  app.patch("/pets/:petId/entries/:entryId", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
     const { petId, entryId } = request.params as { petId: string; entryId: string }
     const body = updateEntrySchema.safeParse(request.body)
     if (!body.success) {
@@ -106,7 +106,7 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
     return { entry }
   })
 
-  app.delete("/pets/:petId/entries/:entryId", { preHandler: [requireAuth, requirePetEditor] }, async (request, reply) => {
+  app.delete("/pets/:petId/entries/:entryId", { preHandler: [requireAuth, requirePetOwner] }, async (request, reply) => {
     const { petId, entryId } = request.params as { petId: string; entryId: string }
     const existing = await findEntryInPet(petId, entryId)
     if (!existing) return reply.code(404).send({ error: "Entry not found" })

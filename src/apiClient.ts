@@ -1,4 +1,4 @@
-import type { DiaryEntry, Pet, PetMember, PetMemberRole, PetSpecies } from "./types"
+import type { DiaryEntry, Pet, PetSpecies } from "./types"
 import { t } from "./i18n/language"
 
 export class ApiError extends Error {
@@ -136,7 +136,8 @@ const putJson = sendJson("PUT")
 const patchJson = sendJson("PATCH")
 
 export const authApi = {
-  register: (email: string, password: string) => postJson<{ user: ApiUser }>("/auth/register", { email, password }),
+  register: (email: string, password: string, language: "fi" | "en") =>
+    postJson<{ user: ApiUser }>("/auth/register", { email, password, language }),
 
   login: (email: string, password: string) => postJson<{ user: ApiUser }>("/auth/login", { email, password }),
 
@@ -145,6 +146,13 @@ export const authApi = {
   getSession: () => apiRequest<{ user: ApiUser | null }>("/auth/session"),
 
   updateSettings: (settings: UserSettingsPayload) => patchJson<{ user: ApiUser }>("/auth/me", settings),
+
+  deleteAccount: (password: string) =>
+    apiRequest<{ ok: true }>("/auth/me", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    }),
 
   requestPasswordReset: (email: string) => postJson<{ ok: true }>("/auth/reset-password", { email }),
 
@@ -167,6 +175,7 @@ interface ApiPet {
   breed: string | null
   age: string | null
   notes: string | null
+  photoUrl: string | null
   createdBy: string
   createdAt: string
   updatedAt: string
@@ -197,16 +206,6 @@ interface ApiEntry {
   createdAt: string
 }
 
-interface ApiPetMember {
-  id: string
-  petId: string
-  userId: string | null
-  email: string | null
-  role: PetMemberRole
-  acceptedAt: string | null
-  createdAt: string
-}
-
 export interface ApiFoodGuide {
   petId: string
   userId: string | null
@@ -231,6 +230,7 @@ const toPet = (row: ApiPet): Pet => ({
   breed: row.breed,
   age: row.age === null ? null : Number(row.age),
   notes: row.notes,
+  photo_url: row.photoUrl ? apiUrl(row.photoUrl) : null,
   created_by: row.createdBy,
   created_at: row.createdAt,
   updated_at: row.updatedAt
@@ -305,13 +305,12 @@ export const petsApi = {
   create: async (
     name: string,
     species: PetSpecies,
-    memberEmails: string[],
     breed?: string,
     age?: number | null
   ): Promise<Pet> => {
     const { pet } = await postJson<{ pet: ApiPet }>(
       "/pets",
-      omitEmpty({ name, species, memberEmails, breed: breed || undefined, age })
+      omitEmpty({ name, species, breed: breed || undefined, age })
     )
     return toPet(pet)
   },
@@ -336,34 +335,19 @@ export const petsApi = {
     return toPet(pet)
   },
 
-  remove: (petId: string) => apiRequest<{ ok: true }>(`/pets/${petId}`, { method: "DELETE" })
-}
-
-export const petMembershipsApi = {
-  /** Replaces the claim_pet_memberships_for_current_user RPC. */
-  claim: () => apiRequest<{ ok: true }>("/pet-memberships/claim", { method: "POST" })
-}
-
-const toPetMember = (row: ApiPetMember): PetMember => ({
-  id: row.id,
-  pet_id: row.petId,
-  user_id: row.userId,
-  email: row.email,
-  role: row.role,
-  accepted_at: row.acceptedAt,
-  created_at: row.createdAt
-})
-
-export const petMembersApi = {
-  list: async (petId: string): Promise<PetMember[]> => {
-    const { members } = await apiRequest<{ members: ApiPetMember[] }>(`/pets/${petId}/members`)
-    return members.map(toPetMember)
+  uploadPhoto: async (petId: string, file: File): Promise<Pet> => {
+    const formData = new FormData()
+    formData.append("file", file)
+    const { pet } = await apiRequest<{ pet: ApiPet }>(`/pets/${petId}/photo`, { method: "PUT", body: formData })
+    return toPet(pet)
   },
 
-  invite: async (petId: string, email: string, role: PetMemberRole): Promise<PetMember> => {
-    const { member } = await postJson<{ member: ApiPetMember }>(`/pets/${petId}/members`, { email, role })
-    return toPetMember(member)
-  }
+  removePhoto: async (petId: string): Promise<Pet> => {
+    const { pet } = await apiRequest<{ pet: ApiPet }>(`/pets/${petId}/photo`, { method: "DELETE" })
+    return toPet(pet)
+  },
+
+  remove: (petId: string) => apiRequest<{ ok: true }>(`/pets/${petId}`, { method: "DELETE" })
 }
 
 export const entriesApi = {
