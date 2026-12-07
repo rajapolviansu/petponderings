@@ -284,7 +284,3 @@ The root [`Dockerfile`](Dockerfile) builds the frontend (Vite + nginx, proxying 
 - Mount a persistent volume at `/app/uploads` on the backend, or use Backblaze B2 for images (see [`server/README.md`](server/README.md#storing-images-in-backblaze-b2)).
 
 See [`server/README.md`](server/README.md) for migrations, health checks and the rest of the backend setup.
-
-## 📝 Changelog
-
-Notable changes are tracked in [`CHANGELOG.md`](CHANGELOG.md).

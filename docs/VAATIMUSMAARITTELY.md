@@ -4,8 +4,8 @@
 |---|---|
 | **Versio** | 1.0 (luonnos) |
 | **Päiväys** | 2.11.2026 |
-| **Sovelluksen versio** | 2.2.0 (ks. [`CHANGELOG.md`](../CHANGELOG.md)) |
-| **Tila** | Laadittu olemassa olevan toteutuksen pohjalta (koodi, README, CHANGELOG, tietokantaskeema) |
+| **Sovelluksen versio** | 2.2.0 |
+| **Tila** | Laadittu olemassa olevan toteutuksen pohjalta (koodi, README, tietokantaskeema) |
 
 > Tämä dokumentti kuvaa, **mitä** sovelluksen tulee tehdä. Tekninen toteutus on kuvattu tiedostoissa
 > [`README.md`](../README.md), [`server/README.md`](../server/README.md),
@@ -221,8 +221,6 @@ Tarkempi kuvaus: [`OFFLINE_SUPPORT.md`](OFFLINE_SUPPORT.md).
 |---|---|
 | NFR-MNT-01 | Koodi on TypeScriptillä; frontend ja backend testataan Vitestillä. Uusille ominaisuuksille kirjoitetaan testit. |
 | NFR-MNT-02 | Lajikohtaiset hoitotoimet voi lisätä ilman tietokantamuutosta. |
-| NFR-MNT-03 | Merkittävät muutokset kirjataan [`CHANGELOG.md`](../CHANGELOG.md)-tiedostoon. |
-
 ### 4.6 Yhteensopivuus
 
 | ID | Vaatimus |
