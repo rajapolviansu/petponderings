@@ -280,7 +280,3 @@ See [`server/README.md`](server/README.md) for migrations, health checks and the
 ## 📝 Changelog
 
 Notable changes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
-
-## 📄 License
-
-This project is licensed under the MIT License.
