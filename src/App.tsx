@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { getRecentFoods, loadHiddenFoods, saveHiddenFoods } from "./utils/recentFoods"
-import { createPortal } from "react-dom"
 import { DiaryEntry, Pet, SPECIES_OPTIONS, PetSpecies, SPECIES_CARE_CATEGORIES } from "./types"
 import EntryForm from "./components/EntryForm"
 import EntryList from "./components/EntryList"
@@ -8,6 +7,7 @@ import Stats from "./components/Stats"
 import Login from "./components/Login"
 import PrintableReport from "./components/PrintableReport"
 import FoodGuide from "./components/FoodGuide"
+import { useMediaQuery } from "./hooks/useMediaQuery"
 import PetManager from "./components/PetManager"
 import PetDetailsModal from "./components/PetDetailsModal"
 import { PawIcon } from "./components/PawIcon"
@@ -106,6 +106,7 @@ const getInitialView = (): "diary" | "food-guide" => {
 function App() {
   const { t, language } = useTranslation()
   const isOnline = useOnlineStatus()
+  const isDesktop = useMediaQuery("(min-width: 1024px)")
   const [pendingSyncCount, setPendingSyncCount] = useState(0)
   const [session, setSession] = useState<Session>(null)
   const [resetToken, setResetToken] = useState<string | null>(() => getInitialResetToken())
@@ -145,8 +146,7 @@ function App() {
   const [pendingDeleteEntryId, setPendingDeleteEntryId] = useState<string | null>(null)
   const [petError, setPetError] = useState<string | null>(null)
   const [petNotice, setPetNotice] = useState<string | null>(null)
-  const [reportPreviewWindow, setReportPreviewWindow] = useState<Window | null>(null)
-  const [reportPreviewContainer, setReportPreviewContainer] = useState<HTMLElement | null>(null)
+  const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false)
   const [activeView, setActiveView] = useState<"diary" | "food-guide">(() => getInitialView())
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isPetManagerOpen, setIsPetManagerOpen] = useState(false)
@@ -729,10 +729,9 @@ function App() {
       // The route scopes the update to the active pet, and the server answers 404 if
       // the entry belongs to another pet — the same guard as the previous pet_id filter.
       const saved = await entriesApi.update(activePetId, updated.id, updated)
-      // A brand-new entry can reach here already saved server-side (EntryForm
-      // creates it early so an image has an entry row to attach to before the
-      // rest of the form is submitted) without ever going through addEntry,
-      // so it may not be in local state yet — upsert instead of assuming a match.
+      // EntryForm calls this for a brand-new entry once its images were uploaded
+      // (the server already holds the row and the image paths) — upsert so it
+      // works whether or not addEntry's result is in local state yet.
       setEntries((prev) => (prev.some((e) => e.id === saved.id) ? prev.map((e) => (e.id === saved.id ? saved : e)) : [saved, ...prev]))
       setEditingId(null)
       returnToDiaryHome(true)
@@ -847,66 +846,6 @@ function App() {
     .filter(f => !('hiddenFor' in f) || !f.hiddenFor?.includes(activePet?.species as PetSpecies))
   const activeFilterLabel = filterOptions.find((f) => f.id === filter)?.label ?? ''
 
-  const resetReportPreviewState = () => {
-    setReportPreviewWindow(null)
-    setReportPreviewContainer(null)
-  }
-
-  const ensureReportPreviewWindow = () => {
-    if (reportPreviewWindow && !reportPreviewWindow.closed && reportPreviewContainer) {
-      reportPreviewWindow.focus()
-      return reportPreviewWindow
-    }
-
-    const popupWindow = window.open(
-      "",
-      "pet-report-preview",
-      "width=980,height=880,resizable=yes,scrollbars=yes"
-    )
-
-    if (!popupWindow) {
-      alert(t("app.previewWindowBlocked"))
-      return null
-    }
-
-    popupWindow.document.documentElement.lang = language
-    popupWindow.document.title = t("app.reportPopupTitle")
-    popupWindow.document.head.innerHTML = ""
-    popupWindow.document.body.innerHTML = ""
-    popupWindow.document.body.className = "bg-agama-bg text-stone-800 dark:bg-stone-950 dark:text-stone-100"
-    applyThemeToDocument(popupWindow.document, theme)
-
-    document.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
-      popupWindow.document.head.appendChild(node.cloneNode(true))
-    })
-
-    const previewRoot = popupWindow.document.createElement("div")
-    previewRoot.id = "report-preview-root"
-    previewRoot.className = "mx-auto max-w-[1120px] px-3 pb-8 pt-6 sm:px-6"
-    popupWindow.document.body.appendChild(previewRoot)
-
-    popupWindow.addEventListener("beforeunload", resetReportPreviewState)
-
-    setReportPreviewWindow(popupWindow)
-    setReportPreviewContainer(previewRoot)
-    popupWindow.focus()
-
-    return popupWindow
-  }
-
-  const openReportPreview = (printAfterOpen = false) => {
-    const wasAlreadyOpen = Boolean(reportPreviewWindow && !reportPreviewWindow.closed)
-    const popupWindow = ensureReportPreviewWindow()
-    if (!popupWindow) return
-
-    popupWindow.focus()
-
-    if (printAfterOpen) {
-      const printDelay = wasAlreadyOpen ? 120 : 500
-      window.setTimeout(() => popupWindow.print(), printDelay)
-    }
-  }
-
   const printReport = () => {
     window.print()
   }
@@ -914,20 +853,6 @@ function App() {
   const toggleTheme = () => {
     setTheme((previous) => (isDarkBased(previous) ? "light" : "dark"))
   }
-
-  useEffect(() => {
-    if (!reportPreviewWindow || reportPreviewWindow.closed) return
-
-    applyThemeToDocument(reportPreviewWindow.document, theme)
-  }, [reportPreviewWindow, theme])
-
-  useEffect(() => {
-    return () => {
-      if (reportPreviewWindow && !reportPreviewWindow.closed) {
-        reportPreviewWindow.close()
-      }
-    }
-  }, [reportPreviewWindow])
 
   useEffect(() => {
     if (editingId) {
@@ -957,6 +882,11 @@ function App() {
       />
     )
   }
+
+  // One shared instance: mounted in the side column on desktop, or as its own view on mobile.
+  const foodGuide = session ? (
+    <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
+  ) : null
 
   return (
     <div className="halloween-backdrop min-h-dvh bg-agama-bg text-stone-800 font-sans transition-colors selection:bg-orange-200 dark:bg-stone-950 dark:text-stone-100 dark:selection:bg-orange-500/40">
@@ -1158,14 +1088,12 @@ function App() {
               </div>
             </section>
 
-            <section className="no-print hidden lg:block">
-              <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
-            </section>
+            {isDesktop && (
+              <section className="no-print">{foodGuide}</section>
+            )}
           </div>
 
-          <section className={`no-print ${activeView === "food-guide" ? "block" : "hidden"} lg:hidden`}>
-            <FoodGuide userId={session.user.id} petId={activePetId} petName={activePet?.name} petSpecies={activePet?.species} />
-          </section>
+          {!isDesktop && activeView === "food-guide" && <section className="no-print">{foodGuide}</section>}
         </main>
       </div>
       <section className="hidden print-area mx-auto max-w-[1120px] px-3 pb-8 pt-6 sm:px-6">
@@ -1327,7 +1255,7 @@ function App() {
 
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => { openReportPreview(false) }}
+              onClick={() => setIsReportPreviewOpen(true)}
               className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
             >
               {t("app.openPreview")}
@@ -1427,9 +1355,24 @@ function App() {
           onCancel={() => setPendingDeleteEntryId(null)}
         />
       )}
-      {reportPreviewContainer &&
-        createPortal(
-          <section className="preview-area">
+      {isReportPreviewOpen && (
+        <div className="no-print fixed inset-0 z-50 overflow-auto bg-agama-bg text-stone-800 dark:bg-stone-950 dark:text-stone-100">
+          <div className="sticky top-0 z-10 flex justify-end gap-2 border-b border-stone-200 bg-agama-bg/95 px-4 py-3 dark:border-stone-800 dark:bg-stone-950/95">
+            <button
+              onClick={printReport}
+              disabled={reportEntries.length === 0}
+              className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300"
+            >
+              {t("app.printReport")}
+            </button>
+            <button
+              onClick={() => setIsReportPreviewOpen(false)}
+              className="rounded-xl bg-stone-100 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+            >
+              {t("common.close")}
+            </button>
+          </div>
+          <section className="mx-auto max-w-[1120px] px-3 pb-8 pt-6 sm:px-6">
             <PrintableReport
               entries={reportEntries}
               dateFrom={reportFrom}
@@ -1438,9 +1381,9 @@ function App() {
               ownerEmail={session.user.email}
               petSpecies={activePet?.species}
             />
-          </section>,
-          reportPreviewContainer
-        )}
+          </section>
+        </div>
+      )}
     </div>
   )
 }

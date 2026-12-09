@@ -109,12 +109,25 @@ describe("App entry form modal", () => {
     })
   })
 
-  it("loads the food guide for the active pet", async () => {
+  it("loads the food guide for the active pet on desktop", async () => {
+    // jsdom has no matchMedia; pretend the viewport is wide enough for the side column.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
     await renderAuthenticatedApp()
 
     await waitFor(() => {
       expect(foodGuideApi.get).toHaveBeenCalledWith(mockPet.id)
     })
+    vi.unstubAllGlobals()
+  })
+
+  it("does not fetch the food guide on mobile until its view is opened", async () => {
+    await renderAuthenticatedApp()
+    expect(foodGuideApi.get).not.toHaveBeenCalled()
   })
 })
 

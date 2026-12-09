@@ -124,7 +124,6 @@ const fi = {
     entryDialogTitle: "Mitä lemmikille kuuluu?",
     petManagerAriaLabel: "Lemmikkien hallinta",
     settingsAriaLabel: "Asetukset",
-    reportPopupTitle: "Eläinlääkäriraportti",
     sessionExpiredAlert: "Sessio vanhentui. Kirjaudu uudelleen.",
     selectPetBeforeSave: "Valitse lemmikki ennen merkinnän tallentamista.",
     saveFailedAlert: "Tallennus epäonnistui: {{message}}",
@@ -134,7 +133,6 @@ const fi = {
     confirmDeleteEntryTitle: "Poistetaanko merkintä?",
     confirmDeleteEntry: "Poistetaanko merkintä pysyvästi?",
     deleteFailedAlert: "Poisto epäonnistui: {{message}}",
-    previewWindowBlocked: "Esikatseluikkunaa ei voitu avata. Tarkista selaimen ponnahdusikkuna-asetus.",
     syncDroppedOne: "1 jonossa ollut muutos hylättiin synkronoinnissa (kohde poistettu, oikeudet muuttuneet tai muutos oli jo tallennettu).",
     syncDroppedOther: "{{count}} jonossa ollutta muutosta hylättiin synkronoinnissa (kohde poistettu, oikeudet muuttuneet tai muutos oli jo tallennettu).",
     loadPetsFailed: "Lemmikkien haku epäonnistui.",
@@ -546,7 +544,6 @@ const en: TranslationTree = {
     entryDialogTitle: "How's your pet doing?",
     petManagerAriaLabel: "Pet management",
     settingsAriaLabel: "Settings",
-    reportPopupTitle: "Veterinary report",
     sessionExpiredAlert: "Session expired. Please log in again.",
     selectPetBeforeSave: "Select a pet before saving an entry.",
     saveFailedAlert: "Save failed: {{message}}",
@@ -556,7 +553,6 @@ const en: TranslationTree = {
     confirmDeleteEntryTitle: "Delete entry?",
     confirmDeleteEntry: "Delete this entry permanently?",
     deleteFailedAlert: "Delete failed: {{message}}",
-    previewWindowBlocked: "Could not open the preview window. Check your browser's pop-up settings.",
     syncDroppedOne:
       "1 queued change was discarded during sync (the item was deleted, permissions changed, or the change was already saved).",
     syncDroppedOther:

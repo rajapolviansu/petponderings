@@ -99,71 +99,33 @@ const cloneFoodLists = (lists: FoodLists): FoodLists => {
 
 const createFoodId = (category: FoodCategory) => `${category}-${Date.now()}-${Math.floor(Math.random() * 100000)}`
 
+const parseFoodItems = (value: unknown, category: FoodCategory, fallback: FoodItem[]): FoodItem[] => {
+  if (!Array.isArray(value)) return fallback
+
+  return value
+    .map((item, index): FoodItem | null => {
+      if (!item || typeof item !== "object") return null
+      const candidate = item as Partial<FoodItem>
+      const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
+      if (!name) return null
+      return {
+        id: typeof candidate.id === "string" && candidate.id.trim() ? candidate.id : `${category}-${index + 1}`,
+        name,
+        info: typeof candidate.info === "string" ? candidate.info.trim() : ""
+      }
+    })
+    .filter((item): item is FoodItem => Boolean(item))
+}
+
 const parseFoodLists = (value: unknown): FoodLists => {
-  if (!value || typeof value !== "object") {
-    return cloneFoodLists(DEFAULT_FOOD_DATA)
-  }
+  const defaults = cloneFoodLists(DEFAULT_FOOD_DATA)
+  if (!value || typeof value !== "object") return defaults
 
   const parsed = value as Partial<Record<FoodCategory, unknown>>
-
   return {
-    safe: Array.isArray(parsed.safe)
-      ? parsed.safe
-          .map((item, index) => {
-            if (!item || typeof item !== "object") return null
-            const candidate = item as Partial<FoodItem>
-            const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
-            const info = typeof candidate.info === "string" ? candidate.info.trim() : ""
-            if (!name) return null
-            return {
-              id:
-                typeof candidate.id === "string" && candidate.id.trim()
-                  ? candidate.id
-                  : `safe-${index + 1}`,
-              name,
-              info
-            }
-          })
-          .filter((item): item is FoodItem => Boolean(item))
-      : cloneFoodLists(DEFAULT_FOOD_DATA).safe,
-    treats: Array.isArray(parsed.treats)
-      ? parsed.treats
-          .map((item, index) => {
-            if (!item || typeof item !== "object") return null
-            const candidate = item as Partial<FoodItem>
-            const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
-            const info = typeof candidate.info === "string" ? candidate.info.trim() : ""
-            if (!name) return null
-            return {
-              id:
-                typeof candidate.id === "string" && candidate.id.trim()
-                  ? candidate.id
-                  : `treats-${index + 1}`,
-              name,
-              info
-            }
-          })
-          .filter((item): item is FoodItem => Boolean(item))
-      : cloneFoodLists(DEFAULT_FOOD_DATA).treats,
-  danger: Array.isArray(parsed.danger)
-      ? parsed.danger
-          .map((item, index) => {
-            if (!item || typeof item !== "object") return null
-            const candidate = item as Partial<FoodItem>
-            const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
-            const info = typeof candidate.info === "string" ? candidate.info.trim() : ""
-            if (!name) return null
-            return {
-              id:
-                typeof candidate.id === "string" && candidate.id.trim()
-                  ? candidate.id
-                  : `danger-${index + 1}`,
-              name,
-              info
-            }
-          })
-          .filter((item): item is FoodItem => Boolean(item))
-      : cloneFoodLists(DEFAULT_FOOD_DATA).danger
+    safe: parseFoodItems(parsed.safe, "safe", defaults.safe),
+    treats: parseFoodItems(parsed.treats, "treats", defaults.treats),
+    danger: parseFoodItems(parsed.danger, "danger", defaults.danger)
   }
 }
 
