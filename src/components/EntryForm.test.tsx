@@ -2,6 +2,12 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import EntryForm from "./EntryForm"
 import type { DiaryEntry } from "../types"
+import { imagesApi } from "../apiClient"
+
+vi.mock("../apiClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../apiClient")>()),
+  imagesApi: { upload: vi.fn(), remove: vi.fn(), getSignedUrl: vi.fn() },
+}))
 
 const baseEditingEntry: DiaryEntry = {
   id: "entry-1",
@@ -182,5 +188,47 @@ describe("EntryForm recent food chips", () => {
     render(<EntryForm onAdd={vi.fn()} petSpecies="cat" recentFoods={["Kuivaruoka"]} />)
 
     expect(screen.queryByRole("button", { name: /poista ehdotus/i })).not.toBeInTheDocument()
+  })
+})
+
+describe("EntryForm images on a new entry", () => {
+  beforeEach(() => {
+    vi.mocked(imagesApi.upload).mockReset()
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:preview", revokeObjectURL: () => {} }))
+  })
+
+  it("keeps the chosen image local until the entry is saved, then uploads it", async () => {
+    vi.mocked(imagesApi.upload).mockResolvedValue({ path: "pet-1/entry/a.jpg", url: "/x" })
+    const user = userEvent.setup()
+    const calls: string[] = []
+    const onAdd = vi.fn(async (_entry: DiaryEntry) => { calls.push("add") })
+    const onUpdate = vi.fn(async (_entry: DiaryEntry) => { calls.push("update") })
+    const { container } = render(<EntryForm onAdd={onAdd} onUpdate={onUpdate} petId="pet-1" petSpecies="lizard" />)
+
+    const file = new File(["x"], "a.jpg", { type: "image/jpeg" })
+    await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, file)
+
+    // Nothing is uploaded (and no draft row is created) before the user saves.
+    expect(imagesApi.upload).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: /tallenna päivä/i }))
+
+    const added = onAdd.mock.calls[0][0]
+    expect(added.image_paths).toBeUndefined()
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalled())
+    expect(imagesApi.upload).toHaveBeenCalledWith("pet-1", added.id, file)
+    expect(calls).toEqual(["add", "update"])
+    expect(onUpdate.mock.calls[0][0]).toEqual(expect.objectContaining({ id: added.id, image_paths: ["pet-1/entry/a.jpg"] }))
+  })
+
+  it("does not upload when the entry could not be saved", async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn(async () => false)
+    const { container } = render(<EntryForm onAdd={onAdd} petId="pet-1" petSpecies="lizard" />)
+
+    await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(["x"], "a.jpg", { type: "image/jpeg" }))
+    await user.click(screen.getByRole("button", { name: /tallenna päivä/i }))
+
+    expect(imagesApi.upload).not.toHaveBeenCalled()
   })
 })

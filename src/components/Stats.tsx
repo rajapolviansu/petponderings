@@ -2,6 +2,25 @@ import { useState } from "react"
 import { DiaryEntry, gramsToDisplayWeight, getWeightUnit } from "../types"
 import { useTranslation } from "../i18n/useTranslation"
 
+/** Local-time calendar day of a "YYYY-MM-DD" entry date (new Date("YYYY-MM-DD") would be UTC midnight). */
+const toLocalDay = (dateValue: string) => {
+  const [year, month, day] = dateValue.slice(0, 10).split("-").map(Number)
+  return new Date(year, (month || 1) - 1, day || 1)
+}
+
+/** Whole calendar days from `from` to today in the user's local time: same day = 0, yesterday = 1. */
+const calendarDaysSince = (dateValue: string, now: Date) => {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((today.getTime() - toLocalDay(dateValue).getTime()) / (1000 * 60 * 60 * 24))
+}
+
+/**
+ * From how many days without a poop the card turns red. Cats and dogs match the
+ * reminder banner (24h / 48h); reptiles poop less often, so a week.
+ */
+const POOP_WARNING_DAYS: Record<string, number> = { cat: 1, dog: 2 }
+const DEFAULT_POOP_WARNING_DAYS = 7
+
 const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: string }) => {
   const { t, locale } = useTranslation()
   const [isWeightChartOpen, setIsWeightChartOpen] = useState(false)
@@ -30,7 +49,6 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
   const lastPoopEntry = entriesByDateDesc.find((entry) => entry.hasPooped)
   // Brumation counts as active only if the most recent entry is marked as resting.
   const isBrumating = isReptile && Boolean(entriesByDateDesc[0]?.is_brumating)
-  const MS_PER_DAY = 1000 * 60 * 60 * 24
 
   let brumationDurationDays: number | null = null
   if (isBrumating) {
@@ -42,13 +60,13 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
 
     const brumationStartEntry = currentBrumationStreak[currentBrumationStreak.length - 1]
     if (brumationStartEntry) {
-      brumationDurationDays = Math.floor((now.getTime() - toTimestamp(brumationStartEntry.date)) / MS_PER_DAY)
+      brumationDurationDays = calendarDaysSince(brumationStartEntry.date, now)
     }
   }
 
-  const daysSince = lastPoopEntry 
-    ? Math.floor((now.getTime() - toTimestamp(lastPoopEntry.date)) / MS_PER_DAY)
-    : 0
+  const daysSince = lastPoopEntry ? calendarDaysSince(lastPoopEntry.date, now) : null
+  const poopWarningDays = (petSpecies && POOP_WARNING_DAYS[petSpecies]) || DEFAULT_POOP_WARNING_DAYS
+  const isPoopOverdue = daysSince !== null && daysSince >= poopWarningDays
 
   const buildChart = (chartWidth: number, chartHeight: number, chartPadding: number) => {
     const weights = weightEntries.map((entry) => Number(entry.weight))
@@ -145,10 +163,10 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">💩</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.digestion")}</span>
         <div className="mt-2 flex items-baseline gap-1">
-          <span className={`text-4xl font-extrabold ${isBrumating ? 'text-indigo-400' : daysSince > 6 ? 'text-red-500' : 'text-stone-800 dark:text-stone-100'}`}>
-            {isBrumating ? "Zzz" : daysSince}
+          <span className={`text-4xl font-extrabold ${isBrumating ? 'text-indigo-400' : isPoopOverdue ? 'text-red-500' : 'text-stone-800 dark:text-stone-100'}`}>
+            {isBrumating ? "Zzz" : daysSince ?? "–"}
           </span>
-          {!isBrumating && <span className="text-xs font-bold text-stone-400 dark:text-stone-300">{t("stats.days")}</span>}
+          {!isBrumating && daysSince !== null && <span className="text-xs font-bold text-stone-400 dark:text-stone-300">{t("stats.days")}</span>}
         </div>
         <p className="mt-1 text-[10px] font-bold uppercase text-stone-400 dark:text-stone-300">
           {isBrumating ? t("stats.brumating") : t("stats.sinceLastPoop")}

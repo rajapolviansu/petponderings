@@ -27,6 +27,14 @@ server {
     # larger image before it ever reaches Fastify.
     client_max_body_size 50m;
 
+    # Privacy policy: the user's IP address must not be logged. nginx's default
+    # access log records it for every request, so it is switched off entirely,
+    # and the error log is limited to critical problems (error lines include
+    # "client: <ip>"). The IP is still forwarded to the backend below, where it
+    # is used in memory only for rate limiting and never logged.
+    access_log off;
+    error_log /dev/stderr crit;
+
     # Same-origin API: apiClient.ts calls /api/* (VITE_API_URL=/api), stripped
     # here before reaching the backend. Routes are registered at the root
     # there (/auth/login, /pets, /health, … — server/src/app.ts), so the
