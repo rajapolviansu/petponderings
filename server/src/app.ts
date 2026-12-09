@@ -6,6 +6,7 @@ import rateLimit from "@fastify/rate-limit"
 import websocket from "@fastify/websocket"
 import Fastify from "fastify"
 import { env } from "./env.js"
+import { serializeRequest } from "./lib/logging.js"
 import { MAX_IMAGE_UPLOAD_BYTES } from "./lib/imageStorage.js"
 import { registerRealtimeRoutes } from "./realtime/websocket.js"
 import { registerAuthRoutes } from "./routes/auth.js"
@@ -19,7 +20,7 @@ import { registerStorageRoutes } from "./routes/storage.js"
 
 export const buildApp = async () => {
   const app = Fastify({
-    logger: process.env.NODE_ENV !== "test",
+    logger: process.env.NODE_ENV !== "test" ? { serializers: { req: serializeRequest } } : false,
     // The API runs behind nginx; without this every client would share the proxy's IP
     // and therefore one rate-limit bucket.
     trustProxy: true,
