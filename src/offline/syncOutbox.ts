@@ -4,8 +4,8 @@ import { QueuedMutation } from "./db"
 
 /**
  * The mutation can never succeed: 409 means the row is already stored (a retry
- * after a dropped connection), 404 that the target or the whole pet was deleted
- * or the share was revoked, 403 that the role was downgraded to viewer, and
+ * after a dropped connection), 404 that the target or the whole pet was deleted,
+ * 403 that the pet no longer belongs to this user, and
  * 400/422 that the payload itself is rejected by validation — replaying it
  * would fail identically forever. These are removed from the queue so one dead
  * mutation cannot block the rest of it forever.

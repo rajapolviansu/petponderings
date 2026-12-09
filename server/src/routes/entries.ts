@@ -4,6 +4,7 @@ import { z } from "zod"
 import { db } from "../db/client.js"
 import { entries } from "../db/schema.js"
 import { isUniqueViolation } from "../lib/dbErrors.js"
+import { MAX_ENTRY_IMAGES } from "../lib/imageStorage.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetOwner } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
@@ -38,7 +39,7 @@ const entryFieldsSchema = z.object({
   medicationName: z.string().trim().optional(),
   medicationDosage: z.string().trim().optional(),
   careFlags: z.record(z.string(), z.boolean()).optional(),
-  imagePaths: z.array(z.string()).optional(),
+  imagePaths: z.array(z.string()).max(MAX_ENTRY_IMAGES).optional(),
 })
 
 /**
@@ -49,6 +50,17 @@ const createEntrySchema = entryFieldsSchema.extend({ id: z.string().uuid().optio
 const updateEntrySchema = entryFieldsSchema
   .partial()
   .refine((data) => Object.keys(data).length > 0, { message: "No fields to update" })
+
+/**
+ * Image paths are issued by the upload route as `<petId>/<entryId>/<uuid>.<ext>`.
+ * Rejecting anything else stops a client from attaching another pet's files
+ * (and then requesting signed URLs for them) via the entry payload.
+ */
+const imagePathsBelongToPet = (petId: string, paths: string[] | undefined, entryId?: string) =>
+  (paths ?? []).every((imagePath) => {
+    const [pet, entry, file, ...rest] = imagePath.split("/")
+    return pet === petId && Boolean(file) && rest.length === 0 && (!entryId || entry === entryId)
+  })
 
 const findEntryInPet = async (petId: string, entryId: string) =>
   db.query.entries.findFirst({ where: and(eq(entries.id, entryId), eq(entries.petId, petId)) })
@@ -74,6 +86,10 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
     }
 
+    if (!imagePathsBelongToPet(petId, body.data.imagePaths, body.data.id)) {
+      return reply.code(400).send({ error: "Invalid image path" })
+    }
+
     let entry
     try {
       ;[entry] = await db
@@ -96,6 +112,10 @@ export const registerEntryRoutes = async (app: FastifyInstance) => {
     const body = updateEntrySchema.safeParse(request.body)
     if (!body.success) {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
+    }
+
+    if (!imagePathsBelongToPet(petId, body.data.imagePaths, entryId)) {
+      return reply.code(400).send({ error: "Invalid image path" })
     }
 
     const existing = await findEntryInPet(petId, entryId)

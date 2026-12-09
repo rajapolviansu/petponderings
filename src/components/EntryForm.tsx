@@ -83,8 +83,8 @@ const EntryForm = ({ onAdd, onUpdate, editingEntry, onCancelEdit, petId, petSpec
    * captured when the row is written rather than read back at cleanup time.
    *
    * `petId` is a prop and can change while this form stays mounted — App.tsx
-   * renders it in the same position, so a reshuffle of the active pet (a
-   * co-owner revoking access to it, say) re-renders rather than remounts it.
+   * renders it in the same position, so a reshuffle of the active pet (the
+   * pet being deleted on another device, say) re-renders rather than remounts it.
    * Neither the mount-time value nor the current one is reliably the right
    * cleanup target: a draft created before such a switch belongs to the old
    * pet, one created after it to the new. Only the value that was current when

@@ -185,3 +185,41 @@ describe("DELETE /pets/:petId/entries/:entryId", () => {
     expect(followUp.statusCode).toBe(404)
   })
 })
+
+describe("entry imagePaths validation", () => {
+  it("rejects image paths that belong to another pet", async () => {
+    const { cookie: owner } = await registerUser(app, "entries-foreign-path@example.com")
+    const petId = await createPet(owner)
+    const otherPetId = await createPet(owner)
+
+    const response = await authedInject(app, owner, {
+      method: "POST",
+      url: `/pets/${petId}/entries`,
+      payload: { date: "2026-07-30", imagePaths: [`${otherPetId}/22222222-2222-4333-8444-555555555555/a.jpg`] },
+    })
+    expect(response.statusCode).toBe(400)
+  })
+
+  it("rejects more than three image paths and traversal-style paths on update", async () => {
+    const { cookie: owner } = await registerUser(app, "entries-bad-paths@example.com")
+    const petId = await createPet(owner)
+    const id = "33333333-2222-4333-8444-555555555555"
+    await authedInject(app, owner, { method: "POST", url: `/pets/${petId}/entries`, payload: { id, date: "2026-07-30" } })
+
+    const tooMany = Array.from({ length: 4 }, (_, i) => `${petId}/${id}/${i}.jpg`)
+    const many = await authedInject(app, owner, {
+      method: "PATCH", url: `/pets/${petId}/entries/${id}`, payload: { imagePaths: tooMany },
+    })
+    expect(many.statusCode).toBe(400)
+
+    const traversal = await authedInject(app, owner, {
+      method: "PATCH", url: `/pets/${petId}/entries/${id}`, payload: { imagePaths: [`${petId}/../x/a.jpg`] },
+    })
+    expect(traversal.statusCode).toBe(400)
+
+    const ok = await authedInject(app, owner, {
+      method: "PATCH", url: `/pets/${petId}/entries/${id}`, payload: { imagePaths: [`${petId}/${id}/a.jpg`] },
+    })
+    expect(ok.statusCode).toBe(200)
+  })
+})

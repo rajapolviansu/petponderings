@@ -281,10 +281,15 @@ function App() {
     if (!isOnline || !userId) return
 
     let cancelled = false
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
     const sync = async () => {
       const { dropped, remaining } = await flushOutbox(userId)
       if (cancelled) return
       setPendingSyncCount(remaining)
+
+      // A transient failure (e.g. a 5xx) stops the flush and leaves mutations queued;
+      // try again later instead of waiting for the next reconnect.
+      if (remaining > 0) retryTimer = setTimeout(() => void sync(), 30_000)
 
       // Unrecoverable mutations are removed from the queue, so without a notice the
       // offline edit would just vanish without the user ever knowing.
@@ -308,6 +313,7 @@ function App() {
 
     return () => {
       cancelled = true
+      if (retryTimer) clearTimeout(retryTimer)
     }
   }, [isOnline, session?.user?.id])
 
@@ -854,7 +860,7 @@ function App() {
 
     const popupWindow = window.open(
       "",
-      "aamos-report-preview",
+      "pet-report-preview",
       "width=980,height=880,resizable=yes,scrollbars=yes"
     )
 

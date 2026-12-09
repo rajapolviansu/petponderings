@@ -2,7 +2,7 @@
 
 Fastify + TypeScript + Drizzle ORM backend. The frontend talks to this
 backend: REST through `src/apiClient.ts` and realtime through
-`src/realtimeClient.ts` (only offline sync is still open). The endpoints can
+`src/realtimeClient.ts`. Offline edits are queued in the browser and replayed on reconnect. The endpoints can
 of course still be exercised directly with HTTP calls when developing or
 debugging.
 
@@ -40,7 +40,7 @@ and answer 404 otherwise.
 - `GET /pets` — the caller's pets
 - `POST /pets` — `{ name, species, breed?, age?, notes? }`, creates a pet owned by the caller
 - `GET /pets/:petId` — 404 if the caller does not own the pet
-- `PATCH /pets/:petId` — `{ name?, species? }`
+- `PATCH /pets/:petId` — `{ name?, species?, breed?, age?, notes? }`
 - `DELETE /pets/:petId`
 - `GET /pets/:petId/entries` — entries by date (newest first)
 - `POST /pets/:petId/entries`

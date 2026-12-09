@@ -286,7 +286,9 @@ const toEntryPayload = (entry: Partial<DiaryEntry>) =>
     isShedding: entry.isShedding,
     calciumGiven: entry.calciumGiven,
     isBrumating: entry.is_brumating,
-    water: entry.water,
+    // The column is NOT NULL (default 0): an emptied field must be sent as 0,
+    // otherwise omitEmpty drops it and a PATCH keeps the old value.
+    water: "water" in entry ? (Number.isFinite(entry.water) ? entry.water : 0) : undefined,
     vitaminGiven: entry.vitaminGiven,
     calciumD3Given: entry.calciumD3Given,
     medicationGiven: entry.medicationGiven,

@@ -126,7 +126,7 @@ flowchart LR
     end
 
     subgraph Backend["Backend container (Fastify)"]
-        Routes["REST routes<br/>auth, pets, entries, members, ..."]
+        Routes["REST routes<br/>auth, pets, entries, food guide, push, ..."]
         WS["WebSocket rooms<br/>(per pet)"]
         Job["Poop reminder job<br/>(every 15 min)"]
     end
@@ -153,12 +153,12 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    actor A as Caretaker A
+    actor A as Owner (device A)
     participant UI as React UI
     participant IDB as IndexedDB (cache + outbox)
     participant BE as Backend (Fastify)
     participant DB as PostgreSQL
-    actor B as Co-caretaker B
+    actor B as Same user, second device
 
     Note over A,B: Online
     A->>UI: Save a diary entry

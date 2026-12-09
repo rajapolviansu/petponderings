@@ -50,8 +50,13 @@ const toPublicUser = (user: { id: string; email: string; nickname: string | null
   timeFormat: user.timeFormat,
 })
 
+/** Brute-force guard for the unauthenticated credential endpoints. Disabled under test. */
+const AUTH_RATE_LIMIT = {
+  config: { rateLimit: { max: process.env.NODE_ENV === "test" ? 10_000 : 20, timeWindow: "1 minute" } },
+}
+
 export const registerAuthRoutes = async (app: FastifyInstance) => {
-  app.post("/auth/register", async (request, reply) => {
+  app.post("/auth/register", AUTH_RATE_LIMIT, async (request, reply) => {
     const body = registerSchema.safeParse(request.body)
     if (!body.success) {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
@@ -95,7 +100,7 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
     return reply.code(201).send({ user: toPublicUser(user) })
   })
 
-  app.post("/auth/login", async (request, reply) => {
+  app.post("/auth/login", AUTH_RATE_LIMIT, async (request, reply) => {
     const body = credentialsSchema.safeParse(request.body)
     if (!body.success) {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })
@@ -119,7 +124,7 @@ export const registerAuthRoutes = async (app: FastifyInstance) => {
     return reply.send({ ok: true })
   })
 
-  app.post("/auth/reset-password", async (request, reply) => {
+  app.post("/auth/reset-password", AUTH_RATE_LIMIT, async (request, reply) => {
     const body = resetPasswordSchema.safeParse(request.body)
     if (!body.success) {
       return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Invalid request" })

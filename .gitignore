@@ -21,4 +21,3 @@ Thumbs.db
 .venv
 
 # PWA ikonit (generoitu automaattisesti)
-/public/icon-*.png

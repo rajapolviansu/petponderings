@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 import { db } from "../db/client.js"
-import { pets } from "../db/schema.js"
+import { entries, pets } from "../db/schema.js"
 import { requireAuth } from "../plugins/auth.js"
 import { requirePetOwner } from "../plugins/petAuth.js"
 import { broadcastToPetRoom } from "../realtime/rooms.js"
@@ -202,7 +202,14 @@ export const registerPetRoutes = async (app: FastifyInstance) => {
   app.delete("/pets/:petId", { preHandler: [requireAuth, requirePetOwner] }, async (request) => {
     const { petId } = request.params as { petId: string }
     const existing = await db.query.pets.findFirst({ where: eq(pets.id, petId) })
+    // Entries cascade away with the pet, so collect their image files first.
+    const doomedEntries = await db.select({ imagePaths: entries.imagePaths }).from(entries).where(eq(entries.petId, petId))
     await db.delete(pets).where(eq(pets.id, petId))
+    for (const imagePath of doomedEntries.flatMap((entry) => entry.imagePaths)) {
+      await deleteImageFile(imagePath).catch((error) => {
+        request.log.error({ err: error, path: imagePath }, "Failed to delete entry image of deleted pet")
+      })
+    }
     if (existing?.photoPath) {
       await deleteImageFile(existing.photoPath).catch((error) => {
         request.log.error({ err: error, path: existing.photoPath }, "Failed to delete pet photo")

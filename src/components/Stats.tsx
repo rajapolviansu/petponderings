@@ -46,9 +46,9 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
     }
   }
 
-  const daysSince = lastPoopEntry 
+  const daysSince = lastPoopEntry
     ? Math.floor((now.getTime() - toTimestamp(lastPoopEntry.date)) / MS_PER_DAY)
-    : 0
+    : null
 
   const buildChart = (chartWidth: number, chartHeight: number, chartPadding: number) => {
     const weights = weightEntries.map((entry) => Number(entry.weight))
@@ -145,10 +145,10 @@ const Stats = ({ entries, petSpecies }: { entries: DiaryEntry[], petSpecies?: st
         <div className="absolute top-0 right-0 p-2 opacity-10 text-4xl font-extrabold text-orange-900">💩</div>
         <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 dark:text-stone-300">{t("stats.digestion")}</span>
         <div className="mt-2 flex items-baseline gap-1">
-          <span className={`text-4xl font-extrabold ${isBrumating ? 'text-indigo-400' : daysSince > 6 ? 'text-red-500' : 'text-stone-800 dark:text-stone-100'}`}>
-            {isBrumating ? "Zzz" : daysSince}
+          <span className={`text-4xl font-extrabold ${isBrumating ? 'text-indigo-400' : daysSince !== null && daysSince > 6 ? 'text-red-500' : 'text-stone-800 dark:text-stone-100'}`}>
+            {isBrumating ? "Zzz" : daysSince ?? "–"}
           </span>
-          {!isBrumating && <span className="text-xs font-bold text-stone-400 dark:text-stone-300">{t("stats.days")}</span>}
+          {!isBrumating && daysSince !== null && <span className="text-xs font-bold text-stone-400 dark:text-stone-300">{t("stats.days")}</span>}
         </div>
         <p className="mt-1 text-[10px] font-bold uppercase text-stone-400 dark:text-stone-300">
           {isBrumating ? t("stats.brumating") : t("stats.sinceLastPoop")}

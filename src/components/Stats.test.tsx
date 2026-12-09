@@ -38,3 +38,13 @@ describe("Stats weight unit by species", () => {
     expect(screen.getByText("g")).toBeInTheDocument()
   })
 })
+
+describe("Stats days since last poop", () => {
+  it("shows a dash instead of 0 when no poop has been logged", () => {
+    const entries: DiaryEntry[] = [{ ...baseEntry, id: "e1", date: today, weight: 45 }]
+
+    render(<Stats entries={entries} petSpecies="lizard" />)
+
+    expect(screen.getByText("–")).toBeInTheDocument()
+  })
+})
